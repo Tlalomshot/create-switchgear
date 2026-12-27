@@ -1,0 +1,41 @@
+# Builds the mod from the source of a release and adds the jar to it. A jar that is already there is never replaced.
+name: Add the jar to a release
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Tag of the release
+        required: true
+        default: v0.28.1-alpha
+  push:
+    branches: [main]
+    paths: ['.github/workflows/release-jar.yml']
+
+permissions:
+  contents: write
+
+env:
+  TAG: ${{ inputs.tag || 'v0.28.1-alpha' }}
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  jar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: chmod +x gradlew && ./gradlew jar --console=plain
+      - name: Upload it, unless the release has one
+        run: |
+          if gh release view "$TAG" --json assets --jq '.assets[].name' | grep -q '\.jar$'; then
+            echo "The release already has a jar."
+          else
+            gh release upload "$TAG" build/libs/switchgear-*.jar
+          fi

@@ -1,0 +1,13 @@
+modLoader="javafml"
+loaderVersion="[1,)"
+license="MIT"
+[[mods]]
+modId="switchgear_test"
+version="1"
+displayName="Switchgear Test"
+[[dependencies.switchgear_test]]
+modId="switchgear"
+type="required"
+versionRange="[0,)"
+ordering="AFTER"
+side="BOTH"

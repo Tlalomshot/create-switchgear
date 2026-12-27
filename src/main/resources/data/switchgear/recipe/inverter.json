@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","pattern":["TPT","TXT","ORO"],"key":{"T":{"item":"create:electron_tube"},"P":{"item":"create:precision_mechanism"},"X":{"item":"create:brass_casing"},"O":{"item":"electroenergetics:copper_wire_spool"},"R":{"item":"electroenergetics:relay"}},"result":{"id":"switchgear:inverter","count":1}}

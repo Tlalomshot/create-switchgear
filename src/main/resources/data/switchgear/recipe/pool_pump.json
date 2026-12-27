@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","pattern":[" D ","BPB"," C "],"key":{"D":{"item":"minecraft:blue_dye"},"B":{"item":"create:brass_sheet"},"P":{"item":"switchgear:motor_pump"},"C":{"item":"create:copper_sheet"}},"result":{"id":"switchgear:pool_pump","count":1}}

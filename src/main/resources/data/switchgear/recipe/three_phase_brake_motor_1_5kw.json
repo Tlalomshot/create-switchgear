@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","pattern":["IRI"," M "],"key":{"I":{"item":"create:iron_sheet"},"R":{"item":"minecraft:redstone_block"},"M":{"item":"switchgear:three_phase_motor_1_5kw"}},"result":{"id":"switchgear:three_phase_brake_motor_1_5kw","count":1}}

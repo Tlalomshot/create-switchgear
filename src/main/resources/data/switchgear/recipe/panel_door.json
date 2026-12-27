@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","pattern":["IIA","II ","IIA"],"key":{"I":{"item":"create:iron_sheet"},"A":{"item":"create:andesite_alloy"}},"result":{"id":"switchgear:panel_door","count":2}}

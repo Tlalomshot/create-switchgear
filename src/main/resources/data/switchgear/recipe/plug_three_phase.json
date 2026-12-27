@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","pattern":[" R ","LcL"],"key":{"R":{"item":"minecraft:red_dye"},"L":{"item":"electroenergetics:connector"},"c":{"item":"switchgear:five_core_cable"}},"result":{"id":"switchgear:plug_three_phase","count":1}}

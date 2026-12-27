@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","pattern":["SSS","ATA"],"key":{"T":{"item":"create:electron_tube"},"S":{"item":"electroenergetics:cut_off_switch"},"A":{"item":"create:andesite_alloy"}},"result":{"id":"switchgear:power_factor_relay","count":1}}

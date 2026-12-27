@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","pattern":[" B ","CRC"],"key":{"B":{"item":"minecraft:black_dye"},"C":{"item":"create:copper_nugget"},"R":{"item":"minecraft:redstone"}},"result":{"id":"switchgear:door_potentiometer","count":1}}

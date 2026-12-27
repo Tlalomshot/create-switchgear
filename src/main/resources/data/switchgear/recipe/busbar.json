@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","pattern":["CCC","AAA"],"key":{"C":{"item":"create:copper_sheet"},"A":{"item":"create:andesite_alloy"}},"result":{"id":"switchgear:busbar","count":2}}

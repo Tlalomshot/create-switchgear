@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","pattern":["GGG","ALA"],"key":{"G":{"item":"minecraft:glowstone_dust"},"A":{"item":"create:andesite_alloy"},"L":{"item":"electroenergetics:connector"}},"result":{"id":"switchgear:phase_lamps","count":1}}

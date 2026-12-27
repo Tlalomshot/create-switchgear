@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","pattern":["IGI","TGT","CIC"],"key":{"I":{"item":"create:iron_sheet"},"G":{"item":"minecraft:glass_pane"},"T":{"item":"create:electron_tube"},"C":{"item":"electroenergetics:copper_wire_spool"}},"result":{"id":"switchgear:door_hmi","count":1}}

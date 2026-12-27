@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","pattern":["CIC","ASA"],"key":{"C":{"item":"create:copper_sheet"},"I":{"item":"create:iron_sheet"},"A":{"item":"create:andesite_alloy"},"S":{"item":"electroenergetics:cut_off_switch"}},"result":{"id":"switchgear:thermal_relay","count":1}}

@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","pattern":[" O ","CVC"],"key":{"O":{"item":"electroenergetics:copper_wire_spool"},"C":{"item":"electroenergetics:connector"},"V":{"item":"create:fluid_valve"}},"result":{"id":"switchgear:electric_valve","count":1}}

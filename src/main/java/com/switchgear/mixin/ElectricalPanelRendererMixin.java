@@ -1,0 +1,37 @@
+package com.switchgear.mixin;
+
+import com.switchgear.client.PanoPartialModels;
+import com.switchgear.rail.DinRail;
+import com.george_vi.electroenergetics.content.electrical_panel.ElectricalPanelBlock;
+import com.george_vi.electroenergetics.content.electrical_panel.ElectricalPanelBlockEntity;
+import com.george_vi.electroenergetics.content.electrical_panel.ElectricalPanelRenderer;
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.createmod.catnip.render.CachedBuffers;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+/** Draws the rail, and leaves out the cover plate that would hide it. */
+@Mixin(value = ElectricalPanelRenderer.class, remap = false)
+public class ElectricalPanelRendererMixin {
+    private static final String RENDER = "renderSafe(Lcom/george_vi/electroenergetics/content/electrical_panel/ElectricalPanelBlockEntity;F"
+            + "Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;II)V";
+
+    @Inject(method = RENDER, at = @At("HEAD"), require = 0)
+    private void switchgear$rail(ElectricalPanelBlockEntity panel, float partialTicks, PoseStack ms, MultiBufferSource buffer,
+                                     int light, int overlay, CallbackInfo ci) {
+        if (DinRail.isIn(panel))
+            CachedBuffers.partial(PanoPartialModels.DIN_RAIL, panel.getBlockState())
+                    .rotateYCenteredDegrees(180 - panel.getBlockState().getValue(ElectricalPanelBlock.FACING).toYRot())
+                    .light(light).renderInto(ms, buffer.getBuffer(RenderType.solid()));
+    }
+
+    @ModifyVariable(method = RENDER, at = @At("STORE"), ordinal = 1, require = 0)
+    private float switchgear$noCover(float coverAlpha, ElectricalPanelBlockEntity panel) {
+        return DinRail.isIn(panel) ? 0 : coverAlpha;
+    }
+}

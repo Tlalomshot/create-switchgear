@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","pattern":["TPT","OAO"],"key":{"T":{"item":"create:electron_tube"},"P":{"item":"create:precision_mechanism"},"O":{"item":"electroenergetics:copper_wire_spool"},"A":{"item":"create:andesite_alloy"}},"result":{"id":"switchgear:servo_drive","count":1}}

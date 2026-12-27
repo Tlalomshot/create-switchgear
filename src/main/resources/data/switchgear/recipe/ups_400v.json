@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","pattern":["CBC"," S "],"key":{"C":{"item":"create:copper_sheet"},"B":{"item":"switchgear:ups_48v"},"S":{"item":"switchgear:inverter"}},"result":{"id":"switchgear:ups_400v","count":1}}

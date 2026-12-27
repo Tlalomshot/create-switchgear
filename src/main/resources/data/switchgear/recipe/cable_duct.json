@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","pattern":["KKK","CCC"],"key":{"K":{"item":"minecraft:dried_kelp"},"C":{"item":"electroenergetics:connector"}},"result":{"id":"switchgear:cable_duct","count":2}}

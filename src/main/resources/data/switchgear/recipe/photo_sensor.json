@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","pattern":["GR"," S"],"key":{"G":{"item":"minecraft:glass_pane"},"R":{"item":"minecraft:redstone_torch"},"S":{"item":"electroenergetics:cut_off_switch"}},"result":{"id":"switchgear:photo_sensor","count":1}}

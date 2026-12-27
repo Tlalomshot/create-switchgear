@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","pattern":["GGG"," S "],"key":{"G":{"item":"minecraft:lime_dye"},"S":{"item":"electroenergetics:cut_off_switch"}},"result":{"id":"switchgear:door_button_mushroom","count":1}}

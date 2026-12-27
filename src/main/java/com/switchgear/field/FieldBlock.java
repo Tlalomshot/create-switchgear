@@ -1,0 +1,150 @@
+package com.switchgear.field;
+
+import com.switchgear.Switchgear;
+import com.switchgear.ThreePoleAttachment;
+import com.george_vi.electroenergetics.devices.device.DevicesSavedData;
+import com.george_vi.electroenergetics.devices.device.SimulatedDeviceType;
+import com.george_vi.electroenergetics.foundation.base.SimpleElectricalDeviceBlock;
+import com.simibubi.create.AllSoundEvents;
+import com.simibubi.create.foundation.block.IBE;
+import net.createmod.catnip.math.VoxelShaper;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Mirror;
+import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.level.block.state.properties.IntegerProperty;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
+
+import java.util.HashMap;
+import java.util.Map;
+
+public class FieldBlock extends SimpleElectricalDeviceBlock<FieldDevice> implements IBE<FieldBlockEntity> {
+    /** Away from the block that it is mounted on. */
+    public static final DirectionProperty FACING = BlockStateProperties.FACING;
+    /** See {@link FieldDevice#signal}. */
+    public static final IntegerProperty SIGNAL = IntegerProperty.create("signal", 0, 7);
+
+    public final FieldKind kind;
+    private final VoxelShaper shape;
+
+    public FieldBlock(Properties properties, FieldKind kind) {
+        super(properties);
+        this.kind = kind;
+        shape = VoxelShaper.forDirectional(kind.shape, Direction.NORTH);
+        registerDefaultState(defaultBlockState().setValue(FACING, Direction.NORTH).setValue(SIGNAL, 0));
+    }
+
+    @Override
+    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+        super.createBlockStateDefinition(builder.add(FACING, SIGNAL));
+    }
+
+    @Override
+    public BlockState getStateForPlacement(BlockPlaceContext context) {
+        return defaultBlockState().setValue(FACING, context.getClickedFace());
+    }
+
+    @Override
+    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return shape.get(state.getValue(FACING));
+    }
+
+    @Override
+    protected VoxelShape getOcclusionShape(BlockState state, BlockGetter level, BlockPos pos) {
+        return Shapes.empty();
+    }
+
+    /** An empty hand changes the level that the sensor reacts to. */
+    @Override
+    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
+                                              Player player, InteractionHand hand, BlockHitResult hit) {
+        int[] settings = kind.settings();
+        if (settings == null || !stack.isEmpty() || ThreePoleAttachment.isPanelTool(stack))
+            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        if (level instanceof ServerLevel server) {
+            FieldDevice device = DevicesSavedData.load(server).getDevice(pos, FieldDevice.class);
+            if (device != null) {
+                device.setting = Math.floorMod(device.setting + (player.isShiftKeyDown() ? -1 : 1), settings.length);
+                AllSoundEvents.SCROLL_VALUE.playOnServer(level, pos, 0.5f, 0.8f + device.setting * 0.1f);
+                player.displayClientMessage(Component.translatable("switchgear.field.setting." + kind.id, settings[device.setting]), true);
+                // Shows how far the beam reaches now.
+                if (kind == FieldKind.PHOTO_SENSOR)
+                    for (int i = 0; i <= 4 * settings[device.setting]; i++) {
+                        Vec3 at = Vec3.atCenterOf(pos).add(Vec3.atLowerCornerOf(state.getValue(FACING).getNormal()).scale(0.5 + i / 4d));
+                        server.sendParticles(net.minecraft.core.particles.DustParticleOptions.REDSTONE, at.x, at.y, at.z, 1, 0, 0, 0, 0);
+                    }
+            }
+        }
+        return ItemInteractionResult.SUCCESS;
+    }
+
+    @Override
+    public Map<Integer, Vec3> getNodePositions(Level level, BlockPos pos, BlockState state) {
+        return new HashMap<>(kind.nodes.getNodes(state.getValue(FACING)));
+    }
+
+    @Override
+    public Vec3 getNodePosition(Level level, BlockPos pos, BlockState state, int id) {
+        return kind.nodes.getNodePos(state.getValue(FACING), id);
+    }
+
+    @Override
+    public float getNodeSize(Level level, BlockPos pos, BlockState state, int id) {
+        return 1.6f / 16f;
+    }
+
+    @Override
+    public boolean canSelfConnect(Level level, BlockPos pos, BlockState state, int id1, int id2) {
+        return true;
+    }
+
+    @Override
+    public MutableComponent getNodeLabel(Level level, BlockPos pos, BlockState state, int id) {
+        return Component.translatable("switchgear.node." + kind.nodeNames[Math.min(id, kind.nodeNames.length - 1)]);
+    }
+
+    @Override
+    public SimulatedDeviceType<FieldDevice> getDevice() {
+        return Switchgear.FIELD_DEVICES.get(kind).get();
+    }
+
+    @Override
+    public Class<FieldBlockEntity> getBlockEntityClass() {
+        return FieldBlockEntity.class;
+    }
+
+    @Override
+    public BlockEntityType<? extends FieldBlockEntity> getBlockEntityType() {
+        return Switchgear.FIELD_BLOCK_ENTITY.get();
+    }
+
+    @Override
+    protected BlockState rotate(BlockState state, Rotation rotation) {
+        return state.setValue(FACING, rotation.rotate(state.getValue(FACING)));
+    }
+
+    @Override
+    protected BlockState mirror(BlockState state, Mirror mirror) {
+        return state.setValue(FACING, mirror.mirror(state.getValue(FACING)));
+    }
+}

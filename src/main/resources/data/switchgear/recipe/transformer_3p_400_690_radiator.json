@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","pattern":["ITI","ICI"],"key":{"I":{"item":"create:iron_sheet"},"C":{"item":"create:copper_sheet"},"T":{"item":"switchgear:transformer_3p_400_690_dry"}},"result":{"id":"switchgear:transformer_3p_400_690_radiator","count":1}}

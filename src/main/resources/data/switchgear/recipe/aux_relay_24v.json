@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","pattern":["SDS","ARA"],"key":{"S":{"item":"electroenergetics:cut_off_switch"},"D":{"item":"minecraft:redstone"},"A":{"item":"create:andesite_alloy"},"R":{"item":"electroenergetics:relay"}},"result":{"id":"switchgear:aux_relay_24v","count":1}}

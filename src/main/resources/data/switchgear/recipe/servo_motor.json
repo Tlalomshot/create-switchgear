@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","pattern":[" T ","PMP"],"key":{"T":{"item":"create:electron_tube"},"P":{"item":"create:precision_mechanism"},"M":{"item":"switchgear:single_phase_motor_0_75kw"}},"result":{"id":"switchgear:servo_motor","count":1}}

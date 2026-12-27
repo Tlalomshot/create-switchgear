@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","pattern":["TRT","ACA"],"key":{"T":{"item":"create:electron_tube"},"R":{"item":"minecraft:redstone"},"A":{"item":"create:andesite_alloy"},"C":{"item":"electroenergetics:copper_wire_spool"}},"result":{"id":"switchgear:plc_expansion","count":1}}

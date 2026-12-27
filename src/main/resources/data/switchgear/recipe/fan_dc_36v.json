@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","pattern":[" O ","IMI"],"key":{"O":{"item":"electroenergetics:copper_wire_spool"},"I":{"item":"create:iron_sheet"},"M":{"item":"switchgear:fan_dc_24v"}},"result":{"id":"switchgear:fan_dc_36v","count":1}}

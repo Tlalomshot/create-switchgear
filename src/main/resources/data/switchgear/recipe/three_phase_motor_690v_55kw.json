@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","pattern":["SBS","VMV"],"key":{"S":{"item":"create:sturdy_sheet"},"B":{"item":"create:brass_sheet"},"V":{"item":"minecraft:iron_ingot"},"M":{"item":"switchgear:three_phase_motor_50kw"}},"result":{"id":"switchgear:three_phase_motor_690v_55kw","count":1}}

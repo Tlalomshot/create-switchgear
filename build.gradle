@@ -1,0 +1,73 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev' version '2.0.89'
+}
+
+version = mod_version
+group = 'com.switchgear'
+base { archivesName = "switchgear-${minecraft_version}" }
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+sourceSets {
+    gametest {
+        compileClasspath += main.output
+        runtimeClasspath += main.output
+    }
+}
+configurations {
+    gametestImplementation.extendsFrom implementation
+    gametestRuntimeOnly.extendsFrom runtimeOnly
+}
+
+neoForge {
+    version = project.neo_version
+    addModdingDependenciesTo sourceSets.gametest
+
+    mods {
+        switchgear { sourceSet sourceSets.main }
+        switchgear_test { sourceSet sourceSets.gametest }
+    }
+    runs {
+        // Three servers for three groups of tests, so that they can run at the same time.
+        ['first', 'second', 'micro'].each { group ->
+            create("gameTest${group.capitalize()}") {
+                type = 'gameTestServer'
+                sourceSet = sourceSets.gametest
+                gameDirectory = file("run/gametest_$group")
+                systemProperty 'neoforge.enabledGameTestNamespaces', "switchgear_$group"
+                jvmArgument '-Xmx1536m'
+            }
+        }
+        client {
+            client()
+            sourceSet = sourceSets.gametest
+            gameDirectory = file('run/client')
+            systemProperty 'switchgear.shots', providers.gradleProperty('shots').getOrElse('')
+        }
+    }
+}
+
+repositories {
+    maven { url = 'https://maven.createmod.net' }
+    maven { url = 'https://mvn.devos.one/snapshots' }
+    exclusiveContent {
+        forRepository { maven { url = 'https://api.modrinth.com/maven' } }
+        filter { includeGroup 'maven.modrinth' }
+    }
+}
+
+dependencies {
+    implementation("com.simibubi.create:create-${minecraft_version}:${create_version}:slim") { transitive = false }
+    implementation("net.createmod.ponder:ponder-neoforge:${ponder_version}+mc${minecraft_version}")
+    compileOnly("dev.engine-room.flywheel:flywheel-neoforge-api-${minecraft_version}:${flywheel_version}")
+    runtimeOnly("dev.engine-room.flywheel:flywheel-neoforge-${minecraft_version}:${flywheel_version}")
+    implementation("com.tterrag.registrate:Registrate:${registrate_version}")
+    implementation("maven.modrinth:create-electro-energetics:${cee_version}")
+}
+
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+def modVersion = project.mod_version
+processResources {
+    inputs.property 'version', modVersion
+    filesMatching('META-INF/neoforge.mods.toml') { expand(version: modVersion) }
+}

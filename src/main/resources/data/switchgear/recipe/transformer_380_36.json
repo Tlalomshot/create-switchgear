@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","pattern":["WMW"],"key":{"W":{"item":"electroenergetics:wire_spool"},"M":{"item":"switchgear:transformer_380_24"}},"result":{"id":"switchgear:transformer_380_36","count":1}}

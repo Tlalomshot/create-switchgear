@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","pattern":["RYG","TTT"," I "],"key":{"Y":{"item":"minecraft:yellow_dye"},"R":{"item":"minecraft:red_dye"},"G":{"item":"minecraft:green_dye"},"I":{"item":"create:iron_sheet"},"T":{"item":"minecraft:glowstone_dust"}},"result":{"id":"switchgear:signal_tower","count":1}}

@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","pattern":["SSS","AIA"],"key":{"S":{"item":"electroenergetics:cut_off_switch"},"A":{"item":"create:andesite_alloy"},"I":{"item":"create:iron_sheet"}},"result":{"id":"switchgear:rcd_300ma","count":1}}

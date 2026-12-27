@@ -1,0 +1,222 @@
+package com.switchgear.motor;
+
+import com.switchgear.Switchgear;
+import com.switchgear.cable.CableSpoolItem;
+import com.george_vi.electroenergetics.CEEItems;
+import com.george_vi.electroenergetics.devices.device.DevicesSavedData;
+import com.george_vi.electroenergetics.devices.device.SimulatedDeviceType;
+import com.george_vi.electroenergetics.content.wire_spool.EmptySpoolItem;
+import com.george_vi.electroenergetics.content.wire_spool.WireSpoolItem;
+import com.george_vi.electroenergetics.foundation.base.DirectionalKineticElectricBlock;
+import com.simibubi.create.AllSoundEvents;
+import com.simibubi.create.foundation.block.IBE;
+import net.createmod.catnip.math.VoxelShaper;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
+
+import java.util.HashMap;
+import java.util.Map;
+
+public class MotorBlock extends DirectionalKineticElectricBlock<MotorDevice> implements IBE<MotorBlockEntity> {
+    public final MotorKind kind;
+    private final VoxelShaper shape;
+    final VoxelShaper rearShape;
+
+    public MotorBlock(Properties properties, MotorKind kind) {
+        super(properties);
+        this.kind = kind;
+        double left = 8 - kind.width / 2;
+        double right = 8 + kind.width / 2;
+        double top = 8 + kind.width / 2;
+        shape = VoxelShaper.forDirectional(Shapes.or(Block.box(left, 0, kind.front, right, top, Math.min(16, kind.rear)),
+                Block.box(8 - kind.boxHalf, 0, kind.boxFront, 8 + kind.boxHalf, kind.boxTop + 0.5, kind.boxFront + kind.boxLength)), Direction.NORTH);
+        rearShape = MotorRearBlock.shape(left, right, top, 0, Math.max(1, kind.rear - 16));
+    }
+
+    // ---- the second block of long motors
+
+    private static BlockPos rearPos(BlockPos pos, BlockState state) {
+        return pos.relative(state.getValue(FACING).getOpposite());
+    }
+
+    @Override
+    public BlockState getStateForPlacement(BlockPlaceContext context) {
+        BlockState state = super.getStateForPlacement(context);
+        if (state == null || !kind.isLong())
+            return state;
+        BlockPos rear = rearPos(context.getClickedPos(), state);
+        Level level = context.getLevel();
+        if (level.getBlockState(rear).canBeReplaced(context) && level.getWorldBorder().isWithinBounds(rear) && !level.isOutsideBuildHeight(rear))
+            return state;
+        if (context.getPlayer() != null)
+            context.getPlayer().displayClientMessage(Component.translatable("switchgear.motor.no_space").withStyle(ChatFormatting.RED), true);
+        return null;
+    }
+
+    @Override
+    public void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean movedByPiston) {
+        super.onPlace(state, level, pos, oldState, movedByPiston);
+        if (level.isClientSide() || !kind.isLong() || oldState.is(this))
+            return;
+        BlockPos rear = rearPos(pos, state);
+        if (level.getBlockState(rear).canBeReplaced())
+            level.setBlockAndUpdate(rear, Switchgear.MOTOR_REAR.get().defaultBlockState().setValue(FACING, state.getValue(FACING)));
+    }
+
+    @Override
+    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
+        super.onRemove(state, level, pos, newState, movedByPiston);
+        if (level.isClientSide() || !kind.isLong() || newState.is(this))
+            return;
+        BlockPos rear = rearPos(pos, state);
+        BlockState rearState = level.getBlockState(rear);
+        if (rearState.is(Switchgear.MOTOR_REAR.get()) && rearState.getValue(FACING) == state.getValue(FACING))
+            level.removeBlock(rear, false);
+    }
+
+    /** Turning a long motor would leave its second half behind. */
+    @Override
+    public InteractionResult onWrenched(BlockState state, UseOnContext context) {
+        return kind.isLong() ? InteractionResult.PASS : super.onWrenched(state, context);
+    }
+
+    @Override
+    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return shape.get(state.getValue(FACING));
+    }
+
+    @Override
+    public Direction.Axis getRotationAxis(BlockState state) {
+        return state.getValue(FACING).getAxis();
+    }
+
+    @Override
+    public boolean hasShaftTowards(LevelReader level, BlockPos pos, BlockState state, Direction face) {
+        return face == state.getValue(FACING);
+    }
+
+    // ---- terminal box
+
+    /** Client only: set while Electro Energetics marks the terminal under the cursor. */
+    public static boolean markingTerminals;
+
+    public static boolean isBoxOpen(BlockGetter level, BlockPos pos) {
+        return level.getBlockEntity(pos) instanceof MotorBlockEntity be && be.boxOpen;
+    }
+
+    /** The studs, because the closest of these is the one that gets clicked. */
+    @Override
+    public Map<Integer, Vec3> getNodePositions(Level level, BlockPos pos, BlockState state) {
+        Map<Integer, Vec3> nodes = new HashMap<>(kind.studs.getNodes(state.getValue(FACING)));
+        nodes.remove(kind.nodeNames.length);
+        return nodes;
+    }
+
+    /** The end of the wire, at the gland behind the box. The cores inside of the box are drawn by the motor. */
+    @Override
+    public Vec3 getNodePosition(Level level, BlockPos pos, BlockState state, int id) {
+        return (markingTerminals && level.isClientSide() ? kind.studs : kind.exits).getNodePos(state.getValue(FACING), id);
+    }
+
+    @Override
+    public boolean isNodeAccessible(Level level, BlockPos pos, BlockState state, int id) {
+        return isBoxOpen(level, pos);
+    }
+
+    private boolean isBox(BlockPos pos, BlockState state, BlockHitResult hit) {
+        Vec3 middle = kind.studs.getNodePos(state.getValue(FACING), kind.nodeNames.length).add(Vec3.atLowerCornerOf(pos));
+        return hit.getLocation().distanceTo(middle) < 5.4 / 16;
+    }
+
+    private static void toggleBox(Level level, BlockPos pos, Player player, boolean hint) {
+        if (level.isClientSide() || !(level.getBlockEntity(pos) instanceof MotorBlockEntity be))
+            return;
+        be.boxOpen = !be.boxOpen;
+        be.setChanged();
+        be.sendData();
+        level.playSound(null, pos, be.boxOpen ? SoundEvents.IRON_TRAPDOOR_OPEN : SoundEvents.IRON_TRAPDOOR_CLOSE, SoundSource.BLOCKS, 0.4f, 1.5f);
+        if (hint)
+            player.displayClientMessage(Component.translatable("switchgear.motor.box_opened"), true);
+    }
+
+    @Override
+    public MutableComponent getNodeLabel(Level level, BlockPos pos, BlockState state, int id) {
+        return Component.translatable("switchgear.node." + kind.nodeNames[Math.min(id, kind.nodeNames.length - 1)]);
+    }
+
+    @Override
+    public float getNodeSize(Level level, BlockPos pos, BlockState state, int id) {
+        return 1.6f / 16f;
+    }
+
+    /** An empty hand opens the terminal box or reverses a single phase motor, a copper wire spool rewinds a burnt one. */
+    @Override
+    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
+                                              Player player, InteractionHand hand, BlockHitResult hit) {
+        boolean rewind = CEEItems.COPPER_WIRE_SPOOL.isIn(stack)
+                && level.getBlockEntity(pos) instanceof MotorBlockEntity be && be.burnt;
+        boolean wiring = stack.getItem() instanceof WireSpoolItem && !(stack.getItem() instanceof CableSpoolItem) || stack.getItem() instanceof EmptySpoolItem;
+        if (!rewind && (stack.isEmpty() && isBox(pos, state, hit) || wiring && !isBoxOpen(level, pos))) {
+            toggleBox(level, pos, player, wiring);
+            return ItemInteractionResult.SUCCESS;
+        }
+        if (!rewind && !(stack.isEmpty() && !kind.threePhase()))
+            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        if (!(level instanceof ServerLevel server))
+            return ItemInteractionResult.SUCCESS;
+        MotorDevice device = DevicesSavedData.load(server).getDevice(pos, MotorDevice.class);
+        if (device == null)
+            return ItemInteractionResult.SUCCESS;
+
+        if (rewind) {
+            device.repair();
+            if (!player.isCreative())
+                stack.shrink(1);
+            AllSoundEvents.WRENCH_ROTATE.playOnServer(level, pos, 1, 1);
+            player.displayClientMessage(Component.translatable("switchgear.motor.repaired").withStyle(ChatFormatting.GREEN), true);
+        } else {
+            device.reversed = !device.reversed;
+            player.displayClientMessage(Component.translatable("switchgear.motor." + (device.reversed ? "reverse" : "forward")), true);
+        }
+        return ItemInteractionResult.SUCCESS;
+    }
+
+    @Override
+    public SimulatedDeviceType<MotorDevice> getDevice() {
+        return Switchgear.MOTOR_DEVICES.get(kind).get();
+    }
+
+    @Override
+    public Class<MotorBlockEntity> getBlockEntityClass() {
+        return MotorBlockEntity.class;
+    }
+
+    @Override
+    public BlockEntityType<? extends MotorBlockEntity> getBlockEntityType() {
+        return Switchgear.MOTOR_BLOCK_ENTITY.get();
+    }
+}

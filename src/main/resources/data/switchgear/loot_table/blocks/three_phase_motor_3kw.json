@@ -1,0 +1,1 @@
+{"type":"minecraft:block","pools":[{"rolls":1,"entries":[{"type":"minecraft:item","name":"switchgear:three_phase_motor_3kw"}],"conditions":[{"condition":"minecraft:survives_explosion"}]}]}

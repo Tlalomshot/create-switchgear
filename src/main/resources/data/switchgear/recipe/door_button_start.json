@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","pattern":["D","S"],"key":{"D":{"item":"minecraft:lime_dye"},"S":{"item":"electroenergetics:cut_off_switch"}},"result":{"id":"switchgear:door_button_start","count":1}}

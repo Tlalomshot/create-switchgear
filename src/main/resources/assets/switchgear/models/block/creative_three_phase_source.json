@@ -1,0 +1,1 @@
+{"parent":"minecraft:block/cube_bottom_top","textures":{"top":"switchgear:block/creative_three_phase_source_top","bottom":"electroenergetics:block/creative_battery_negative","side":"switchgear:block/creative_three_phase_source_side"}}

@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","pattern":["IDI"," S "],"key":{"I":{"item":"create:iron_sheet"},"D":{"item":"minecraft:redstone"},"S":{"item":"electroenergetics:cut_off_switch"}},"result":{"id":"switchgear:door_switch","count":1}}

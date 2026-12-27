@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","pattern":["D","S"],"key":{"D":{"item":"minecraft:daylight_detector"},"S":{"item":"electroenergetics:cut_off_switch"}},"result":{"id":"switchgear:light_sensor","count":1}}

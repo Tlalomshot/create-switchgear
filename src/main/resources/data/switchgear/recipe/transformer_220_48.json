@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","pattern":["OMO"],"key":{"O":{"item":"electroenergetics:copper_wire_spool"},"M":{"item":"switchgear:transformer_220_24"}},"result":{"id":"switchgear:transformer_220_48","count":1}}

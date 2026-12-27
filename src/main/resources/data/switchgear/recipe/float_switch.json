@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","pattern":["S","I","K"],"key":{"S":{"item":"electroenergetics:cut_off_switch"},"I":{"item":"create:iron_sheet"},"K":{"item":"minecraft:dried_kelp_block"}},"result":{"id":"switchgear:float_switch","count":1}}

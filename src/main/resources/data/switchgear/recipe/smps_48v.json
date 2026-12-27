@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","pattern":[" T ","OMO"],"key":{"T":{"item":"create:electron_tube"},"O":{"item":"electroenergetics:copper_wire_spool"},"M":{"item":"switchgear:smps_36v"}},"result":{"id":"switchgear:smps_48v","count":1}}

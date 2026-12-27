@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","pattern":["OBO","VMV"],"key":{"O":{"item":"electroenergetics:copper_wire_spool"},"B":{"item":"create:brass_sheet"},"V":{"item":"minecraft:iron_ingot"},"M":{"item":"switchgear:three_phase_motor_690v_75kw"}},"result":{"id":"switchgear:three_phase_motor_690v_90kw","count":1}}

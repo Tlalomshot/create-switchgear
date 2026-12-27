@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","pattern":["B","S","A"],"key":{"S":{"item":"electroenergetics:cut_off_switch"},"B":{"item":"minecraft:copper_ingot"},"A":{"item":"create:andesite_alloy"}},"result":{"id":"switchgear:thermostat","count":1}}

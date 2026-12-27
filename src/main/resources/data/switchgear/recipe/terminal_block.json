@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","pattern":["LLL","AYA"],"key":{"L":{"item":"electroenergetics:connector"},"A":{"item":"create:andesite_alloy"},"Y":{"item":"minecraft:terracotta"}},"result":{"id":"switchgear:terminal_block","count":2}}

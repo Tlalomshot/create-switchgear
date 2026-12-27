@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","pattern":[" P ","ISI"],"key":{"S":{"item":"electroenergetics:cut_off_switch"},"P":{"item":"minecraft:stone_button"},"I":{"item":"create:iron_sheet"}},"result":{"id":"switchgear:limit_switch","count":1}}

@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","pattern":["AIA","DPD"],"key":{"A":{"item":"create:andesite_alloy"},"I":{"item":"create:iron_sheet"},"D":{"item":"minecraft:redstone"},"P":{"item":"create:propeller"}},"result":{"id":"switchgear:fan_dc_12v","count":1}}

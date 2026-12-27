@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","pattern":["B","C","S"],"key":{"B":{"item":"create:brass_sheet"},"C":{"item":"electroenergetics:copper_wire_spool"},"S":{"item":"electroenergetics:cut_off_switch"}},"result":{"id":"switchgear:inductive_sensor","count":1}}

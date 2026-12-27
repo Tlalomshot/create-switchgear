@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","pattern":["I","N"],"key":{"I":{"item":"create:iron_sheet"},"N":{"item":"minecraft:iron_nugget"}},"result":{"id":"switchgear:cabinet_key","count":1}}

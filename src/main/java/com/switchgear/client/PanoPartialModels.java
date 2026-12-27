@@ -1,0 +1,106 @@
+package com.switchgear.client;
+
+import com.switchgear.Switchgear;
+import com.switchgear.contactor.ContactorSize;
+import com.switchgear.motor.MotorKind;
+import com.switchgear.rcd.RcdType;
+import dev.engine_room.flywheel.lib.model.baked.PartialModel;
+
+import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.Map;
+
+public class PanoPartialModels {
+    public static final Map<ContactorSize, PartialModel> CONTACTOR = new EnumMap<>(ContactorSize.class);
+    public static final Map<ContactorSize, PartialModel> CONTACTOR_ARMATURE = new EnumMap<>(ContactorSize.class);
+
+    public static final PartialModel THERMAL_RELAY = block("thermal_relay");
+    public static final PartialModel THERMAL_RELAY_DIAL = block("thermal_relay_dial");
+    public static final PartialModel THERMAL_RELAY_BUTTON = block("thermal_relay_button");
+    public static final PartialModel THERMAL_RELAY_FLAG = block("thermal_relay_flag");
+
+    public static final Map<RcdType, PartialModel> RCD = new EnumMap<>(RcdType.class);
+    public static final PartialModel RCD_LEVER = block("rcd_lever");
+    public static final PartialModel RCD_BUTTON = block("rcd_button");
+    public static final PartialModel RCD_FLAG = block("rcd_flag");
+
+    public static final PartialModel DOOR_PLATE = block("door_plate");
+    /** Nearly white, for the paint of a dye. */
+    public static final PartialModel DOOR_PLATE_DYED = block("door_plate_dyed");
+    public static final PartialModel DOOR_BUTTON_BASE = block("door_button_base");
+    public static final PartialModel DOOR_EMERGENCY_BASE = block("door_emergency_base");
+    public static final Map<com.switchgear.door.DoorButton, PartialModel> DOOR_BUTTONS = new EnumMap<>(com.switchgear.door.DoorButton.class);
+    public static final PartialModel DOOR_KNOB_BASE = block("door_knob_base");
+    public static final PartialModel DOOR_DIAL_BASE = block("door_dial_base");
+    /** Third terminal on the sill, for the lower one. */
+    public static final PartialModel DOOR_THIRD_TERMINAL = block("door_third_terminal");
+    public static final PartialModel DOOR_METER = block("door_meter");
+    public static final PartialModel DOOR_METER_TERMINALS = block("door_meter_terminals");
+    public static final PartialModel DOOR_HMI = block("door_hmi");
+    public static final PartialModel DOOR_HMI_TERMINALS = block("door_hmi_terminals");
+    /** Nearly white, in the middle of the block. */
+    public static final PartialModel HMI_KEY = block("part/hmi_key");
+    public static final PartialModel HMI_LAMP = block("part/hmi_lamp");
+    public static final PartialModel DOOR_LABEL = block("door_label");
+    public static final PartialModel DOOR_LOCK = block("door_lock");
+    public static final PartialModel CABINET_LAMP = block("cabinet_lamp");
+    public static final PartialModel CABINET_LAMP_ON = block("cabinet_lamp_on");
+    public static final PartialModel DOOR_EDGE = block("door_edge");
+    public static final PartialModel DOOR_HANDLE = block("door_handle");
+    public static final PartialModel DOOR_SWITCH = block("door_switch");
+    public static final PartialModel DOOR_SWITCH_KNOB = block("door_switch_knob");
+    public static final PartialModel DOOR_LED = block("door_led");
+    public static final PartialModel DOOR_LED_LENS = block("door_led_lens");
+
+    public static final PartialModel DOOR_FAN = block("door_fan");
+    public static final PartialModel DOOR_FAN_GUARD = block("door_fan_guard");
+
+    public static final Map<MotorKind, PartialModel> MOTOR_LID = new EnumMap<>(MotorKind.class);
+    /** One pixel long, starts in the corner of the block. */
+    public static final PartialModel MOTOR_CORE = block("part/motor_core");
+
+    public static final PartialModel SERVO_POINTER = block("servo_pointer");
+    public static final PartialModel DIN_RAIL = block("din_rail");
+    /** One pixel wide. */
+    public static final PartialModel COMB_BAR = block("comb_bar");
+    public static final PartialModel COMB_PIN = block("comb_pin");
+
+    /** By device id. */
+    public static final Map<String, PartialModel> HOUSINGS = new HashMap<>();
+    public static final Map<String, PartialModel> PARTS = new HashMap<>();
+
+    static {
+        for (com.switchgear.door.DoorButton button : com.switchgear.door.DoorButton.values())
+        {
+            DOOR_BUTTONS.put(button, block(button.id));
+            for (String part : new String[]{"base_", "head_"})
+                PARTS.put(part + button.id, block("part/" + part + button.id));
+        }
+        for (String id : new String[]{"rail_control", "rail_control_wide"})
+            HOUSINGS.put(id, block(id));
+        for (MotorKind kind : MotorKind.values())
+            MOTOR_LID.put(kind, block(kind.id + "_lid"));
+        for (String id : Switchgear.DEVICES.keySet())
+            HOUSINGS.put(id, block(id));
+        for (String part : new String[]{"lever", "dial", "button_red", "button_green", "button_blue", "button_yellow", "button_gray",
+                "lamp_red", "lamp_yellow", "lamp_blue", "lamp_green", "lamp_off", "flag", "window_green", "window_red", "screen",
+                "slot", "fuse", "fuse_blown", "coil_half", "bar", "grille_half", "fan_small", "fan_medium", "fan_large",
+                "coil_3p", "gland", "core_0", "core_1", "core_2", "core_3", "core_4", "duct_cover", "duct_wires"})
+            PARTS.put(part, block("part/" + part));
+        for (RcdType type : RcdType.values())
+            RCD.put(type, block(type.id));
+        for (ContactorSize size : ContactorSize.values()) {
+            CONTACTOR.put(size, block(size.id));
+            CONTACTOR_ARMATURE.put(size, block(size.id + "_armature"));
+        }
+    }
+
+    private static PartialModel block(String name) {
+        return PartialModel.of(Switchgear.rl("block/" + name));
+    }
+
+    public static void init() {
+        // The wires need their models on both sides, so they have their own class.
+        com.switchgear.cable.PanoWires.init();
+    }
+}

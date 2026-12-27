@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","pattern":["C","G","S"],"key":{"C":{"item":"create:copper_sheet"},"G":{"item":"minecraft:glass_bottle"},"S":{"item":"electroenergetics:cut_off_switch"}},"result":{"id":"switchgear:temperature_sensor","count":1}}

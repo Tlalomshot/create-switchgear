@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","pattern":["IGI","CTC"],"key":{"G":{"item":"minecraft:glass_pane"},"T":{"item":"create:electron_tube"},"I":{"item":"create:iron_sheet"},"C":{"item":"electroenergetics:copper_wire_spool"}},"result":{"id":"switchgear:door_meter","count":1}}

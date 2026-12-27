@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","pattern":["DTD","ARA"],"key":{"D":{"item":"minecraft:redstone"},"T":{"item":"create:electron_tube"},"A":{"item":"create:andesite_alloy"},"R":{"item":"electroenergetics:relay"}},"result":{"id":"switchgear:phase_relay","count":1}}

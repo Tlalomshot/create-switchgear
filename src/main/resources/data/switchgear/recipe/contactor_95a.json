@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","pattern":["PPP","WKW"],"key":{"P":{"item":"create:brass_sheet"},"W":{"item":"electroenergetics:copper_wire_spool"},"K":{"item":"switchgear:contactor_40a"}},"result":{"id":"switchgear:contactor_95a","count":1}}

@@ -97,4 +97,10 @@ class Kit extends Bench {
         for (int i = 0; i < 3; i++)
             ac(Rig.source(i), rms, -120 * i * direction);
     }
+
+    /** Whether it has a recipe, or is chosen from the variants of something that has one. */
+    static boolean craftable(net.minecraft.gametest.framework.GameTestHelper helper, String id) {
+        var item = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(com.switchgear.Switchgear.rl(id));
+        return com.switchgear.variant.Variants.isHidden(item) || helper.getLevel().getRecipeManager().byKey(com.switchgear.Switchgear.rl(id)).isPresent();
+    }
 }

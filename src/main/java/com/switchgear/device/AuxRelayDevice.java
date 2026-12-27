@@ -38,7 +38,7 @@ public class AuxRelayDevice extends PanelDevice {
 
     @Override
     public void postTick(SimulationResults results) {
-        measureComb(results);
+        measureCommon(results);
         coil.tick(results.getVoltageAt(nodes[A1], nodes[A2]));
         if (coil.energized() != pulled) {
             pulled = coil.energized();

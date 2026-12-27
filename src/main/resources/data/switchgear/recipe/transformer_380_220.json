@@ -1,1 +1,0 @@
-{"type":"minecraft:crafting_shaped","category":"misc","pattern":["OIO","OIO","AIA"],"key":{"O":{"item":"electroenergetics:copper_wire_spool"},"I":{"item":"create:iron_sheet"},"A":{"item":"create:andesite_alloy"}},"result":{"id":"switchgear:transformer_380_220","count":1}}

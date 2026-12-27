@@ -440,7 +440,7 @@ public class CableTests {
     @GameTest(template = "empty")
     public static void cableRecipes(GameTestHelper helper) {
         for (String id : List.of("five_core_cable", "five_core_cable_spool", "socket_three_phase", "socket_single_phase", "plug_three_phase", "plug_single_phase"))
-            helper.assertTrue(helper.getLevel().getRecipeManager().byKey(Switchgear.rl(id)).isPresent(), id + " has no recipe");
+            helper.assertTrue(Kit.craftable(helper, id), id + " has no recipe");
         helper.succeed();
     }
 }

@@ -1,5 +1,6 @@
 package com.switchgear.rail;
 
+import net.minecraft.world.phys.BlockHitResult;
 import com.george_vi.electroenergetics.content.electrical_panel.ElectricalPanelBlock;
 import com.george_vi.electroenergetics.content.electrical_panel.ElectricalPanelBlockEntity;
 import com.george_vi.electroenergetics.content.electrical_panel.attachments.PanelAttachment;
@@ -39,35 +40,45 @@ public class PanelAim {
         return null;
     }
 
+    /** @return the device whose front the player looks at, or null. The hit may be on the panel next to it. */
+    public static ThreePoleAttachment aimed(Level level, Player player, ItemStack stack, BlockHitResult result) {
+        BlockPos pos = result.getBlockPos();
+        BlockState state = level.getBlockState(pos);
+        if (!(state.getBlock() instanceof ElectricalPanelBlock) || result.getDirection() != state.getValue(ElectricalPanelBlock.FACING)
+                || ThreePoleAttachment.isPanelTool(stack) || stack.getItem() instanceof DyeItem || stack.is(Items.NAME_TAG)
+                || player.isSecondaryUseActive() && !stack.isEmpty())
+            return null;
+        Direction facing = state.getValue(ElectricalPanelBlock.FACING);
+        Vec3 hit = toModel(result.getLocation(), pos, facing);
+        Vec3 eye = toModel(player.getEyePosition(), pos, facing);
+        if (eye.z >= ThreePoleAttachment.BUTTONS || hit.z <= ThreePoleAttachment.BUTTONS)
+            return null;
+        Vec3 front = eye.lerp(hit, (ThreePoleAttachment.BUTTONS - eye.z) / (hit.z - eye.z));
+
+        // Seen from the front, x grows to the left, which is clockwise from where the panel looks.
+        int left = (int) Math.floor(front.x), up = (int) Math.floor(front.y);
+        if (Math.abs(left) > 1 || Math.abs(up) > 1)
+            return null;
+        BlockPos aimed = pos.relative(facing.getClockWise(), left).above(up);
+        BlockState aimedState = level.getBlockState(aimed);
+        if (!(aimedState.getBlock() instanceof ElectricalPanelBlock) || aimedState.getValue(ElectricalPanelBlock.FACING) != facing)
+            return null;
+        return at(level, aimed, front.x - left, front.y - up, MARGIN) instanceof ThreePoleAttachment device ? device : null;
+    }
+
     /** Runs before the panel itself sees the click. */
     public static void onUse(PlayerInteractEvent.RightClickBlock event) {
         Level level = event.getLevel();
         BlockPos pos = event.getPos();
         Player player = event.getEntity();
         ItemStack stack = event.getItemStack();
-        BlockState state = level.getBlockState(pos);
-        if (!(state.getBlock() instanceof ElectricalPanelBlock) || event.getHitVec().getDirection() != state.getValue(ElectricalPanelBlock.FACING)
-                || ThreePoleAttachment.isPanelTool(stack) || stack.getItem() instanceof DyeItem || stack.is(Items.NAME_TAG)
-                || player.isSecondaryUseActive() && !stack.isEmpty())
+        ThreePoleAttachment device = aimed(level, player, stack, event.getHitVec());
+        if (device == null)
             return;
-        Direction facing = state.getValue(ElectricalPanelBlock.FACING);
-        Vec3 hit = toModel(event.getHitVec().getLocation(), pos, facing);
-        Vec3 eye = toModel(player.getEyePosition(), pos, facing);
-        if (eye.z >= ThreePoleAttachment.BUTTONS || hit.z <= ThreePoleAttachment.BUTTONS)
+        Vec3 hit = toModel(event.getHitVec().getLocation(), pos, level.getBlockState(pos).getValue(ElectricalPanelBlock.FACING));
+        if (device == at(level, pos, hit.x, hit.y, MARGIN + 0.01))
             return;
-        Vec3 front = eye.lerp(hit, (ThreePoleAttachment.BUTTONS - eye.z) / (hit.z - eye.z));
-
-        // Seen from the front, x grows to the left, which is clockwise from where the panel looks.
-        int left = (int) Math.floor(front.x), up = (int) Math.floor(front.y);
-        if (Math.abs(left) > 1 || Math.abs(up) > 1)
-            return;
-        BlockPos aimed = pos.relative(facing.getClockWise(), left).above(up);
-        BlockState aimedState = level.getBlockState(aimed);
-        if (!(aimedState.getBlock() instanceof ElectricalPanelBlock) || aimedState.getValue(ElectricalPanelBlock.FACING) != facing)
-            return;
-        PanelAttachment device = at(level, aimed, front.x - left, front.y - up, MARGIN);
-        if (!(device instanceof ThreePoleAttachment) || device == at(level, pos, hit.x, hit.y, MARGIN + 0.01))
-            return;
+        BlockPos aimed = device.pos;
         ItemInteractionResult result = device.onInteract(stack, player, event.getHand(), event.getHitVec());
         if (result == null || !result.consumesAction())
             return;

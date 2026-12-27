@@ -57,7 +57,7 @@ public class ControlTests {
     public static void controlsAreComplete(GameTestHelper helper) {
         var registries = helper.getLevel().registryAccess();
         for (DoorButton button : DoorButton.values()) {
-            helper.assertTrue(helper.getLevel().getRecipeManager().byKey(Switchgear.rl(button.id)).isPresent(), button + " has no recipe");
+            helper.assertTrue(Kit.craftable(helper, button.id), button + " has no recipe");
             for (String path : new String[]{"item/" + button.id, "block/" + button.id, "block/part/base_" + button.id, "block/part/head_" + button.id,
                     "block/rail_control", "block/rail_control_wide"})
                 helper.assertTrue(Switchgear.class.getResource("/assets/switchgear/models/" + path + ".json") != null, "no model " + path);
@@ -146,12 +146,9 @@ public class ControlTests {
         door.upper = DoorButton.START;
         touch(kit, DOOR, Switchgear.DOOR_BUTTONS.get(DoorButton.POTENTIOMETER).toStack(), 8, 5);
         helper.assertTrue(door.lower == DoorButton.POTENTIOMETER, "not mounted");
-        for (int i = 0; i < 10; i++)
-            touch(kit, DOOR, ItemStack.EMPTY, 7, 5);
-        kit.player.setShiftKeyDown(true);
         touch(kit, DOOR, ItemStack.EMPTY, 7, 5);
-        touch(kit, DOOR, ItemStack.EMPTY, 9, 5);
-        kit.player.setShiftKeyDown(false);
+        helper.assertTrue(door.lowerPosition == 0, "a click turns it to " + door.lowerPosition);
+        kit.slideDoor(DOOR, 1, 50);
         helper.assertTrue(door.lowerPosition == 50, "position " + door.lowerPosition);
         helper.startSequence()
                 .thenExecuteAfter(8, () -> {
@@ -225,8 +222,8 @@ public class ControlTests {
         kit.placePanel(PANEL);
         ControlDevice selector = insert(kit, DoorButton.SELECTOR, 11, ElectricalPanelSlot.HALF_LEFT);
         ControlDevice knob = insert(kit, DoorButton.POTENTIOMETER, 5, ElectricalPanelSlot.HALF_RIGHT);
-        for (int i = 0; i < 5; i++)
-            kit.click(PANEL, 4, 8);
+        kit.step(PANEL, 4, 8, 25);
+        // A selector is a switch, which a click turns.
         kit.click(PANEL, 10, 8);
         helper.assertTrue(knob.settings[0] == 25 && selector.settings[0] == 2, "turned to " + knob.settings[0] + " and " + selector.settings[0]);
         helper.startSequence()

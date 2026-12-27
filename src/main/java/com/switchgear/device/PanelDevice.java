@@ -1,5 +1,7 @@
 package com.switchgear.device;
 
+import com.switchgear.slider.Slider;
+import com.switchgear.slider.Adjustable;
 import com.switchgear.Switchgear;
 import com.switchgear.ThreePoleAttachment;
 import com.switchgear.client.PanelDeviceClient;
@@ -51,7 +53,7 @@ import java.util.stream.IntStream;
  * Common base of the panel equipment: settings that stay on the item, synced readings, clicks on the front
  * and a renderer that only needs a description from {@link #draw}.
  */
-public abstract class PanelDevice extends ThreePoleAttachment {
+public abstract class PanelDevice extends ThreePoleAttachment implements Adjustable {
     public final String id;
     private final String[] nodeNames;
     private final int[] defaults;
@@ -214,7 +216,52 @@ public abstract class PanelDevice extends ThreePoleAttachment {
 
     // ---- interaction
 
-    /** Server only. Coordinates are pixels of the model. */
+    /** @return the setting whose button is at this place, or -1 */
+    protected int settingAt(double x, double y) {
+        return -1;
+    }
+
+    /** What the slider calls a setting. @return null if players may not choose it */
+    protected String settingName(int setting) {
+        return null;
+    }
+
+    protected MutableComponent choiceText(int setting, int choice) {
+        return Component.literal(Integer.toString(choice));
+    }
+
+    /** @return what else there is to say about a choice, or null */
+    protected Component choiceDetail(int setting, int choice) {
+        return null;
+    }
+
+    /** What a short click chooses. Usually it only tells the setting, because that is changed too easily by accident. */
+    protected int clickedChoice(Player player, int setting, double x) {
+        return settings[setting];
+    }
+
+    protected void settingChanged(int setting) {
+    }
+
+    @Override
+    public Slider sliderAt(double x, double y) {
+        int setting = settingAt(x, y);
+        return setting < 0 ? null : new Slider(setting, sliderTitle(setting), settings[setting], choices[setting], choice -> choiceText(setting, choice)).withDetail(choice -> choiceDetail(setting, choice));
+    }
+
+    protected Component sliderTitle(int setting) {
+        return Slider.title(settingName(setting));
+    }
+
+    @Override
+    public boolean slide(Player player, int setting, int choice) {
+        if (setting < 0 || setting >= settings.length || settingName(setting) == null || choice < 0 || choice >= choices[setting])
+            return false;
+        choose(player, setting, choice);
+        return true;
+    }
+
+    /** Server only. Coordinates are pixels of the model. Not called for the buttons of the settings. */
     protected void onClick(Player player, ItemStack stack, double x, double y) {
     }
 
@@ -231,19 +278,21 @@ public abstract class PanelDevice extends ThreePoleAttachment {
         if (isPanelTool(stack))
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         Vec2 point = clickedPoint(player, hitResult);
+        int setting = settingAt(point.x, point.y);
         if (level.isClientSide())
             onClientClick(stack, point.x, point.y);
+        else if (setting >= 0)
+            choose(player, setting, clickedChoice(player, setting, point.x));
         else
             onClick(player, stack, point.x, point.y);
         return ItemInteractionResult.SUCCESS;
     }
 
-    /** @param wrap start again after the last choice */
-    protected void change(Player player, int setting, int by, boolean wrap) {
-        int value = settings[setting] + by;
-        value = wrap ? Math.floorMod(value, choices[setting]) : Mth.clamp(value, 0, choices[setting] - 1);
+    protected void choose(Player player, int setting, int value) {
         if (value != settings[setting]) {
             settings[setting] = value;
+            settingChanged(setting);
+            markChanged();
             AllSoundEvents.SCROLL_VALUE.playOnServer(level, pos, 0.5f, 0.8f + 0.5f * value / choices[setting]);
         }
         player.displayClientMessage(describeSetting(setting), true);
@@ -264,17 +313,27 @@ public abstract class PanelDevice extends ThreePoleAttachment {
             applySettings(values.stream().mapToInt(Integer::intValue).toArray());
     }
 
+    /** Settings of a new item. */
+    protected int[] itemDefaults() {
+        return defaults;
+    }
+
     @Override
     public List<ItemStack> getDrops() {
         ItemStack stack = defaultDroppedStack();
-        if (!Arrays.equals(settings, defaults))
+        if (!Arrays.equals(settings, itemDefaults()))
             stack.set(Switchgear.SETTINGS.get(), IntStream.of(settings).boxed().toList());
         return withComb(List.of(stack));
     }
 
     @Override
     public MutableComponent getNodeLabel(Level level, BlockPos pos, BlockState state, int id) {
-        return Component.translatable("switchgear.node." + nodeNames[id]);
+        return Component.translatable("switchgear.node." + nodeName(id));
+    }
+
+    @Override
+    protected String nodeName(int id) {
+        return nodeNames[id];
     }
 
     // ---- looks
@@ -332,7 +391,7 @@ public abstract class PanelDevice extends ThreePoleAttachment {
         addLine(tooltip, key, Component.literal(value).withStyle(ChatFormatting.AQUA));
     }
 
-    protected static String number(double value) {
+    public static String number(double value) {
         return value == Math.rint(value) ? Long.toString(Math.round(value)) : String.format("%.1f", value);
     }
 }

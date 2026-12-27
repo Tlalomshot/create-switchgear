@@ -90,7 +90,7 @@ public class PlcExpansionDevice extends PanelDevice {
 
     @Override
     public void postTick(SimulationResults results) {
-        measureComb(results);
+        measureCommon(results);
         supply.add(results.getVoltageAt(nodes[PlcDevice.L], nodes[PlcDevice.M]));
         boolean on = supply.get() >= PlcDevice.MIN_SUPPLY;
         if (on != powered) {

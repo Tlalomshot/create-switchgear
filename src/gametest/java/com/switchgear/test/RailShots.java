@@ -53,9 +53,50 @@ public class RailShots {
             case 137 -> Shots.shot("r6_bos_ray");
             case 138 -> { mc.options.hideGui = false; mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player)); }
             case 150 -> Shots.shot("r7_esya");
-            case 156 -> mc.stop();
+            case 151 -> { mc.setScreen(null); mc.options.hideGui = true; Shots.server(RailShots::row); Shots.look(-1.5, -56.9, -2.0 + 20, 0, 0); }
+            case 175 -> Shots.shot("r8_yan_yana");
+            case 176 -> Shots.look(-3.4, -56.9, 18.6, -30, 15);
+            case 188 -> Shots.shot("r9_yandan");
+            // The middle one loses its rail, and gets its walls back.
+            case 189 -> Shots.server(level -> DinRail.set((ElectricalPanelBlockEntity) level.getBlockEntity(new BlockPos(-1, -56, 20)), false));
+            case 190 -> Shots.look(-1.5, -56.9, -2.0 + 20, 0, 0);
+            case 205 -> Shots.shot("r10_raysiz");
+            case 206 -> { Shots.server(level -> level.setDayTime(6000)); Shots.look(-1.5, -56.9, 23.2, 180, 0); }
+            case 220 -> Shots.shot("r11_arka");
+            case 221 -> Shots.look(-7.6, -57.6, 20.5 + 0.5, 90, 5);
+            case 233 -> Shots.shot("r12_dogu");
+            case 234 -> Shots.look(-15.0, -57.6, 22.8, 180, 5);
+            case 246 -> Shots.shot("r13_guney");
+            case 247 -> Shots.look(-22.2, -57.6, 20.0, -90, 5);
+            case 259 -> Shots.shot("r14_bati");
+            case 265 -> mc.stop();
             default -> { }
         }
+    }
+
+    /** Two rows, the upper one empty and partly painted, the lower one with the big relay. */
+    private static void row(ServerLevel level) {
+        ServerPlayer player = level.players().getFirst();
+        for (int column = 0; column < 4; column++)
+            for (int y = 0; y < 2; y++) {
+                BlockPos pos = new BlockPos(-column, -56 - y, 20);
+                var panel = column < 2 ? CEEBlocks.ELECTRICAL_PANEL.getDefaultState() : net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("electroenergetics", "blue_electrical_panel")).defaultBlockState();
+                level.setBlockAndUpdate(pos, panel.setValue(ElectricalPanelBlock.FACING, Direction.NORTH));
+                // The other three directions, further away
+                for (int d = 0; d < 3 && y == 0 && column < 2; d++) {
+                    Direction facing = new Direction[]{Direction.EAST, Direction.SOUTH, Direction.WEST}[d];
+                    BlockPos other = new BlockPos(-10 - 5 * d, -57, 20).relative(facing.getClockWise(), column);
+                    level.setBlockAndUpdate(other, CEEBlocks.ELECTRICAL_PANEL.getDefaultState().setValue(ElectricalPanelBlock.FACING, facing));
+                    DinRail.set((ElectricalPanelBlockEntity) level.getBlockEntity(other), true);
+                }
+            }
+        for (int column = 0; column < 4; column++)
+            for (int y = 0; y < 2; y++) {
+                BlockPos pos = new BlockPos(-column, -56 - y, 20);
+                DinRail.set((ElectricalPanelBlockEntity) level.getBlockEntity(pos), true);
+                if (y == 1)
+                    Shots.insert(level, player, pos, column == 0 ? Switchgear.DEVICES.get("inverter_big").toStack() : column == 1 ? Switchgear.DEVICES.get("soft_starter_big").toStack() : column == 3 ? Switchgear.THERMAL_RELAY_BIG.toStack() : Switchgear.THERMAL_RELAY.toStack(), 5);
+            }
     }
 
     private static ItemStack stack(String id) {

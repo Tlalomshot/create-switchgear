@@ -1,1 +1,0 @@
-{"type":"minecraft:crafting_shaped","category":"misc","pattern":["CBC"," S "],"key":{"C":{"item":"create:copper_sheet"},"B":{"item":"minecraft:redstone_block"},"S":{"item":"switchgear:smps_36v"}},"result":{"id":"switchgear:ups_36v","count":1}}

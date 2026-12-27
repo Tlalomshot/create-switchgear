@@ -1,6 +1,8 @@
 package com.switchgear.test;
 
 import com.switchgear.ThreePoleAttachment;
+import com.switchgear.slider.SliderPayload;
+import com.switchgear.slider.SliderTarget;
 import com.george_vi.electroenergetics.CEEBlocks;
 import com.george_vi.electroenergetics.CEEWireTypes;
 import com.george_vi.electroenergetics.content.electrical_panel.ElectricalPanelBlock;
@@ -40,14 +42,40 @@ class Bench {
         click(helper.getLevel(), player, abs, x, y);
     }
 
+    /** Chooses with the slider of the button at this place, and makes sure that a mere click does not. */
+    void step(BlockPos pos, double x, double y, int by) {
+        BlockPos abs = helper.absolutePos(pos);
+        player.setPos(abs.getX() + 1.4, abs.getY() + 1.5 - player.getEyeHeight(), abs.getZ() - 1.5);
+        SliderTarget before = SliderTarget.find(helper.getLevel(), player, ItemStack.EMPTY, aimAt(player, abs, x, y));
+        helper.assertTrue(before != null, "no slider at " + x + " " + y);
+        click(pos, x, y);
+        int now = SliderTarget.find(helper.getLevel(), player, ItemStack.EMPTY, aimAt(player, abs, x, y)).slider().value();
+        helper.assertTrue(now == before.slider().value(), "a click changes " + before.slider().title().getString() + " to " + now);
+        helper.assertTrue(new SliderPayload(before.pos(), before.part(), before.slider().id(), Math.floorMod(now + by, before.slider().count())).apply(player), "the slider was refused");
+    }
+
+    /** Lets go of the slider of a door. @param id 0 = above, 1 = below, 2 = LED */
+    void slideDoor(BlockPos pos, int id, int value) {
+        BlockPos abs = helper.absolutePos(pos);
+        player.setPos(abs.getX() + 0.5, abs.getY(), abs.getZ() - 1.5);
+        helper.assertTrue(new SliderPayload(abs, 0, id, value).apply(player), "the door refuses " + value);
+    }
+
+    void step(BlockPos pos, double x, double y) {
+        step(pos, x, y, 1);
+    }
+
     /** The panel has to face north. */
-    static void click(Level level, Player player, BlockPos abs, double x, double y) {
+    private static BlockHitResult aimAt(Player player, BlockPos abs, double x, double y) {
         Vec3 eye = player.getEyePosition();
         Vec3 front = Vec3.atLowerCornerOf(abs).add(x / 16, y / 16, ThreePoleAttachment.BUTTONS);
         double panel = abs.getZ() + 11 / 16d;
-        Vec3 hit = eye.add(front.subtract(eye).scale((panel - eye.z) / (front.z - eye.z)));
+        return new BlockHitResult(eye.add(front.subtract(eye).scale((panel - eye.z) / (front.z - eye.z))), Direction.NORTH, abs, false);
+    }
+
+    static void click(Level level, Player player, BlockPos abs, double x, double y) {
         player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
-        BlockHitResult result = new BlockHitResult(hit, Direction.NORTH, abs, false);
+        BlockHitResult result = aimAt(player, abs, x, y);
         if (!net.neoforged.neoforge.common.CommonHooks.onRightClickBlock(player, InteractionHand.MAIN_HAND, abs, result).isCanceled())
             level.getBlockState(abs).useItemOn(ItemStack.EMPTY, level, player, InteractionHand.MAIN_HAND, result);
     }

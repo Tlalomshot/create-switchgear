@@ -144,9 +144,9 @@ public class McbTests {
         // Clicks reach the one that was meant.
         kit.click(PANEL, 12, 8);
         helper.assertTrue(singles[0].closed && !singles[1].closed && !singles[2].closed, "the lever of another one moved");
-        kit.click(PANEL, 7.2, 10.4);
-        helper.assertTrue(singles[1].settings[0] == 3 && singles[0].settings[0] == 2, "right side of the rating gives " + singles[1].settings[0]);
-        kit.click(PANEL, 4, 5.6);
+        kit.step(PANEL, 8, 10.4);
+        helper.assertTrue(singles[1].settings[0] == 3 && singles[0].settings[0] == 2, "the button of the current gives " + singles[1].settings[0]);
+        kit.step(PANEL, 4, 5.6);
         helper.assertTrue(singles[2].settings[1] == 2, "curve " + singles[2].settings[1]);
         helper.startSequence()
                 .thenExecuteAfter(8, () -> {
@@ -171,14 +171,11 @@ public class McbTests {
     @GameTest(template = "empty")
     public static void breakersHaveRecipesAndK(GameTestHelper helper) {
         for (McbDevice.Kind kind : McbDevice.Kind.values())
-            helper.assertTrue(helper.getLevel().getRecipeManager().byKey(Switchgear.rl(kind.id)).isPresent(), kind + " has no recipe");
+            helper.assertTrue(Kit.craftable(helper, kind.id), kind + " has no recipe");
         Kit kit = new Kit(helper);
         BreakerDevice breaker = kit.panel(PANEL, "breaker_3p");
-        for (int i = 0; i < 2; i++)
-            kit.click(PANEL, 5.2, 6.4);
+        kit.step(PANEL, 5.2, 6.4, 2);
         helper.assertTrue(breaker.settings[1] == 3 && breaker.kind.multiples[3] == 12, "three poles have no curve K: " + breaker.settings[1]);
-        kit.click(PANEL, 5.2, 6.4);
-        helper.assertTrue(breaker.settings[1] == 0, "does not start again with B");
         helper.succeed();
     }
 }

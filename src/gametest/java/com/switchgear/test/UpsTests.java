@@ -11,6 +11,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -29,8 +31,8 @@ public class UpsTests {
         kit.battery(BATTERY);
         helper.setBlock(SOURCE, Switchgear.SOURCE.get());
         BlockPos other = new BlockPos(7, 2, 5);
-        UpsDevice ups = kit.panel(PANEL, "ups_24v");
-        UpsDevice threePhase = kit.panel(other, "ups_24v");
+        UpsDevice ups = kit.panel(PANEL, "ups");
+        UpsDevice threePhase = kit.panel(other, "ups");
         var sequence = helper.startSequence().thenExecuteAfter(8, () -> {
             kit.wire(kit.plus(BATTERY), ups.node(UpsDevice.LINE[0]));
             kit.wire(kit.minus(BATTERY), ups.node(UpsDevice.N_IN));
@@ -79,7 +81,8 @@ public class UpsTests {
             double phase = kind.threePhase() ? kind.volts / Math.sqrt(3) : kind.volts;
             double tolerance = phase * 0.12;
             sequence = sequence.thenExecute(() -> {
-                ups[k] = kit.panel(PANEL, kind.id);
+                ups[k] = kit.panel(PANEL, "ups");
+                ups[k].settings[UpsDevice.OUTPUT] = k;
                 kit.resistor(LOAD);
             }).thenExecuteAfter(3, () -> {
                 kit.volts(BATTERY, 24);
@@ -114,12 +117,13 @@ public class UpsTests {
     public static void upsRunsAMotorAndSurvivesAShortCircuit(GameTestHelper helper) {
         Kit kit = new Kit(helper);
         BlockPos motor = new BlockPos(2, 1, 6);
-        UpsDevice ups = kit.panel(PANEL, "ups_400v");
+        UpsDevice ups = kit.panel(PANEL, "ups");
+        ups.settings[UpsDevice.OUTPUT] = UpsDevice.Kind.V400.ordinal();
         kit.motor(motor, MotorKind.KW_1_5);
         kit.resistor(LOAD);
         helper.startSequence()
                 .thenExecuteAfter(8, () -> {
-                    ups.charge = ups.kind.capacity();
+                    ups.charge = ups.kind().capacity();
                     ups.state = UpsDevice.State.BATTERY;
                     for (int i = 0; i < 3; i++)
                         kit.wire(ups.node(UpsDevice.OUT[i]), kit.node(motor, i));
@@ -133,6 +137,78 @@ public class UpsTests {
                 .thenExecuteAfter(30, () -> { helper.assertTrue(ups.state == UpsDevice.State.OVERLOAD, "short circuit: " + ups.state); kit.ohms(LOAD, 100_000); })
                 .thenWaitUntil(() -> helper.assertTrue(ups.state == UpsDevice.State.BATTERY && kit.motor(motor).rpm > 200, "waiting for the next try, " + ups.state))
                 .thenSucceed();
+    }
+
+    /** With real clicks on the blue button. The voltages between the old and the new one must not reach the load. */
+    @GameTest(template = "empty", templateNamespace = TestMod.MICRO, batch = "microticks", timeoutTicks = 400)
+    public static void upsOutputIsChosenWithAButton(GameTestHelper helper) {
+        Kit kit = new Kit(helper);
+        UpsDevice ups = kit.panel(PANEL, "ups");
+        kit.resistor(LOAD);
+        double[] highest = {0};
+        boolean[] watching = {false};
+        helper.onEachTick(() -> { if (watching[0]) highest[0] = Math.max(highest[0], kit.voltage(LOAD)); });
+        helper.startSequence()
+                .thenExecuteAfter(8, () -> {
+                    helper.assertTrue(ups.kind() == UpsDevice.Kind.V24, "a new one has " + ups.kind());
+                    kit.ohms(LOAD, 100_000);
+                    kit.wire(ups.node(UpsDevice.OUT[0]), kit.node(LOAD, 0));
+                    kit.wire(ups.node(UpsDevice.N_OUT), kit.node(LOAD, 1));
+                    ups.charge = ups.kind().capacity();
+                    ups.state = UpsDevice.State.BATTERY;
+                })
+                .thenExecuteAfter(20, () -> {
+                    kit.near(24, kit.voltage(LOAD), 1, "before");
+                    int input = ups.settings[0];
+                    kit.step(PANEL, 9.3, 6.8, 4);
+                    helper.assertTrue(ups.kind() == UpsDevice.Kind.V230 && ups.settings[0] == input && ups.settings[1] == 1, "after the slider " + ups.kind());
+                })
+                // The results of the last tick still have the old voltage.
+                .thenExecuteAfter(2, () -> watching[0] = true)
+                .thenExecuteAfter(UpsDevice.SWITCH_TICKS - 8, () -> {
+                    watching[0] = false;
+                    helper.assertTrue(highest[0] < 1, "the load got " + highest[0] + " V in between");
+                })
+                .thenExecuteAfter(40, () -> {
+                    kit.near(230, ups.shown[1], 12, "after");
+                    kit.near(UpsDevice.Kind.V24.capacity(), ups.charge, 500, "energy after the change");
+                    kit.step(PANEL, 9.3, 6.8, -5);
+                    helper.assertTrue(ups.kind() == UpsDevice.Kind.V12, "backwards " + ups.kind());
+                    kit.near(UpsDevice.Kind.V24.capacity(), ups.charge, 500, "energy on the way");
+                })
+                .thenExecuteAfter(80, () -> {
+                    kit.near(12, kit.voltage(LOAD), 1, "back");
+                    helper.assertTrue(ups.charge <= UpsDevice.Kind.V12.capacity(), "more than a full battery: " + ups.charge);
+                })
+                .thenSucceed();
+    }
+
+    /** Before 0.29 there was one item for each output. They have to keep it, and turn into the new item. */
+    @GameTest(template = "empty")
+    public static void oldUpsKeepsItsOutput(GameTestHelper helper) {
+        Kit kit = new Kit(helper);
+        var registries = helper.getLevel().registryAccess();
+        for (UpsDevice.Kind kind : UpsDevice.Kind.values()) {
+            kit.placePanel(PANEL);
+            helper.assertTrue(kit.use(PANEL, Switchgear.OLD_UPS.get(kind).toStack()).consumesAction(), kind + " was not inserted");
+            UpsDevice old = (UpsDevice) kit.attachment(PANEL);
+            CompoundTag saved = new CompoundTag();
+            old.write(saved, false, registries);
+            saved.putIntArray("Settings", new int[]{2, 0, 50});
+            UpsDevice loaded = (UpsDevice) old.type.createNew(old.pos, old.nodes, old.level, old.slot, old.panelFacing, registries);
+            loaded.read(saved, false, registries);
+            helper.assertTrue(loaded.kind() == kind && loaded.settings[0] == 2 && loaded.settings[1] == 0, kind + " was loaded as " + loaded.kind());
+            helper.setBlock(PANEL, net.minecraft.world.level.block.Blocks.AIR);
+            for (UpsDevice device : new UpsDevice[]{old, loaded}) {
+                ItemStack drop = device.getDrops().getFirst();
+                helper.assertTrue(drop.is(Switchgear.DEVICES.get("ups").get()), kind + " drops " + drop);
+                kit.placePanel(PANEL);
+                helper.assertTrue(kit.use(PANEL, drop).consumesAction(), "the drop was not inserted");
+                helper.assertTrue(((UpsDevice) kit.attachment(PANEL)).kind() == kind, kind + " is lost on the item");
+                helper.setBlock(PANEL, net.minecraft.world.level.block.Blocks.AIR);
+            }
+        }
+        helper.succeed();
     }
 
     /** With a creative motor on the same shaft, which only turns it while the brake is open. */

@@ -1,1 +1,1 @@
-{"type":"minecraft:crafting_shaped","category":"misc","pattern":["SSS","ADA"],"key":{"S":{"item":"electroenergetics:cut_off_switch"},"A":{"item":"create:andesite_alloy"},"D":{"item":"minecraft:redstone"}},"result":{"id":"switchgear:breaker_3p","count":1}}
+{"type":"minecraft:crafting_shaped","category":"misc","pattern":["SSS","ADA"],"key":{"S":{"item":"electroenergetics:cut_off_switch"},"A":{"item":"create:andesite_alloy"},"D":{"item":"minecraft:redstone"}},"result":{"id":"switchgear:breaker_3p","count":2}}

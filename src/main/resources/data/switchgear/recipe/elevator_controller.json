@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","pattern":["TPT","CRC"],"key":{"T":{"item":"create:electron_tube"},"P":{"item":"create:precision_mechanism"},"C":{"item":"electroenergetics:connector"},"R":{"item":"create:redstone_contact"}},"result":{"id":"switchgear:elevator_controller","count":1}}

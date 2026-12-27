@@ -1,1 +1,0 @@
-{"type":"minecraft:crafting_shaped","category":"misc","pattern":["TDT","OIO"],"key":{"T":{"item":"create:electron_tube"},"D":{"item":"minecraft:redstone"},"O":{"item":"electroenergetics:copper_wire_spool"},"I":{"item":"create:iron_sheet"}},"result":{"id":"switchgear:smps_12v","count":1}}

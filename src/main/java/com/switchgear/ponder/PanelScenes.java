@@ -111,7 +111,7 @@ class PanelScenes {
         s.say(front(p[1]), "A thermal relay sits between the contactor and the motor", "Termik röle, kontaktör ile motorun arasına girer");
         s.click(at(p[1], 9.7, 7));
         s.change(p[1], tag -> tag.putInt("Setting", 2));
-        s.say(at(p[1], 9.7, 7), "Turn the dial to the rated current of the motor", "Ayar düğmesini motorun anma akımına getir");
+        s.say(at(p[1], 9.7, 7), "Set the dial to the rated current of the motor. Hold right-click on it for a slider", "Ayar düğmesini motorun anma akımına getir. Sağ tıkı basılı tutunca kaydırma çubuğu açılır");
         s.wire(node(p[1], TOP[3]), node(p[0], TOP[3]));
         s.say(terminal(p[1], TOP[3]), "Its contact 95-96 goes in series with the coil of the contactor", "95-96 kontağı, kontaktör bobinine seri bağlanır");
         s.change(p[1], tag -> { tag.putInt("Trip", 1); tag.putFloat("ShownHeat", 1); });
@@ -155,9 +155,10 @@ class PanelScenes {
         s.click(at(p[0], 10, 7));
         s.change(p[0], tag -> tag.putBoolean("Closed", true));
         s.say(at(p[0], 10, 7), "Click on the lever to switch all three phases", "Üç fazı birden açıp kapatmak için kola tıkla");
-        s.click(at(p[0], 4.2, 8.4));
+        s.click(at(p[0], 5.2, 8.4));
         s.change(p[0], tag -> tag.putIntArray("Settings", new int[]{4, 1}));
-        s.say(at(p[0], 5.2, 8.4), "The buttons - and + set the rated current", "- ve + düğmeleri anma akımını ayarlar");
+        s.say(at(p[0], 5.2, 8.4), "The gray button sets the rated current. Hold right-click on it for a slider",
+                "Gri düğme anma akımını ayarlar. Sağ tıkı basılı tutunca kaydırma çubuğu açılır");
         s.click(at(p[0], 5.2, 6.4));
         s.change(p[0], tag -> tag.putIntArray("Settings", new int[]{4, 2}));
         s.say(at(p[0], 5.2, 6.4), "The yellow one sets how much it tolerates for a moment. Motors need C or D",
@@ -165,6 +166,32 @@ class PanelScenes {
         s.change(p[0], tag -> { tag.putBoolean("Closed", false); tag.putBoolean("Tripped", true); });
         s.say(front(p[0]), "An overload trips it after a while, a short circuit at once", "Aşırı yükte bir süre sonra, kısa devrede anında atar");
         s.say(front(p[1]), "The compact breaker does the same from 63 to 250 A", "Kompakt şalter aynı işi 63-250 A arasında yapar");
+        s.end();
+    }
+
+    static void springBreaker(SceneBuilder builder, SceneBuildingUtil util) {
+        Stage s = new Stage(builder, util, "spring_breaker", "Main breaker with a spring", "Yaylı ana şalter").close();
+        BlockPos[] p = s.panels(2);
+        s.device(p[0], "spring_breaker");
+        s.device(p[1], "spring_breaker_motor");
+        s.say(front(p[0]), "It carries 200 to 1600 A. A spring closes its heavy contacts, so charge that first", "200-1600 A taşır. Ağır kontaklarını yay kapatır, önce yayı kur");
+        for (int i = 1; i <= 3; i++) {
+            float spring = i / 3f;
+            s.click(at(p[0], 8, 10));
+            s.change(p[0], tag -> { tag.putInt("Stroke", 7); tag.putFloat("Spring", spring); tag.putDouble("Shown3", spring * 100); });
+            s.idle(8);
+            s.change(p[0], tag -> tag.putInt("Stroke", 0));
+        }
+        s.say(at(p[0], 8, 10), "Hold right-click on the handle until the window shows OK", "Pencerede OK yazana kadar kola sağ tıkı basılı tut");
+        s.click(at(p[0], 12.5, 7.7));
+        s.change(p[0], tag -> { tag.putBoolean("Closed", true); tag.putFloat("Spring", 0); tag.putDouble("Shown3", 0); });
+        s.say(at(p[0], 12.5, 7.7), "The green button releases the spring and closes it, the red one opens it", "Yeşil düğme yayı bırakıp kapatır, kırmızı düğme açar");
+        s.say(at(p[0], 3.75, 6.8), "Three sliders set the current, the short circuit release, and how long that waits", "Üç slider vardır: akım, ani atma ve atmadan önceki bekleme");
+        s.say(at(p[0], 3.75, 4.9), "While it waits, the small breaker at the fault trips first, and everything else stays on", "Beklerken arızalı hattın küçük sigortası önce atar, gerisi çalışmaya devam eder");
+        s.change(p[1], tag -> { tag.putFloat("Spring", 1); tag.putDouble("Shown3", 100); });
+        s.say(terminal(p[1], TOP[3]), "The second type also has a motor. Give it 24 V, + at the red terminal and - at the blue one below, and it charges itself",
+                "İkinci çeşitte motor da vardır. Kırmızı uca +, alttaki mavi uca - olmak üzere 24 V ver, yayı kendisi kurar");
+        s.say(terminal(p[0], TOP3[0]), "Wires melt at such currents. Connect it with the thick copper bus, which carries 1600 A over 16 blocks", "Bu akımlarda teller erir. 1600 A taşıyan kalın bakır barayla bağla, 16 bloğa kadar uzanır");
         s.end();
     }
 
@@ -181,9 +208,9 @@ class PanelScenes {
         s.say(front(p[0]), "One pole protects one phase. Three of them fit into a panel", "1 kutuplu tek fazı korur. Bir panoya üç tane sığar");
         s.say(at(p[1], 11, 8), "Two poles switch L and N together, for single phase loads", "2 kutuplu L ve N'yi birlikte keser, monofaze yükler içindir");
         s.say(front(p[2]), "Four poles take three phases and N. If one pole trips, all of them open", "4 kutuplu üç faz ve N içindir. Bir kutup atınca hepsi açılır");
-        s.click(at(p[2], 5, 10.4));
+        s.click(at(p[2], 8, 10.4));
         s.change(p[2], tag -> tag.putIntArray("Settings", new int[]{4, 1}));
-        s.say(at(p[2], 8, 10.4), "Click on the rating at the top, on its left or right side, to change the current: 6 to 63 A", "Üstteki yazının soluna veya sağına tıklayarak akımı ayarla: 6-63 A");
+        s.say(at(p[2], 8, 10.4), "The gray button sets the current, 6 to 63 A. Hold right-click on it for a slider", "Gri düğme akımı ayarlar, 6-63 A. Sağ tıkı basılı tutunca kaydırma çubuğu açılır");
         s.click(at(p[2], 8, 5.6));
         s.change(p[2], tag -> tag.putIntArray("Settings", new int[]{4, 2}));
         s.say(at(p[2], 8, 5.6), "The yellow button changes the curve. B is for homes, C for sockets and small motors, D for motors with a heavy start",
@@ -280,9 +307,10 @@ class PanelScenes {
         Stage s = new Stage(builder, util, "time_relay", "Time relays", "Zaman rölesi").close();
         BlockPos[] p = s.panels(1);
         s.device(p[0], "time_relay");
-        s.click(at(p[0], 7.2, 7));
+        s.click(at(p[0], 9.7, 7));
         s.change(p[0], tag -> tag.putIntArray("Settings", new int[]{3, 0}));
-        s.say(at(p[0], 9.7, 7), "Set the time with a click on the left or right side of the dial", "Süreyi, düğmenin sağına veya soluna tıklayarak ayarla");
+        s.say(at(p[0], 9.7, 7), "The dial sets the time. Hold right-click on it for a slider",
+                "Yuvarlak düğme süreyi ayarlar. Sağ tıkı basılı tutunca kaydırma çubuğu açılır");
         s.say(at(p[0], 5, 7), "The blue button changes the mode: ON delays, OFF holds, 1x is a pulse, and ~ blinks",
                 "Mavi düğme çalışma şeklini seçer: ON geciktirir, OFF tutar, 1x tek darbe, ~ yanıp söner");
         s.change(p[0], tag -> tag.putBoolean("Powered", true));
@@ -297,6 +325,7 @@ class PanelScenes {
         BlockPos[] p = s.panels(1);
         s.device(p[0], "phase_relay");
         s.say(terminal(p[0], TOP[0]), "Connect L1, L2 and L3 to the top", "L1, L2 ve L3'ü üste bağla");
+        s.say(at(p[0], 8, 6), "Set it to the voltage of the net, 400 or 690 V. With the wrong one the contact never closes", "Şebekenin voltajına ayarla, 400 ya da 690 V. Yanlış ayarda kontak hiç kapanmaz");
         s.change(p[0], tag -> { tag.putInt("Fault", com.switchgear.device.PhaseRelayDevice.Fault.OK.ordinal()); for (int i = 0; i < 3; i++) tag.putDouble("Shown" + i, 230); });
         s.say(at(p[0], 4.2, 8.3), "If everything is fine, the window turns green and 11-14 closes", "Her şey yolundaysa pencere yeşil olur ve 11-14 kapanır");
         s.change(p[0], tag -> { tag.putInt("Fault", com.switchgear.device.PhaseRelayDevice.Fault.PHASE_LOSS.ordinal()); tag.putDouble("Shown1", 0); });
@@ -312,8 +341,10 @@ class PanelScenes {
         BlockPos[] p = s.panels(1);
         s.device(p[0], "surge_arrester");
         s.say(terminal(p[0], TOP[0]), "Connect L1, L2, L3 and N to the top, next to the devices it protects", "L1, L2, L3 ve N'yi üste, koruduğu cihazlara paralel bağla");
-        s.say(terminal(p[0], BOTTOM[1]), "The bottom goes to a ground rod", "Altı topraklama çubuğuna gider");
-        s.say(front(p[0]), "Above 600 V it leads the surge to earth", "Gerilim 600 V'u geçince fazlasını toprağa akıtır");
+        s.say(terminal(p[0], BOTTOM[1]), "The bottom goes to a ground rod. Without it nothing is protected", "Altı topraklama çubuğuna gider. Toprak yoksa koruma da yoktur");
+        s.say(at(p[0], 8, 9.7), "Choose the voltage of the net with the button, 400 or 690 V", "Şebeke voltajını düğmeyle seç, 400 ya da 690 V");
+        s.say(front(p[0]), "When the voltage gets higher than that, it leads the surge to earth. A breaker in front of it switches a lasting one off",
+                "Voltaj bunun üstüne çıkınca fazlasını toprağa akıtır. Uzun sürerse önündeki sigorta atar");
         s.change(p[0], tag -> tag.putFloat("Wear", 1));
         s.say(at(p[0], 7.9, 7.4), "Every surge wears it out. When the windows turn red, replace it", "Her darbe onu yıpratır. Pencereler kırmızı olunca yenisini tak");
         s.end();
@@ -356,14 +387,16 @@ class PanelScenes {
         s.say(front(p[0]), "A motor that starts directly draws more than six times its rated current", "Doğrudan kalkan motor, anma akımının altı katından fazlasını çeker");
         s.click(at(p[0], 9.7, 7));
         s.change(p[0], tag -> tag.putIntArray("Settings", new int[]{3, 1}));
-        s.say(at(p[0], 9.7, 7), "The dial sets how long the start takes, the blue button the voltage it begins with",
-                "Düğme kalkış süresini, mavi düğme başlangıç gerilimini ayarlar");
+        s.say(at(p[0], 9.7, 7), "The dial sets how long the start takes, the blue button the voltage it begins with. Hold right-click for a slider",
+                "Yuvarlak düğme kalkış süresini, mavi düğme başlangıç gerilimini ayarlar. Sağ tıkı basılı tutunca kaydırma çubuğu açılır");
         s.change(p[0], tag -> tag.putDouble("Progress", 0.4));
         s.turn(MOTOR, 48);
         s.say(terminal(p[0], TOP[3]), "A voltage between S1 and S2 starts it. The voltage of the motor rises slowly", "S1 ve S2'ye gerilim gelince başlar, motorun gerilimi yavaşça yükselir");
         s.change(p[0], tag -> tag.putDouble("Progress", 1));
         s.turn(MOTOR, 128);
         s.say(at(p[0], 4.8, 9.8), "Green means full speed. Without the signal the motor stops just as gently", "Yeşil, tam hız demektir. Sinyal kesilince motor aynı yumuşaklıkla durur");
+        s.say(front(p[0]), "The small one is made for 100 A, up to 50 kW. The big one carries 500 A, also with 690 V, over the thick copper bus",
+                "Küçüğü 100 A, yani 50 kW içindir. Büyüğü 500 A taşır, 690 V ile de çalışır, kalın bakır bara ister");
         s.end();
     }
 
@@ -378,15 +411,17 @@ class PanelScenes {
         s.change(p[0], tag -> { tag.putBoolean("Started", true); tag.putDouble("Shown0", 128); });
         s.turn(MOTOR, 128);
         s.say(at(p[0], 6.5, 6.8), "The green button starts the motor, the red one stops it and clears faults", "Yeşil düğme motoru başlatır, kırmızı durdurur ve arızayı siler");
-        s.click(at(p[0], 9, 6.8));
+        s.click(at(p[0], 10.2, 6.8));
         s.change(p[0], tag -> tag.putDouble("Shown0", 256));
         s.turn(MOTOR, 256);
-        s.say(at(p[0], 10.2, 6.8), "- and + change the frequency, and with it the speed", "- ve + frekansı, dolayısıyla hızı değiştirir");
+        s.say(at(p[0], 10.2, 6.8), "The gray button changes the frequency, and with it the speed. Hold right-click on it for a slider", "Gri düğme frekansı, dolayısıyla hızı değiştirir. Sağ tıkı basılı tutunca kaydırma çubuğu açılır");
         s.click(at(p[0], 8, 9.8));
         s.change(p[0], tag -> { tag.putDouble("Shown0", 128); tag.putIntArray("Settings", new int[]{3, 1}); });
         s.turn(MOTOR, -128);
         s.say(at(p[0], 8, 9.8), "A click on the display reverses the direction", "Ekrana tıklayınca yön değişir");
         s.say(terminal(p[0], TOP[3]), "A voltage between RUN and COM starts it from a distance, for example from a PLC", "RUN ve COM arasına gerilim vererek uzaktan, örneğin PLC'den başlatabilirsin");
+        s.say(front(p[0]), "The big one drives motors up to 160 kW with 400 V, and up to 315 kW with 690 V. The yellow button chooses the output",
+                "Büyüğü 400 V ile 160 kW, 690 V ile 315 kW motora kadar sürer. Çıkış voltajını sarı düğme seçer");
         s.end();
     }
 

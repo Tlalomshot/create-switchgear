@@ -37,7 +37,7 @@ public class ServoTests {
         kit.battery(SIGNAL);
         helper.setBlock(SERVO, Switchgear.SERVOS.get(kind).get().defaultBlockState().setValue(ServoBlock.FACING, Direction.NORTH));
         helper.setBlock(SHAFT, AllBlocks.SHAFT.getDefaultState().setValue(ShaftBlock.AXIS, Direction.Axis.Z));
-        helper.assertTrue(helper.getLevel().getRecipeManager().byKey(Switchgear.rl(kind.id)).isPresent(), "no recipe");
+        helper.assertTrue(Kit.craftable(helper, kind.id), "no recipe");
         return kit;
     }
 

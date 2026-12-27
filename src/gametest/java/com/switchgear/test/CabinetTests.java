@@ -136,6 +136,58 @@ public class CabinetTests {
                 .thenSucceed();
     }
 
+    /** Without a load nothing empties its capacitor but itself. */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void powerSupplyStopsWithoutInput(GameTestHelper helper) {
+        stopsWithoutInput(helper, false);
+    }
+
+    @GameTest(template = "empty", templateNamespace = TestMod.MICRO, batch = "microticks", timeoutTicks = 400)
+    public static void powerSupplyStopsWithoutInputOnAc(GameTestHelper helper) {
+        stopsWithoutInput(helper, true);
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void idleInverterStopsWithoutInput(GameTestHelper helper) {
+        Kit kit = new Kit(helper);
+        kit.battery(S1);
+        InverterDevice inverter = kit.panel(Kit.A, "inverter");
+        helper.startSequence()
+                .thenExecuteAfter(8, () -> {
+                    kit.wire(kit.plus(S1), inverter.node(InverterDevice.LINE[0]));
+                    kit.wire(kit.minus(S1), inverter.node(InverterDevice.LINE[1]));
+                    kit.volts(S1, 400);
+                    inverter.started = true;
+                })
+                .thenExecuteAfter(150, () -> {
+                    helper.assertTrue(inverter.fault == InverterDevice.Fault.NONE && Math.abs(inverter.shown[0]) > 1, "not running: " + inverter.fault);
+                    kit.volts(S1, 0);
+                })
+                .thenExecuteAfter(80, () -> helper.assertTrue(inverter.fault == InverterDevice.Fault.UNDERVOLTAGE, "runs without power: " + inverter.fault + ", " + inverter.shown[0]))
+                .thenSucceed();
+    }
+
+    private static void stopsWithoutInput(GameTestHelper helper, boolean ac) {
+        Kit kit = new Kit(helper);
+        kit.battery(S1);
+        kit.resistor(R1);
+        PowerSupplyDevice supply = kit.panel(Kit.A, "smps_24v");
+        Runnable on = () -> { if (ac) kit.ac(S1, 230, 0); else kit.volts(S1, 230); };
+        helper.startSequence()
+                .thenExecuteAfter(8, () -> { wireSupply(kit, supply, 5); on.run(); })
+                .thenExecuteAfter(80, () -> { helper.assertTrue(supply.state == PowerSupplyDevice.State.ON, "state " + supply.state); kit.volts(S1, 0); })
+                .thenExecuteAfter(35, () -> {
+                    helper.assertTrue(supply.state == PowerSupplyDevice.State.OFF, "with 5 W: " + supply.state);
+                    kit.near(0, supply.shown[1], 0.1, "output voltage");
+                    kit.ohms(R1, 1_000_000);
+                    on.run();
+                })
+                .thenExecuteAfter(60, () -> { helper.assertTrue(supply.state == PowerSupplyDevice.State.ON, "does not come back: " + supply.state); kit.volts(S1, 0); })
+                .thenExecuteAfter(5, () -> { helper.assertTrue(supply.state == PowerSupplyDevice.State.ON, "stops in a short gap"); on.run(); })
+                .thenExecuteAfter(40, () -> { helper.assertTrue(supply.state == PowerSupplyDevice.State.ON, "stopped by a short gap"); kit.volts(S1, 0); })
+                .thenExecuteAfter(35, () -> helper.assertTrue(supply.state == PowerSupplyDevice.State.OFF, "without a load: " + supply.state))
+                .thenSucceed();
+    }
     // ---- fans
 
     /** Puts a panel with a closed door at a position, and the fan on the door. @return the door */
@@ -160,7 +212,7 @@ public class CabinetTests {
             if (last != null && last.dc == kind.dc)
                 helper.assertTrue(kind.watts > last.watts && kind.volts > last.volts && kind.cooling() > last.cooling(), kind + " after " + last);
             last = kind;
-            helper.assertTrue(helper.getLevel().getRecipeManager().byKey(Switchgear.rl(kind.id)).isPresent(), kind + " has no recipe");
+            helper.assertTrue(Kit.craftable(helper, kind.id), kind + " has no recipe");
         }
         kit.placePanel(Kit.A);
         kit.use(Kit.A, Switchgear.FANS.get(FanKind.DC_24).toStack());
@@ -500,9 +552,9 @@ public class CabinetTests {
                     touch(kit, DOOR, Switchgear.DOOR_SWITCH.toStack(), 8, 5);
                     touch(kit, DOOR, Switchgear.DOOR_LED.toStack(), 8, 11);
                     helper.assertTrue(door[0].hasSwitch && door[0].hasLed, "fixtures are not mounted");
-                    // 230 V, 400 V, 12 V, 24 V
-                    for (int i = 0; i < 3; i++)
-                        touch(kit, DOOR, ItemStack.EMPTY, 8, 11);
+                    touch(kit, DOOR, ItemStack.EMPTY, 8, 11);
+                    helper.assertTrue(door[0].ledVolts() == 230, "a click sets the LED to " + door[0].ledVolts());
+                    kit.slideDoor(DOOR, 2, 1);
                     helper.assertTrue(door[0].ledVolts() == 24, "LED is set to " + door[0].ledVolts());
                     touch(kit, DOOR, new ItemStack(Items.RED_DYE), 8, 11);
                     helper.assertTrue(door[0].ledColor == DyeColor.RED && door[0].color == null, "LED color");
@@ -553,7 +605,7 @@ public class CabinetTests {
     @GameTest(template = "empty")
     public static void doorRecipes(GameTestHelper helper) {
         for (String id : List.of("panel_door", "door_switch", "door_led"))
-            helper.assertTrue(helper.getLevel().getRecipeManager().byKey(Switchgear.rl(id)).isPresent(), id + " has no recipe");
+            helper.assertTrue(Kit.craftable(helper, id), id + " has no recipe");
         helper.setBlock(DOOR, Blocks.AIR);
         helper.succeed();
     }

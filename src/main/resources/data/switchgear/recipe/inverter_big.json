@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","pattern":["CBC","TIT","CPC"],"key":{"C":{"item":"create:copper_sheet"},"B":{"item":"create:brass_sheet"},"T":{"item":"create:electron_tube"},"I":{"item":"switchgear:inverter"},"P":{"item":"create:precision_mechanism"}},"result":{"id":"switchgear:inverter_big","count":1}}

@@ -136,7 +136,7 @@ public class ServoDriveTests {
         helper.startSequence()
                 .thenExecuteAfter(8, () -> {
                     bank.wire();
-                    bank.kit.click(PANEL, 11, 6.8);
+                    bank.kit.step(PANEL, 11, 6.8);
                 })
                 .thenExecuteAfter(30, () -> {
                     bank.kit.near(0, bank.speed(), 0, "speed at 0 V");
@@ -186,7 +186,7 @@ public class ServoDriveTests {
                 .thenExecuteAfter(8, () -> {
                     bank.wire();
                     if (kind == ServoKind.CONTINUOUS)
-                        bank.kit.click(PANEL, 11, 6.8);
+                        bank.kit.step(PANEL, 11, 6.8);
                 })
                 .thenExecuteAfter(30, () -> ramp[0] = 0)
                 .thenExecuteAfter(320, () -> {
@@ -204,7 +204,7 @@ public class ServoDriveTests {
         kit.battery(SUPPLY);
         kit.resistor(SERVO);
         ServoDriveDevice drive = kit.panel(PANEL, "servo_drive");
-        helper.assertTrue(helper.getLevel().getRecipeManager().byKey(Switchgear.rl("servo_drive")).isPresent(), "no recipe");
+        helper.assertTrue(Kit.craftable(helper, "servo_drive"), "no recipe");
         helper.startSequence()
                 .thenExecuteAfter(8, () -> {
                     kit.volts(SUPPLY, 230);

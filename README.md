@@ -9,10 +9,10 @@ Control cabinets, protection, motors and automation for [Create: Electro Energet
 ## What is in it
 
 - **Cabinets:** standing cabinets with doors, DIN rails, fans, lamps, locks and labels. A cabinet that gets too hot explodes.
-- **Protection:** circuit breakers, moulded case breakers, fuses, residual current devices, thermal relays, surge arresters.
-- **Switching:** contactors, auxiliary and time relays, star-delta, soft starters, frequency converters, a transfer switch.
-- **Motors:** three phase from 1.5 to 90 kW, single phase, with brakes, for 690 V, servos, and a reducer with an adjustable ratio.
-- **Automation:** a PLC with ready-made programs, expansion modules, a touch panel, and sensors for items, metal, light, liquid and heat.
+- **Protection:** circuit breakers, moulded case breakers, a main breaker for 1600 A, fuses, residual current devices, thermal relays up to 500 A, surge arresters.
+- **Switching:** contactors up to 500 A, auxiliary and time relays, star-delta, soft starters, frequency converters, a transfer switch.
+- **Motors:** three phase from 1.5 to 160 kW, for 690 V up to 315 kW, single phase, with brakes, with two speeds, servos, and a reducer with an adjustable ratio.
+- **Automation:** a PLC with ready-made programs, expansion modules, a touch panel, sensors for items, metal, light, liquid and heat, and a controller for the elevator of Create.
 - **Power:** transformers, power supplies, UPS, capacitors and power factor correction.
 - Every item has a ponder scene. English and Turkish.
 
@@ -34,6 +34,11 @@ For three phase motors to turn, set `microTicks` in the server config of Electro
 
 - Three phase motors in star, or with only three wires, burn above 420 V. The red 690 V motors are made for more.
 - The goggles show a short text. Sneak to see all of it.
+- Hold Left Alt with a motor, contactor, breaker or another part in your hand to choose its size.
+- Hold right-click on a button of a device to change its value with a slider.
+- Copper wires melt at 170 A. Big motors need the thick copper bus.
+
+What is new is in the [changelog](CHANGELOG.md).
 
 ## Building
 
@@ -50,10 +55,12 @@ Licensed under the [MIT license](LICENSE). Not an official part of Create or of 
 > **Bu mod alpha sürümündedir.** Birçok model ve texture placeholder'dır (geçici), ileride değişecek. Eklemeden önce dünyanı yedekle, bozulan bir şey görürsen bize yaz.
 
 - **Pano:** kapaklı dikili pano, DIN rayı, fan, lamba, kilit ve etiket. Çok ısınan pano patlar.
-- **Koruma:** otomatik sigorta, kompakt şalter, bıçaklı sigorta, kaçak akım ve termik röle, parafudr.
-- **Kumanda:** kontaktör, yardımcı ve zaman rölesi, yıldız-üçgen, yumuşak yol verici, frekans konvertörü, transfer şalteri.
-- **Motor:** 1,5-90 kW trifaze, monofaze, frenli, 690 V, servo ve oranı ayarlanan redüktör.
-- **Otomasyon:** hazır programlı PLC, genişletme modülü, dokunmatik operatör paneli, eşya, metal, ışık, sıvı ve sıcaklık sensörleri.
+- **Koruma:** otomatik sigorta, kompakt şalter, 1600 A yaylı ana şalter, bıçaklı sigorta, kaçak akım ve 500 A'ya kadar termik röle, parafudr.
+- **Kumanda:** 500 A'ya kadar kontaktör, yardımcı ve zaman rölesi, yıldız-üçgen, yumuşak yol verici, frekans konvertörü, transfer şalteri.
+- **Motor:** 1,5-160 kW trifaze, 315 kW'a kadar 690 V, monofaze, frenli, çift devirli, servo ve oranı ayarlanan redüktör.
+- **Otomasyon:** hazır programlı PLC, genişletme modülü, dokunmatik operatör paneli, eşya, metal, ışık, sıvı ve sıcaklık sensörleri, Create asansörü için kumanda kartı.
 - **Güç:** trafo, SMPS, UPS, kondansatör ve kompanzasyon.
+
+Elindeki parçanın boyunu Sol Alt'ı basılı tutarak, takılı cihazın ayarını düğmesine sağ tıkı basılı tutarak değiştirirsin.
 
 Trifaze motorların dönmesi için Electro Energetics sunucu ayarında `microTicks` 8 veya üstü olmalı.

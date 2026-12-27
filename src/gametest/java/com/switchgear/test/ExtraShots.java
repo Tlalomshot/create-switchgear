@@ -31,7 +31,7 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 /** Buttons, energy meter, sensors, signals and the devices for reactive power. */
 @EventBusSubscriber(modid = TestMod.ID, value = Dist.CLIENT)
 public class ExtraShots {
-    private static final String[] PANELS = {"servo_drive", "inverter", "ups_230v"};
+    private static final String[] PANELS = {"ups", "inverter", "servo_drive"};
     private static final BlockPos BATTERY = new BlockPos(-12, -60, 2);
     private static int ticks = -1;
 
@@ -55,7 +55,9 @@ public class ExtraShots {
             case 110 -> Shots.shot("x2_acik");
             case 111 -> Shots.look(-5.5, -59.9, -2.4, 0, 5);
             case 125 -> Shots.shot("x3_pano");
-            case 126 -> Shots.look(-10.5, -59.4, -2.8, 0, 12);
+            case 126 -> Shots.look(-3.5, -60.1, -0.75, 0, 0);
+            case 134 -> Shots.shot("x10_ups");
+            case 135 -> Shots.look(-10.5, -59.4, -2.8, 0, 12);
             case 145 -> Shots.shot("x4_saha");
             case 146 -> Shots.look(-15, -59.9, -1.7, 0, 0);
             case 160 -> Shots.shot("x5_ats");
@@ -135,7 +137,7 @@ public class ExtraShots {
         player.onUpdateAbilities();
         int slot = 9;
         for (var item : net.minecraft.core.registries.BuiltInRegistries.ITEM)
-            if (item.toString().matches("switchgear:(ups_.*|.*brake_motor.*|cable_duct|cable_tray|door_button.*|door_sel.*|door_pot.*|door_emergency.*|door_meter|door_hmi|inductive.*|photo.*|temperature.*|cabinet_.*|float.*|limit.*|light_s.*|siren|signal_t.*|transfer_s.*|thermostat|power_f.*|capacitor.*)"))
+            if (item.toString().matches("switchgear:(ups|.*brake_motor.*|cable_duct|cable_tray|door_button.*|door_sel.*|door_pot.*|door_emergency.*|door_meter|door_hmi|inductive.*|photo.*|temperature.*|cabinet_.*|float.*|limit.*|light_s.*|siren|signal_t.*|transfer_s.*|thermostat|power_f.*|capacitor.*)"))
                 player.getInventory().setItem(slot++, item.getDefaultInstance());
     }
 

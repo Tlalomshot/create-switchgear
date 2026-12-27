@@ -50,8 +50,8 @@ class DriveScenes {
         s.say(terminal(p[0], TOP[2]), "The voltage between the control input and COM decides: 5 of 10 V are 90 of 180 degrees. A PWM signal counts with its mean",
                 "Kontrol ucu ile COM arasındaki voltaj belirler: 10 V'un 5'i, 180 derecenin 90'ıdır. PWM sinyalinin ortalaması alınır");
         s.click(at(p[0], 11, 6.8));
-        s.say(at(p[0], 8, 6.8), "The gray button switches from angle to speed for continuous servos, the blue one sets the full scale, the yellow one the voltage for it",
-                "Gri düğme sonsuz servo için açıdan hıza geçirir. Mavi düğme en büyük değeri, sarı düğme bunun voltajını seçer");
+        s.say(at(p[0], 8, 6.8), "The gray button switches from angle to speed for continuous servos, the blue one sets the full scale, the yellow one the voltage for it. Hold right-click for a slider",
+                "Gri düğme sonsuz servo için açıdan hıza geçirir. Mavi düğme en büyük değeri, sarı düğme bunun voltajını seçer. Sağ tıkı basılı tutunca kaydırma çubuğu açılır");
         s.say(terminal(p[0], BOTTOM[3]), "5 V or more at DIR, or a negative control voltage, turn it the other way", "DIR ucuna 5 V ve üstü ya da eksi kontrol voltajı verince ters yöne döner");
         s.end();
     }
@@ -158,7 +158,7 @@ class DriveScenes {
 
     static void highVoltage(SceneBuilder builder, SceneBuildingUtil util) {
         Stage s = new Stage(builder, util, "motor_690v", "Motors for 690 V", "690 V motorlar");
-        BlockPos motor = new BlockPos(2, 1, 2);
+        BlockPos motor = new BlockPos(3, 1, 1), huge = new BlockPos(1, 1, 1);
         Vec3 box = Vec3.atLowerCornerOf(motor).add(0.5, 0.95, 0.4);
         s.motor(motor, MotorKind.HV_75);
         s.say(Vec3.atCenterOf(motor), "The red motors are made for 690 V. A 400/690 V transformer feeds them", "Kırmızı motorlar 690 V için yapılmıştır. 400/690 V trafo ile beslenir");
@@ -169,6 +169,27 @@ class DriveScenes {
         s.box(motor, true, 127);
         s.say(box, "They also run at 400 V, but in delta. In delta 690 V would burn them", "400 V ile de çalışır ama üçgen bağlanır. Üçgende 690 V verirsen yanar");
         s.say(Vec3.atCenterOf(motor), "In star at 690 V they draw less current, so thinner devices are enough", "690 V yıldızda hattan daha az akım çeker, daha küçük kontaktör yeter");
+        s.motor(huge, MotorKind.HV_315);
+        s.say(Vec3.atCenterOf(huge.south()), "Those with 132, 200 and 315 kW are three blocks long. They need the main breaker and the thick copper bus",
+                "132, 200 ve 315 kW olanlar 3 blok uzunluğundadır. Yaylı ana şalter ve kalın bakır bara ister");
+        s.end();
+    }
+
+    static void bigMotors(SceneBuilder builder, SceneBuildingUtil util) {
+        Stage s = new Stage(builder, util, "big_motors", "Motors from 75 to 160 kW", "75-160 kW motorlar");
+        BlockPos[] p = s.panels(1);
+        s.device(p[0], "spring_breaker");
+        BlockPos motor = new BlockPos(1, 1, 1);
+        s.motor(motor, MotorKind.BIG_160);
+        s.say(Vec3.atCenterOf(motor), "At 400 V they draw 128, 187 and 272 A, and about six times that while they start", "400 V ile 128, 187 ve 272 A çekerler, kalkarken bunun yaklaşık altı katını");
+        s.say(at(p[0], 8, 8), "A copper wire melts at 170 A. They need the main breaker, and a contactor for 185, 300 or 500 A to switch them from afar", "Bakır tel 170 A'da erir. Yaylı ana şalter ister, uzaktan kumanda için de 185, 300 ya da 500 A kontaktör");
+        s.click(Vec3.atLowerCornerOf(motor).add(0.5, 0.95, 0.4));
+        s.box(motor, true, 7);
+        s.change(p[0], tag -> tag.putBoolean("Closed", true));
+        s.turn(motor, 256);
+        s.say(Vec3.atLowerCornerOf(motor).add(0.5, 0.95, 0.4), "Use the thick copper bus on both sides of it. Three of them, at U, V and W, are enough", "Şalterin iki tarafında da kalın bakır bara kullan. U, V, W'ye üç tane yeter");
+        s.say(Vec3.atCenterOf(motor), "The big thermal relay protects them from an overload. It can be set from 80 to 500 A", "Büyük termik röle bunları aşırı yükten korur. 80 ile 500 A arasına ayarlanır");
+        s.say(Vec3.atCenterOf(motor), "All six terminals can be wired too. Star-delta starting then needs a third of the current", "Altı ucu da bağlanabilir. Yıldız-üçgenle kalkışta akım üçte bire düşer");
         s.end();
     }
 

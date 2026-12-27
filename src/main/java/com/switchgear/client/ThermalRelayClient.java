@@ -26,7 +26,7 @@ public class ThermalRelayClient {
                               MultiBufferSource buffer, int light) {
         boolean tripped = relay.trip != ThermalRelayAttachment.Trip.NONE;
         VertexConsumer consumer = buffer.getBuffer(RenderType.solid());
-        CachedBuffers.partial(PanoPartialModels.THERMAL_RELAY, state).light(light).renderInto(ms, consumer);
+        CachedBuffers.partial(relay.big ? PanoPartialModels.THERMAL_RELAY_BIG : PanoPartialModels.THERMAL_RELAY, state).light(light).renderInto(ms, consumer);
         if (tripped)
             CachedBuffers.partial(PanoPartialModels.THERMAL_RELAY_FLAG, state).light(light).renderInto(ms, consumer);
         // The button pops out when the relay trips.

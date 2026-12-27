@@ -1,1 +1,0 @@
-{"type":"minecraft:crafting_shaped","category":"misc","pattern":["S","D","A"],"key":{"S":{"item":"electroenergetics:cut_off_switch"},"D":{"item":"minecraft:redstone"},"A":{"item":"create:andesite_alloy"}},"result":{"id":"switchgear:mcb_1p","count":1}}

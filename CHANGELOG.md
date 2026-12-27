@@ -1,0 +1,56 @@
+# Changelog
+
+## 0.29.0-alpha
+
+Everything for big motors, a screen to choose variants, and sliders for all settings.
+
+**Back up your world first.** Many recipes changed, see below. Items and blocks that you already have stay as they are.
+
+### New: choosing and setting
+
+- **Variant screen:** hold Left Alt with a motor, contactor, breaker, transformer, power supply, fan or fuse in your hand to see all of its sizes. Move the mouse and let go to choose. The key can be changed in the controls.
+- **Sliders:** hold right-click on a button of a device to open a slider, like in Create. A short click no longer changes a value by accident.
+- Motors are sorted by their color: gray, blue, green, red for 690 V, orange for single phase.
+
+### New: high currents
+
+- **Main breaker with a spring**, 200 to 1600 A, charged by hand or by a 24 V motor. Its current, short circuit release and delay can be set, so that the small breaker at the fault trips first.
+- **Thick copper bus** for 1600 A, up to 16 blocks long.
+- **Contactors** for 185, 300 and 500 A.
+- **Big thermal relay**, 80 to 500 A.
+- **Big soft starter** and **big frequency converter** for 500 A, with 400 or 690 V.
+
+### New: motors
+
+- Three phase motors with 75, 110 and 160 kW.
+- Motors for 690 V with 132, 200 and 315 kW. They are three blocks long.
+- **Two-speed motors (Dahlander)** with 5, 10 and 20 kW. Three contactors choose between 128 and 256 RPM, and a wrong one is a real short circuit.
+
+### New: elevator
+
+- **Elevator controller** and **call stations** for the elevator of Create. The pulley, the car and the floor contacts stay as they are.
+
+### Changed
+
+- There is only one UPS now. Its output is chosen on the front: 12 to 48 V DC, 120 or 230 V AC, or three phases with 400 V.
+- Panels next to each other look like one cabinet when both have a DIN rail: the wall between them is gone, and the rail goes through.
+- The phase relay can be set to 400 or 690 V.
+- Too much voltage burns motors: above 420 V in star, 745 V in delta and 300 V for single phase. In a cabinet, more than 745 V arcs over between the terminals.
+- The small soft starter is made for 100 A and trips when it is overloaded. It had no limit before.
+- The siren has a new sound that rises and falls, and no longer glows.
+- The countdown before a hot cabinet explodes is gone. Watch out for smoke and flames.
+
+### Fixed
+
+- Power supplies and frequency converters kept running after their input was cut.
+- The surge arrester did not work.
+- Terminals of sirens, sensors and signal towers were in the wrong place on floors and ceilings.
+
+### Recipes
+
+- Every family of variants has one recipe now. Craft one of them, then choose the size with the variant screen.
+- Green motors are made from blue ones, and red motors from green ones.
+
+## 0.28.1-alpha
+
+First public test version.

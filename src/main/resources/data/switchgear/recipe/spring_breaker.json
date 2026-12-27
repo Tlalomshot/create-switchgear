@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","pattern":["CMC","PIP","CCC"],"key":{"C":{"item":"create:copper_sheet"},"M":{"item":"switchgear:mccb"},"P":{"item":"create:precision_mechanism"},"I":{"item":"minecraft:iron_block"}},"result":{"id":"switchgear:spring_breaker","count":1}}

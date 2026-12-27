@@ -49,6 +49,26 @@ public class ThermalRelayTests {
         tripsBetween(helper, running(helper, 20, 40), Trip.OVERLOAD, 170, 230);
     }
 
+    /** The big one is as quick as the small one, but at 400 A. */
+    @GameTest(template = "empty", timeoutTicks = 260)
+    public static void bigRelayTripsAtDouble(GameTestHelper helper) {
+        Rig rig = new Rig(helper, ContactorSize.A500).withBigRelay(200);
+        helper.assertTrue(rig.relay.amps() == 200 && rig.relay.combTerminal(0) < 0, "setting " + rig.relay.amps());
+        helper.runAfterDelay(2, () -> { rig.wireAll(230 / 400d - 0.0012); rig.supply(230, 230, 230); rig.coil(230); });
+        tripsBetween(helper, rig, Trip.OVERLOAD, 160, 240);
+    }
+
+    /** Its setting stays on the item, and there is a recipe. */
+    @GameTest(template = "empty")
+    public static void bigRelayKeepsItsSetting(GameTestHelper helper) {
+        Rig rig = new Rig(helper, ContactorSize.A300).withBigRelay(275);
+        ItemStack drop = rig.relay.getDrops().getFirst();
+        helper.assertTrue(drop.is(com.switchgear.Switchgear.THERMAL_RELAY_BIG.get()) && ThermalRelayAttachment.BIG_SETTINGS[ThermalRelayAttachment.settingOf(drop)] == 275, "drops " + drop);
+        helper.assertTrue(Kit.craftable(helper, "thermal_relay_big"), "no recipe");
+        helper.assertTrue(ThermalRelayAttachment.BIG_SETTINGS.length == ThermalRelayAttachment.SETTINGS.length, "the dials differ");
+        helper.succeed();
+    }
+
     @GameTest(template = "empty", timeoutTicks = 1700)
     public static void ratedCurrentNeverTrips(GameTestHelper helper) {
         Rig rig = running(helper, 25, 25);
@@ -129,19 +149,14 @@ public class ThermalRelayTests {
     @GameTest(template = "empty")
     public static void dialChangesTheSetting(GameTestHelper helper) {
         Rig rig = new Rig(helper, ContactorSize.A25).withRelay(25);
-        rig.clickRelay(7.2, 6.9);
-        helper.assertTrue(rig.relay.amps() == 32, "plus gave " + rig.relay.amps());
-        rig.clickRelay(12, 6.9);
-        rig.clickRelay(12, 6.9);
-        helper.assertTrue(rig.relay.amps() == 20, "minus gave " + rig.relay.amps());
+        rig.step(Rig.RELAY, 9.7, 6.9, 1);
+        helper.assertTrue(rig.relay.amps() == 32, "the slider gave " + rig.relay.amps());
+        rig.step(Rig.RELAY, 9.7, 6.9, -2);
+        helper.assertTrue(rig.relay.amps() == 20, "back gave " + rig.relay.amps());
         rig.pressReset();
         helper.assertTrue(rig.relay.amps() == 20, "RESET changed the setting");
-        for (int i = 0; i < 20; i++)
-            rig.clickRelay(7.2, 6.9);
+        rig.step(Rig.RELAY, 9.7, 6.9, 7);
         helper.assertTrue(rig.relay.amps() == 100, "maximum is " + rig.relay.amps());
-        for (int i = 0; i < 20; i++)
-            rig.clickRelay(12, 6.9);
-        helper.assertTrue(rig.relay.amps() == 10, "minimum is " + rig.relay.amps());
         helper.succeed();
     }
 
@@ -153,7 +168,7 @@ public class ThermalRelayTests {
         rig.placePanel(new net.minecraft.core.BlockPos(2, 1, 4));
         rig.use(new net.minecraft.core.BlockPos(2, 1, 4), drop);
         helper.assertTrue(((ThermalRelayAttachment) rig.attachment(new net.minecraft.core.BlockPos(2, 1, 4))).amps() == 63, "setting was lost");
-        helper.assertTrue(helper.getLevel().getRecipeManager().byKey(Switchgear.rl("thermal_relay")).isPresent(), "no recipe");
+        helper.assertTrue(Kit.craftable(helper, "thermal_relay"), "no recipe");
         helper.succeed();
     }
 

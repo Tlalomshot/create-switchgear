@@ -138,7 +138,7 @@ public class PlcDevice extends PanelDevice {
 
     @Override
     public void postTick(SimulationResults results) {
-        measureComb(results);
+        measureCommon(results);
         supply.add(results.getVoltageAt(nodes[L], nodes[M]));
         boolean on = supply.get() >= MIN_SUPPLY;
         if (on != powered) {

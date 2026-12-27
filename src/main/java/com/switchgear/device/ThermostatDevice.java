@@ -1,5 +1,6 @@
 package com.switchgear.device;
 
+import net.minecraft.network.chat.MutableComponent;
 import com.george_vi.electroenergetics.CEESoundEvents;
 import com.george_vi.electroenergetics.content.electrical_panel.attachments.PanelAttachmentType;
 import com.george_vi.electroenergetics.simulation.BridgeCollector;
@@ -32,7 +33,7 @@ public class ThermostatDevice extends PanelDevice {
 
     @Override
     public void postTick(SimulationResults results) {
-        measureComb(results);
+        measureCommon(results);
         float now = Cabinets.of(level).temperature(pos);
         boolean wanted = now >= TEMPERATURES[settings[0]] - (hot ? HYSTERESIS : 0);
         if (wanted != hot) {
@@ -53,8 +54,18 @@ public class ThermostatDevice extends PanelDevice {
     }
 
     @Override
-    protected void onClick(Player player, ItemStack stack, double x, double y) {
-        change(player, 0, x > slot.center.x * 16 + 1 ? -1 : 1, false);
+    protected int settingAt(double x, double y) {
+        return 0;
+    }
+
+    @Override
+    protected String settingName(int setting) {
+        return "temperature";
+    }
+
+    @Override
+    protected MutableComponent choiceText(int setting, int choice) {
+        return Component.literal(TEMPERATURES[choice] + " \u00b0C");
     }
 
     @Override

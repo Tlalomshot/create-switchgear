@@ -1,1 +1,0 @@
-{"type":"minecraft:crafting_shaped","category":"misc","pattern":[" O ","VHV"," I "],"key":{"O":{"item":"electroenergetics:copper_wire_spool"},"V":{"item":"minecraft:iron_ingot"},"H":{"item":"create:shaft"},"I":{"item":"create:iron_sheet"}},"result":{"id":"switchgear:single_phase_motor_0_37kw","count":1}}

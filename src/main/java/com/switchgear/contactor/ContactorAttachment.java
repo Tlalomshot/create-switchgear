@@ -80,6 +80,12 @@ public class ContactorAttachment extends ThreePoleAttachment {
         }
     }
 
+    /** The comb is too thin for the big ones. */
+    @Override
+    public int combTerminal(int bar) {
+        return size.isBig() ? -1 : super.combTerminal(bar);
+    }
+
     @Override
     public void preTick(BridgeCollector bridges) {
         bridgeComb(bridges);
@@ -97,7 +103,7 @@ public class ContactorAttachment extends ThreePoleAttachment {
 
     @Override
     public void postTick(SimulationResults results) {
-        measureComb(results);
+        measureCommon(results);
         coil.tick(results.getVoltageAt(nodes[A1], nodes[A2]));
 
         double maxCurrent = 0;
@@ -122,7 +128,7 @@ public class ContactorAttachment extends ThreePoleAttachment {
             if (!closed && CEEConfigs.server().componentDamage.get())
                 wearDown(maxRms);
             CEESoundEvents.playOnServer(level, pos, (closed ? CEESoundEvents.CONTACT_CLOSE : CEESoundEvents.CONTACT_OPEN).get(),
-                    0.8f, 1.15f - size.ordinal() * 0.15f);
+                    0.8f, Math.max(0.55f, 1.15f - size.ordinal() * 0.15f));
             if (!closed && maxRms > 5 && level.isLoaded(pos))
                 spark(SendSparkPacket.SparkSize.SMALL);
         }
@@ -133,7 +139,7 @@ public class ContactorAttachment extends ThreePoleAttachment {
         }
 
         // 5 W for the coil, the rest for the contacts.
-        com.switchgear.device.Cabinets.of(level).report(pos, (coil.energized() ? 5 : 0) + 3 * maxRms * maxRms * 0.001, 0);
+        com.switchgear.device.Cabinets.of(level).report(pos, (coil.energized() ? 5 : 0) + 3 * maxRms * maxRms * size.heating(), 0);
         sync(changed);
     }
 

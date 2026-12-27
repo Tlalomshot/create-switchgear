@@ -10,14 +10,17 @@ import net.minecraft.world.item.TooltipFlag;
 import java.util.List;
 
 public class ThermalRelayItem extends Item {
-    public ThermalRelayItem(Properties properties) {
+    private final int[] settings;
+
+    /** @param settings [A] what it can be set to */
+    public ThermalRelayItem(Properties properties, int[] settings) {
         super(properties);
+        this.settings = settings;
     }
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         super.appendHoverText(stack, context, tooltip, flag);
-        int[] settings = ThermalRelayAttachment.SETTINGS;
         tooltip.add(Component.translatable("switchgear.tooltip.setting_range", settings[0], settings[settings.length - 1])
                 .withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable("switchgear.thermal.setting", settings[ThermalRelayAttachment.settingOf(stack)])

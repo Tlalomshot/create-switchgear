@@ -1,5 +1,6 @@
 package com.switchgear.device;
 
+import com.george_vi.electroenergetics.CEESoundEvents;
 import com.switchgear.PanoConfig;
 import com.switchgear.door.DoorDevice;
 import com.george_vi.electroenergetics.content.electrical_panel.ElectricalPanelDevice;
@@ -73,6 +74,15 @@ public class Cabinets {
         sum[1] += cooling;
     }
 
+    /** Highest voltages of the arcs since the last update. */
+    private final Map<BlockPos, Double> arcs = new HashMap<>();
+
+    /** To be called in every tick in which there is an arc between the terminals of a device. */
+    public void arc(BlockPos panel, double watts, double volts) {
+        report(panel, watts, 0);
+        arcs.merge(panel, volts, Math::max);
+    }
+
     public float temperature(BlockPos pos) {
         return temperatures.getOrDefault(pos, AMBIENT);
     }
@@ -130,6 +140,7 @@ public class Cabinets {
             // Exact solution, which stays stable with strong fans.
             double target = AMBIENT + loss / cooling;
             temperature = target + (temperature - target) * Math.exp(-cooling * INTERVAL / 20d / (HEAT_CAPACITY * panels));
+            spark(level, cabinet, temperature < WARNING);
             if (temperature >= WARNING && PanoConfig.CABINET_EXPLOSIONS.get() && level.isLoaded(hottest)) {
                 seconds = temperature >= CRITICAL ? seconds + 1 : 0;
                 if (seconds > COUNTDOWN) {
@@ -148,10 +159,29 @@ public class Cabinets {
         temperatures.clear();
         temperatures.putAll(next);
         reports.clear();
+        arcs.clear();
         critical.clear();
         critical.putAll(nextCritical);
         for (BlockPos pos : explosions)
             level.explode(null, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, EXPLOSION, Level.ExplosionInteraction.BLOCK);
+    }
+
+    private void spark(ServerLevel level, Set<BlockPos> cabinet, boolean message) {
+        double volts = 0;
+        BlockPos last = null;
+        for (BlockPos pos : cabinet) {
+            if (!arcs.containsKey(pos) || !level.isLoaded(pos))
+                continue;
+            volts = Math.max(volts, arcs.get(pos));
+            last = pos;
+            level.sendParticles(ParticleTypes.ELECTRIC_SPARK, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 12, 0.3, 0.3, 0.3, 0.15);
+        }
+        if (last == null)
+            return;
+        CEESoundEvents.playOnServer(level, last, CEESoundEvents.SHORT_ARC.get(), 0.8f, 1.1f);
+        for (ServerPlayer player : level.players())
+            if (message && player.distanceToSqr(Vec3.atCenterOf(last)) < 16 * 16)
+                player.displayClientMessage(Component.translatable("switchgear.cabinet.arcing", Math.round(volts)).withStyle(ChatFormatting.RED), true);
     }
 
     private static void warn(ServerLevel level, BlockPos pos, int seconds) {
@@ -160,8 +190,10 @@ public class Cabinets {
         if (seconds > 0)
             level.sendParticles(ParticleTypes.FLAME, middle.x, middle.y, middle.z, 8, 0.45, 0.4, 0.45, 0.01);
         level.playSound(null, pos, seconds > 0 ? SoundEvents.FIRE_EXTINGUISH : SoundEvents.FIRE_AMBIENT, SoundSource.BLOCKS, seconds > 0 ? 0.8f : 0.6f, 0.7f + seconds * 0.08f);
-        Component message = seconds > 0 ? Component.translatable("switchgear.cabinet.critical", COUNTDOWN + 1 - seconds).withStyle(ChatFormatting.RED)
-                : Component.translatable("switchgear.cabinet.hot").withStyle(ChatFormatting.GOLD);
+        // Nobody is told how many seconds are left. The flames have to be enough.
+        if (seconds > 0)
+            return;
+        Component message = Component.translatable("switchgear.cabinet.hot").withStyle(ChatFormatting.GOLD);
         for (ServerPlayer player : level.players())
             if (player.distanceToSqr(middle) < 16 * 16)
                 player.displayClientMessage(message, true);

@@ -56,7 +56,30 @@ public class MotorShots {
             case 172 -> Shots.shot("m7_makara");
             case 173 -> mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));
             case 182 -> Shots.shot("m8_esya");
-            case 188 -> mc.stop();
+            case 183 -> { mc.setScreen(null); mc.options.hideGui = true; Shots.look(-23.0, -57.9, -3.0, 0, 32); }
+            case 200 -> Shots.shot("m9_buyuk");
+            case 201 -> Shots.look(-28.0, -58.4, -2.6, 0, 38);
+            case 212 -> Shots.shot("m10_dahlander");
+            case 213 -> Shots.look(-20.2, -57.6, 5.2, 145, 32);
+            case 224 -> Shots.shot("m11_uzun");
+            case 225 -> { mc.options.hideGui = false; mc.setScreen(null); Shots.server(level -> level.players().getFirst().getInventory().setItem(8, Switchgear.MOTORS.get(MotorKind.HV_132).toStack())); }
+            case 232 -> com.switchgear.client.SliderClient.chooseVariant(mc, () -> true);
+            case 238 -> Shots.shot("m12_secim");
+            case 239 -> { mc.setScreen(null); mc.options.hideGui = true; Shots.server(level -> {
+                for (int i = 0; i < 4; i++) {
+                    BlockPos at = new BlockPos(20 - i, -59, 0);
+                    level.setBlockAndUpdate(at.south(), Blocks.SMOOTH_STONE.defaultBlockState());
+                    level.setBlockAndUpdate(at, CEEBlocks.ELECTRICAL_PANEL.getDefaultState().setValue(ElectricalPanelBlock.FACING, Direction.NORTH));
+                    Shots.insert(level, level.players().getFirst(), at, Switchgear.CONTACTORS.get(com.switchgear.contactor.ContactorSize.values()[2 + i]).toStack(), 8);
+                }
+            }); Shots.look(19, -60.1, -1.5, 0, 0); }
+            case 256 -> Shots.shot("m13_kontaktor");
+            case 257 -> Shots.look(17.6, -59.6, -1.3, -40, 15);
+            case 268 -> Shots.shot("m14_kontaktor");
+            case 269 -> { mc.options.hideGui = false; Shots.server(level -> level.players().getFirst().getInventory().setItem(8, Switchgear.CONTACTORS.get(com.switchgear.contactor.ContactorSize.A185).toStack())); }
+            case 276 -> com.switchgear.client.SliderClient.chooseVariant(mc, () -> true);
+            case 282 -> Shots.shot("m15_secim");
+            case 288 -> mc.stop();
             default -> { }
         }
     }
@@ -73,12 +96,13 @@ public class MotorShots {
         player.onUpdateAbilities();
         player.getInventory().setItem(8, com.george_vi.electroenergetics.CEEItems.COPPER_WIRE_SPOOL.asStack());
         player.setItemSlot(EquipmentSlot.HEAD, AllItems.GOGGLES.asStack());
-        for (int x = -20; x <= 3; x++)
+        for (int x = -34; x <= 3; x++)
             for (int z = -4; z <= 7; z++)
                 level.setBlockAndUpdate(new BlockPos(x, -61, z), Blocks.SMOOTH_STONE.defaultBlockState());
         for (MotorKind kind : MotorKind.values()) {
             level.setBlockAndUpdate(pos(kind), Switchgear.MOTORS.get(kind).get().defaultBlockState().setValue(MotorBlock.FACING, Direction.NORTH));
-            player.getInventory().setItem(9 + kind.ordinal(), Switchgear.MOTORS.get(kind).toStack());
+            if (kind.ordinal() < 27)
+                player.getInventory().setItem(9 + kind.ordinal(), Switchgear.MOTORS.get(kind).toStack());
         }
         level.setBlockAndUpdate(PANEL.south(), Blocks.SMOOTH_STONE.defaultBlockState());
         level.setBlockAndUpdate(PANEL, CEEBlocks.ELECTRICAL_PANEL.getDefaultState().setValue(ElectricalPanelBlock.FACING, Direction.NORTH));

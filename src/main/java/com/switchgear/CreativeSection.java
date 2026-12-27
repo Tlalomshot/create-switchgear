@@ -35,8 +35,10 @@ public enum CreativeSection {
         devices(add, "breaker_3p");
         devices(add, "mcb_4p");
         devices(add, "mccb");
+        devices(add, "spring_breaker.*");
         Switchgear.RCDS.values().forEach(add);
         add.accept(Switchgear.THERMAL_RELAY);
+        add.accept(Switchgear.THERMAL_RELAY_BIG);
         devices(add, "fuse_base");
         Switchgear.FUSE_LINKS.values().forEach(add);
         devices(add, "phase_relay|phase_lamps|surge_arrester");
@@ -48,17 +50,19 @@ public enum CreativeSection {
     AUTOMATION(add -> {
         devices(add, "plc|plc_expansion");
         add.accept(Switchgear.DOOR_HMI);
-        devices(add, "soft_starter|inverter|servo_drive");
+        devices(add, "soft_starter.*|inverter.*|servo_drive");
+        devices(add, "elevator_controller");
         devices(add, "thermostat|power_factor_relay|capacitor.*");
     }),
     POWER(add -> {
         add.accept(Switchgear.SOURCE);
         devices(add, "smps_.*");
-        devices(add, "ups_.*");
+        devices(add, "ups");
         devices(add, "transformer_(?!3p_).*");
         devices(add, "transformer_3p_.*");
     }),
     CABLES(add -> {
+        add.accept(Switchgear.COPPER_BUS_SPOOL);
         add.accept(Switchgear.CABLE_SPOOL);
         add.accept(Switchgear.CABLE_PIECE);
         add.accept(Switchgear.PHASE_MARKER);
@@ -67,9 +71,10 @@ public enum CreativeSection {
         Switchgear.PLUGS.values().forEach(add);
     }),
     FIELD(add -> Switchgear.FIELD.values().forEach(add)),
-    THREE_PHASE_MOTORS(add -> motors(add, kind -> kind.threePhase() && !kind.id.contains("brake"))),
-    BRAKE_MOTORS(add -> motors(add, kind -> kind.id.contains("brake"))),
-    SINGLE_PHASE_MOTORS(add -> motors(add, kind -> !kind.threePhase() && !kind.id.contains("brake"))),
+    MOTORS(add -> {
+        for (MotorKind.Paint paint : MotorKind.Paint.values())
+            motors(add, kind -> kind.paint() == paint);
+    }),
     MACHINES(add -> {
         add.accept(Switchgear.REDUCER);
         Switchgear.SERVOS.values().forEach(add);
@@ -86,7 +91,10 @@ public enum CreativeSection {
 
     public List<Item> items() {
         List<Item> items = new ArrayList<>();
-        content.accept(item -> items.add(item.asItem()));
+        content.accept(item -> {
+            if (!com.switchgear.variant.Variants.isHidden(item.asItem()))
+                items.add(item.asItem());
+        });
         return items;
     }
 

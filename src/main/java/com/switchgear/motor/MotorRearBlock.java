@@ -22,18 +22,26 @@ import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
-/** Second half of a long motor. Invisible, because the model of the first half covers both, and passes everything on to it. */
+/**
+ * The other blocks of a long motor, which pass everything on to the first one. The second is invisible, because the
+ * model of the first covers both. The third has a model of its own.
+ */
 public class MotorRearBlock extends DirectionalBlock implements IWrenchable, IProxyHoveringInformation {
     private static final MapCodec<MotorRearBlock> CODEC = simpleCodec(MotorRearBlock::new);
 
+    /** 0 for the second block. Otherwise it is the third one, see {@link MotorKind#tail}. */
+    public static final IntegerProperty TAIL = IntegerProperty.create("tail", 0, 3);
+
     public MotorRearBlock(Properties properties) {
         super(properties);
+        registerDefaultState(defaultBlockState().setValue(TAIL, 0));
     }
 
     @Override
@@ -43,30 +51,30 @@ public class MotorRearBlock extends DirectionalBlock implements IWrenchable, IPr
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING);
+        builder.add(FACING, TAIL);
     }
 
     /** The shaft side, like the motor itself. */
     public static BlockPos motorPos(BlockPos pos, BlockState state) {
-        return pos.relative(state.getValue(FACING));
+        return pos.relative(state.getValue(FACING), state.getValue(TAIL) > 0 ? 2 : 1);
     }
 
     /** @return null if it is gone */
     private static MotorBlock motor(BlockGetter level, BlockPos pos, BlockState state) {
         BlockState front = level.getBlockState(motorPos(pos, state));
         return front.getBlock() instanceof MotorBlock motor && motor.kind.isLong()
-                && front.getValue(MotorBlock.FACING) == state.getValue(FACING) ? motor : null;
+                && (state.getValue(TAIL) == 0 || state.getValue(TAIL) == motor.kind.tail()) && front.getValue(MotorBlock.FACING) == state.getValue(FACING) ? motor : null;
     }
 
     @Override
     protected RenderShape getRenderShape(BlockState state) {
-        return RenderShape.INVISIBLE;
+        return state.getValue(TAIL) > 0 ? RenderShape.MODEL : RenderShape.INVISIBLE;
     }
 
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         MotorBlock motor = motor(level, pos, state);
-        return motor == null ? Shapes.block() : motor.rearShape.get(state.getValue(FACING));
+        return motor == null ? Shapes.block() : (state.getValue(TAIL) > 0 ? motor.tailShape : motor.rearShape).get(state.getValue(FACING));
     }
 
     @Override

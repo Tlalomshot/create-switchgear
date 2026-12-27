@@ -37,7 +37,21 @@ public enum MotorKind {
     /** With windings for 400 V: star at 690 V, delta at 400 V. The pumps save the number of their motor, so new ones belong at the end. */
     HV_55("three_phase_motor_690v_55kw", 55_000, 13.8f, 1.7f, 32),
     HV_75("three_phase_motor_690v_75kw", 75_000, 14.1f, 1.4f, 32),
-    HV_90("three_phase_motor_690v_90kw", 90_000, 14.4f, 1.1f, 32);
+    HV_90("three_phase_motor_690v_90kw", 90_000, 14.4f, 1.1f, 32),
+    /** Three blocks long. */
+    HV_132("three_phase_motor_690v_132kw", 132_000, 14.5f, 1.1f, 42),
+    HV_200("three_phase_motor_690v_200kw", 200_000, 14.6f, 1.1f, 45),
+    HV_315("three_phase_motor_690v_315kw", 315_000, 14.8f, 1.1f, 48),
+
+    /** Too much for wires and contactors, made for the main breaker and the thick bus. */
+    BIG_75("three_phase_motor_75kw", 75_000, 13.8f, 1.7f, 32),
+    BIG_110("three_phase_motor_110kw", 110_000, 14.2f, 1.4f, 32),
+    BIG_160("three_phase_motor_160kw", 160_000, 14.6f, 1.1f, 32),
+
+    /** Two speeds with one winding, see {@link TwoSpeedWinding}. The power is that of the higher one. */
+    DAHLANDER_5("three_phase_dahlander_motor_5kw", 5000, 10, 4, 15),
+    DAHLANDER_10("three_phase_dahlander_motor_10kw", 10_000, 11, 3, 16),
+    DAHLANDER_20("three_phase_dahlander_motor_20kw", 20_000, 12, 2, 20);
 
     private static final double EFFICIENCY = 0.85;
 
@@ -70,7 +84,7 @@ public enum MotorKind {
         this.rear = rear;
         boolean single = id.startsWith("single");
         this.amps = watts / (EFFICIENCY * 230 * (single ? 1 : 3));
-        this.nodeNames = single ? new String[]{"l", "n", "pe"} : new String[]{"u", "v", "w", "pe", "u2", "v2", "w2"};
+        this.nodeNames = single ? new String[]{"l", "n", "pe"} : isTwoSpeed() ? new String[]{"1u", "1v", "1w", "pe", "2u", "2v", "2w"} : new String[]{"u", "v", "w", "pe", "u2", "v2", "w2"};
         float top = 8 + width / 2;
         this.boxHalf = single ? 3 : 4;
         this.boxLength = single ? 5 : 6;
@@ -120,6 +134,15 @@ public enum MotorKind {
         return isHighVoltage() ? amps / Math.sqrt(3) : amps;
     }
 
+    /** What their housing looks like, see motorColor in tools/Gorunum.java. */
+    public enum Paint {
+        GRAY, BLUE, GREEN, RED, ORANGE
+    }
+
+    public Paint paint() {
+        return !threePhase() ? Paint.ORANGE : isHighVoltage() ? Paint.RED : isGreen() ? Paint.GREEN : isBlue() ? Paint.BLUE : Paint.GRAY;
+    }
+
     /** By their paint: gray up to 5 kW, blue, and green from 20 kW. */
     public boolean isBlue() {
         return threePhase() && watts >= 7500 && watts < 20_000;
@@ -127,6 +150,14 @@ public enum MotorKind {
 
     public boolean isGreen() {
         return threePhase() && watts >= 20_000 && !isHighVoltage();
+    }
+
+    public boolean isTwoSpeed() {
+        return id.contains("dahlander");
+    }
+
+    public boolean isBig() {
+        return watts >= 75_000 && !isHighVoltage();
     }
 
     public boolean hasBrake() {
@@ -138,9 +169,19 @@ public enum MotorKind {
         return threePhase() ? 256 : 128;
     }
 
-    /** Whether the motor needs a second block behind the first one. */
+    /** Whether the motor needs more blocks behind the first one. */
     public boolean isLong() {
         return rear > 16;
+    }
+
+    /** [blocks] including the first one */
+    public int length() {
+        return rear > 32 ? 3 : rear > 16 ? 2 : 1;
+    }
+
+    /** Which model the third block has, or 0 without one. A model cannot reach further than two blocks. */
+    public int tail() {
+        return length() < 3 ? 0 : ordinal() - HV_132.ordinal() + 1;
     }
 
     /** [SU] at full speed */

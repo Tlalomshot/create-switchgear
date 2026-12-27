@@ -15,6 +15,7 @@ public class PanoPartialModels {
     public static final Map<ContactorSize, PartialModel> CONTACTOR_ARMATURE = new EnumMap<>(ContactorSize.class);
 
     public static final PartialModel THERMAL_RELAY = block("thermal_relay");
+    public static final PartialModel THERMAL_RELAY_BIG = block("thermal_relay_big");
     public static final PartialModel THERMAL_RELAY_DIAL = block("thermal_relay_dial");
     public static final PartialModel THERMAL_RELAY_BUTTON = block("thermal_relay_button");
     public static final PartialModel THERMAL_RELAY_FLAG = block("thermal_relay_flag");
@@ -61,6 +62,9 @@ public class PanoPartialModels {
 
     public static final PartialModel SERVO_POINTER = block("servo_pointer");
     public static final PartialModel DIN_RAIL = block("din_rail");
+    /** The parts of it that reach into the next panel. */
+    public static final PartialModel DIN_RAIL_LEFT = block("din_rail_left");
+    public static final PartialModel DIN_RAIL_RIGHT = block("din_rail_right");
     /** One pixel wide. */
     public static final PartialModel COMB_BAR = block("comb_bar");
     public static final PartialModel COMB_PIN = block("comb_pin");
@@ -83,7 +87,7 @@ public class PanoPartialModels {
         for (String id : Switchgear.DEVICES.keySet())
             HOUSINGS.put(id, block(id));
         for (String part : new String[]{"lever", "dial", "button_red", "button_green", "button_blue", "button_yellow", "button_gray",
-                "lamp_red", "lamp_yellow", "lamp_blue", "lamp_green", "lamp_off", "flag", "window_green", "window_red", "screen",
+                "lamp_red", "lamp_yellow", "lamp_blue", "lamp_green", "lamp_off", "flag", "window_green", "window_red", "window_yellow", "window_dark", "spring_handle", "screen",
                 "slot", "fuse", "fuse_blown", "coil_half", "bar", "grille_half", "fan_small", "fan_medium", "fan_large",
                 "coil_3p", "gland", "core_0", "core_1", "core_2", "core_3", "core_4", "duct_cover", "duct_wires"})
             PARTS.put(part, block("part/" + part));

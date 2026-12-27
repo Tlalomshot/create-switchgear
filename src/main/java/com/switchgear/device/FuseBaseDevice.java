@@ -42,7 +42,7 @@ public class FuseBaseDevice extends PanelDevice {
 
     @Override
     public void postTick(SimulationResults results) {
-        measureComb(results);
+        measureCommon(results);
         for (int i = 0; i < 3; i++) {
             poles[i].measure(this, results);
             boolean conducts = links[i] > 0 && !blown[i];

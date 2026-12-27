@@ -109,7 +109,7 @@ public class RailTests {
                 .filter(e -> e.getItem().is(Switchgear.DIN_RAIL_ITEM.get())).mapToInt(e -> e.getItem().getCount()).sum();
         helper.assertTrue(dropped == 1, "a broken panel drops " + dropped + " rails");
         for (String id : new String[]{"din_rail", "comb_busbar"})
-            helper.assertTrue(helper.getLevel().getRecipeManager().byKey(Switchgear.rl(id)).isPresent(), id + " has no recipe");
+            helper.assertTrue(Kit.craftable(helper, id), id + " has no recipe");
         helper.succeed();
     }
 

@@ -32,7 +32,7 @@ public class ContactorTests {
     @GameTest(template = "empty")
     public static void recipesLoaded(GameTestHelper helper) {
         for (ContactorSize size : ContactorSize.values())
-            helper.assertTrue(helper.getLevel().getRecipeManager().byKey(Switchgear.rl(size.id)).isPresent(), "recipe " + size.id);
+            helper.assertTrue(com.switchgear.variant.Variants.isHidden(Switchgear.CONTACTORS.get(size).get()) || Kit.craftable(helper, size.id), "recipe " + size.id);
         helper.succeed();
     }
 
@@ -209,6 +209,21 @@ public class ContactorTests {
                     copy.write(again, false, helper.getLevel().registryAccess());
                     helper.assertTrue(copy.closed && copy.coil.energized() && copy.wear == 0.5f, "state was lost");
                     helper.assertTrue(saved.equals(again), "saved data differs");
+                })
+                .thenSucceed();
+    }
+
+    /** 500 A for good do not heat the cabinet more than 95 A in the smaller one, and five times as much still welds the contacts. */
+    @GameTest(template = "empty", timeoutTicks = 500)
+    public static void biggestContactorAtItsRatedCurrent(GameTestHelper helper) {
+        Rig rig = new Rig(helper, ContactorSize.A500);
+        helper.startSequence()
+                .thenExecuteAfter(8, () -> { rig.wireAll(0.46); rig.supply(230, 230, 230); rig.coil(230); })
+                .thenExecuteAfter(300, () -> {
+                    helper.assertTrue(rig.contactor.closed && !rig.contactor.welded, "welded at its rated current");
+                    rig.near(500, rig.contactor.shownCurrents[0], 25, "current");
+                    float heat = com.switchgear.device.Cabinets.of(helper.getLevel()).temperature(helper.absolutePos(Rig.PANEL));
+                    helper.assertTrue(heat < 50, "cabinet at " + heat);
                 })
                 .thenSucceed();
     }

@@ -109,7 +109,7 @@ public class ReducerTests {
         stack.useOn(new UseOnContext(kit.player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(abs).add(0, 0.5, 0), Direction.UP, abs, false)));
         helper.assertTrue(helper.getBlockState(motor.west()).getValue(ReducerBlock.FACING) == Direction.WEST, "it looks to the " + helper.getBlockState(motor.west()));
         helper.assertTrue(helper.getBlockState(motor.west()).is(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE), "cannot be mined");
-        helper.assertTrue(helper.getLevel().getRecipeManager().byKey(Switchgear.rl("gear_reducer")).isPresent(), "no recipe");
+        helper.assertTrue(Kit.craftable(helper, "gear_reducer"), "no recipe");
         helper.succeed();
     }
 

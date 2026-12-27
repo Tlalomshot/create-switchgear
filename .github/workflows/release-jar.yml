@@ -1,41 +1,48 @@
-# Builds the mod from the source of a release and adds the jar to it. A jar that is already there is never replaced.
-name: Add the jar to a release
+# Makes the release for the version in gradle.properties, with the jar and its part of the changelog.
+# It runs when the changelog changes. A release that is already there is never touched.
+name: Release
 
 on:
   workflow_dispatch:
-    inputs:
-      tag:
-        description: Tag of the release
-        required: true
-        default: v0.28.1-alpha
   push:
     branches: [main]
-    paths: ['.github/workflows/release-jar.yml']
+    paths: ['CHANGELOG.md']
 
 permissions:
   contents: write
 
 env:
-  TAG: ${{ inputs.tag || 'v0.28.1-alpha' }}
   GH_TOKEN: ${{ github.token }}
 
 jobs:
-  jar:
+  release:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-        with:
-          ref: ${{ env.TAG }}
+      - name: Read the version
+        id: version
+        run: |
+          version="$(sed -n 's/^mod_version=//p' gradle.properties | tr -d '\r')-alpha"
+          echo "name=$version" >> "$GITHUB_OUTPUT"
+          if gh release view "v$version" > /dev/null 2>&1; then
+            echo "The release v$version is already there."
+            echo "new=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "new=true" >> "$GITHUB_OUTPUT"
+          fi
+          awk -v title="## $version" '{ sub(/\r$/, "") } /^## / { inside = ($0 == title); next } inside' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+          test -s "$RUNNER_TEMP/notes.md"
       - uses: actions/setup-java@v4
+        if: steps.version.outputs.new == 'true'
         with:
           distribution: temurin
           java-version: 21
-      - run: chmod +x gradlew && ./gradlew jar --console=plain
-      - name: Upload it, unless the release has one
+      - name: Build
+        if: steps.version.outputs.new == 'true'
+        run: chmod +x gradlew && ./gradlew jar --console=plain
+      - name: Publish
+        if: steps.version.outputs.new == 'true'
         run: |
-          if gh release view "$TAG" --json assets --jq '.assets[].name' | grep -q '\.jar$'; then
-            echo "The release already has a jar."
-          else
-            gh release upload "$TAG" build/libs/switchgear-*.jar
-          fi
+          gh release create "v${{ steps.version.outputs.name }}" build/libs/switchgear-*.jar \
+            --target "$GITHUB_SHA" --title "${{ steps.version.outputs.name }}" --notes-file "$RUNNER_TEMP/notes.md" --prerelease

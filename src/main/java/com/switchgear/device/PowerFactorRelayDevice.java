@@ -1,5 +1,6 @@
 package com.switchgear.device;
 
+import net.minecraft.network.chat.MutableComponent;
 import com.george_vi.electroenergetics.CEESoundEvents;
 import com.george_vi.electroenergetics.content.electrical_panel.attachments.PanelAttachmentType;
 import com.george_vi.electroenergetics.foundation.nodes.InWorldNode;
@@ -59,7 +60,7 @@ public class PowerFactorRelayDevice extends PanelDevice {
 
     @Override
     public void postTick(SimulationResults results) {
-        measureComb(results);
+        measureCommon(results);
         double[] star = results.getVoltages(star());
         double[] out = results.getVoltages(nodes[T1]);
         double[][] v = new double[3][];
@@ -124,8 +125,18 @@ public class PowerFactorRelayDevice extends PanelDevice {
     }
 
     @Override
-    protected void onClick(Player player, ItemStack stack, double x, double y) {
-        change(player, 0, 1, true);
+    protected int settingAt(double x, double y) {
+        return 0;
+    }
+
+    @Override
+    protected String settingName(int setting) {
+        return "power_factor";
+    }
+
+    @Override
+    protected MutableComponent choiceText(int setting, int choice) {
+        return Component.literal("0." + TARGETS[choice]);
     }
 
     @Override
@@ -154,6 +165,8 @@ public class PowerFactorRelayDevice extends PanelDevice {
     @Override
     public void draw(PanelVisuals v) {
         v.part("screen", 8, 9.4);
+        v.part("button_gray", 12.7, 6.9);
+        v.text(Integer.toString(TARGETS[settings[0]]), 12.7, 7.35, 0.9, 0xffffffff, 0.6);
         v.text(String.format("cos %.2f", ThreePhaseMeter.powerFactor(shown[0], shown[1])), 8, 10.1, 1.4, 0xff8fe8ff, 0.4);
         for (int i = 0; i < 3; i++) {
             v.part(on[i] ? "lamp_green" : "lamp_off", 10.5 - 2.5 * i, 6.9);

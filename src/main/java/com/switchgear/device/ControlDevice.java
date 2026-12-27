@@ -1,5 +1,6 @@
 package com.switchgear.device;
 
+import net.minecraft.network.chat.MutableComponent;
 import com.george_vi.electroenergetics.CEESoundEvents;
 import com.george_vi.electroenergetics.content.electrical_panel.attachments.PanelAttachmentType;
 import com.george_vi.electroenergetics.simulation.BridgeCollector;
@@ -72,14 +73,34 @@ public class ControlDevice extends PanelDevice {
     }
 
     @Override
+    protected int settingAt(double x, double y) {
+        return button.turns() ? 0 : -1;
+    }
+
+    @Override
+    protected String settingName(int setting) {
+        return button.turns() ? "position" : null;
+    }
+
+    @Override
+    protected MutableComponent choiceText(int setting, int choice) {
+        return Component.literal(button.describe(choice));
+    }
+
+    @Override
+    protected Component sliderTitle(int setting) {
+        return Component.translatable("item.switchgear." + button.id);
+    }
+
+    /** A selector is a switch, so a short click turns it to the side that was clicked. */
+    @Override
+    protected int clickedChoice(Player player, int setting, double x) {
+        // Seen from the front, x grows to the left.
+        return button != DoorButton.SELECTOR ? position() : button.turned(position(), x < slot.center.x * 16, player.isShiftKeyDown());
+    }
+
+    @Override
     protected void onClick(Player player, ItemStack stack, double x, double y) {
-        if (button.turns()) {
-            // Seen from the front, x grows to the left.
-            int wanted = button.turned(position(), x < slot.center.x * 16, player.isShiftKeyDown());
-            change(player, 0, wanted - position(), false);
-            markChanged();
-            return;
-        }
         pressed = !button.latching || !pressed;
         ticks = PRESS_TICKS;
         markChanged();

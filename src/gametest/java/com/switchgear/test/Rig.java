@@ -58,6 +58,14 @@ class Rig extends Bench {
         return this;
     }
 
+    Rig withBigRelay(int amps) {
+        placePanel(RELAY);
+        helper.assertTrue(use(RELAY, Switchgear.THERMAL_RELAY_BIG.toStack()).consumesAction(), "big relay was not inserted");
+        relay = (ThermalRelayAttachment) attachment(RELAY);
+        relay.setting = java.util.Arrays.binarySearch(ThermalRelayAttachment.BIG_SETTINGS, amps);
+        return this;
+    }
+
     void clickRelay(double x, double y) {
         click(RELAY, x, y);
     }

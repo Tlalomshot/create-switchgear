@@ -151,9 +151,10 @@ class Stage {
     /** With its shaft towards the viewer. */
     void motor(BlockPos pos, MotorKind kind) {
         block(pos, Switchgear.MOTORS.get(kind).get().defaultBlockState().setValue(MotorBlock.FACING, Direction.NORTH));
-        if (kind.isLong())
-            block(pos.south(), Switchgear.MOTOR_REAR.get().defaultBlockState().setValue(MotorBlock.FACING, Direction.NORTH));
-        show(pos, kind.isLong() ? pos.south() : pos);
+        for (int i = 1; i < kind.length(); i++)
+            block(pos.south(i), Switchgear.MOTOR_REAR.get().defaultBlockState().setValue(MotorBlock.FACING, Direction.NORTH)
+                    .setValue(com.switchgear.motor.MotorRearBlock.TAIL, i == 2 ? kind.tail() : 0));
+        show(pos, pos.south(kind.length() - 1));
     }
 
     void turn(BlockPos motor, float rpm) {

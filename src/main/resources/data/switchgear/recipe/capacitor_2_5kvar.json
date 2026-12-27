@@ -1,1 +1,0 @@
-{"type":"minecraft:crafting_shaped","category":"misc","pattern":["CPC"," A "],"key":{"C":{"item":"create:copper_sheet"},"P":{"item":"minecraft:paper"},"A":{"item":"create:andesite_alloy"}},"result":{"id":"switchgear:capacitor_2_5kvar","count":1}}

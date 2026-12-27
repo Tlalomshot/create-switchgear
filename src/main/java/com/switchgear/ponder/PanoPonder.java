@@ -53,10 +53,11 @@ public class PanoPonder implements PonderPlugin {
         scenes.put(PanelScenes::rail, ids(List.of(Switchgear.DIN_RAIL_ITEM)));
         scenes.put(PanelScenes::comb, ids(List.of(Switchgear.COMB_BUSBAR)));
         scenes.put(PanelScenes::contactor, ids(Switchgear.CONTACTORS.values()));
-        scenes.put(PanelScenes::thermalRelay, ids(List.of(Switchgear.THERMAL_RELAY)));
+        scenes.put(PanelScenes::thermalRelay, ids(List.of(Switchgear.THERMAL_RELAY, Switchgear.THERMAL_RELAY_BIG)));
         scenes.put(PanelScenes::rcd, ids(Switchgear.RCDS.values()));
         scenes.put(PanelScenes::breaker, devices("breaker_3p|mccb"));
         scenes.put(PanelScenes::mcb, devices("mcb_.*"));
+        scenes.put(PanelScenes::springBreaker, join(devices("spring_breaker.*"), ids(List.of(Switchgear.COPPER_BUS_SPOOL))));
         scenes.put(PanelScenes::plcExpansion, devices("plc_expansion"));
         scenes.put(PanelScenes::fuses, join(devices("fuse_base"), ids(Switchgear.FUSE_LINKS.values())));
         scenes.put(PanelScenes::panelTransformer, devices("transformer_\\d+_\\d+"));
@@ -70,12 +71,12 @@ public class PanoPonder implements PonderPlugin {
         scenes.put(PanelScenes::surgeArrester, devices("surge_arrester"));
         scenes.put(PanelScenes::connectors, devices("busbar|terminal_block"));
         scenes.put(PanelScenes::phaseLamps, devices("phase_lamps"));
-        scenes.put(PanelScenes::softStarter, devices("soft_starter"));
-        scenes.put(PanelScenes::inverter, devices("inverter"));
+        scenes.put(PanelScenes::softStarter, devices("soft_starter.*"));
+        scenes.put(PanelScenes::inverter, devices("inverter.*"));
         scenes.put(PanelScenes::plc, devices("plc"));
         scenes.put(MachineScenes::door, ids(List.of(Switchgear.DOOR, Switchgear.DOOR_SWITCH, Switchgear.DOOR_LED)));
         scenes.put(MachineScenes::fan, ids(Switchgear.FANS.values()));
-        scenes.put(MachineScenes::threePhaseMotor, ids(Switchgear.MOTORS.entrySet().stream().filter(e -> e.getKey().threePhase() && !e.getKey().hasBrake()).map(Map.Entry::getValue).toList()));
+        scenes.put(MachineScenes::threePhaseMotor, ids(Switchgear.MOTORS.entrySet().stream().filter(e -> e.getKey().threePhase() && !e.getKey().hasBrake() && !e.getKey().isTwoSpeed() && !e.getKey().isBig() && !e.getKey().isHighVoltage()).map(Map.Entry::getValue).toList()));
         scenes.put(MachineScenes::singlePhaseMotor, ids(Switchgear.MOTORS.entrySet().stream().filter(e -> !e.getKey().threePhase()).map(Map.Entry::getValue).toList()));
         scenes.put(FieldScenes::buttons, ids(Switchgear.DOOR_BUTTONS.entrySet().stream().filter(e -> !e.getKey().turns()).map(java.util.Map.Entry::getValue).toList()));
         scenes.put(FieldScenes::knobs, ids(Switchgear.DOOR_BUTTONS.entrySet().stream().filter(e -> e.getKey().turns()).map(java.util.Map.Entry::getValue).toList()));
@@ -87,9 +88,10 @@ public class PanoPonder implements PonderPlugin {
         scenes.put(FieldScenes::operatorPanel, ids(List.of(Switchgear.DOOR_HMI)));
         scenes.put(FieldScenes::signals, field(FieldKind.SIGNAL_TOWER, FieldKind.SIREN));
         scenes.put(FieldScenes::transferSwitch, field(FieldKind.TRANSFER_SWITCH));
+        scenes.put(FieldScenes::elevator, join(devices("elevator_controller"), field(FieldKind.ELEVATOR_STATION)));
         scenes.put(FieldScenes::compensation, devices("power_factor_relay|capacitor_.*"));
         scenes.put(FieldScenes::brakeMotor, ids(Switchgear.MOTORS.entrySet().stream().filter(e -> e.getKey().hasBrake()).map(Map.Entry::getValue).toList()));
-        scenes.put(FieldScenes::ups, devices("ups_.*"));
+        scenes.put(FieldScenes::ups, join(devices("ups"), ids(Switchgear.OLD_UPS.values())));
         scenes.put(FieldScenes::duct, devices("cable_duct"));
         scenes.put(FieldScenes::tray, ids(List.of(Switchgear.TRAY)));
         scenes.put(DriveScenes::servoDrive, devices("servo_drive"));
@@ -98,11 +100,14 @@ public class PanoPonder implements PonderPlugin {
         scenes.put(DriveScenes::pump, ids(Switchgear.PUMPS.values()));
         scenes.put(DriveScenes::valve, ids(List.of(Switchgear.VALVE)));
         scenes.put(DriveScenes::reducer, ids(List.of(Switchgear.REDUCER)));
-        scenes.put(DriveScenes::highVoltage, ids(List.of(Switchgear.MOTORS.get(MotorKind.HV_55), Switchgear.MOTORS.get(MotorKind.HV_75), Switchgear.MOTORS.get(MotorKind.HV_90))));
+        scenes.put(DriveScenes::highVoltage, ids(List.of(Switchgear.MOTORS.get(MotorKind.HV_55), Switchgear.MOTORS.get(MotorKind.HV_75), Switchgear.MOTORS.get(MotorKind.HV_90),
+                Switchgear.MOTORS.get(MotorKind.HV_132), Switchgear.MOTORS.get(MotorKind.HV_200), Switchgear.MOTORS.get(MotorKind.HV_315))));
         scenes.put(DriveScenes::clutch, ids(List.of(Switchgear.CLUTCH)));
         scenes.put(DriveScenes::cabinet, ids(List.of(Switchgear.CABINET_MODULE)));
         scenes.put(DriveScenes::phaseMarker, ids(List.of(Switchgear.PHASE_MARKER)));
         // A second scene of the big motors.
+        scenes.put(DriveScenes::bigMotors, ids(List.of(Switchgear.MOTORS.get(MotorKind.BIG_75), Switchgear.MOTORS.get(MotorKind.BIG_110), Switchgear.MOTORS.get(MotorKind.BIG_160))));
+        scenes.put(FieldScenes::dahlander, ids(List.of(Switchgear.MOTORS.get(MotorKind.DAHLANDER_5), Switchgear.MOTORS.get(MotorKind.DAHLANDER_10), Switchgear.MOTORS.get(MotorKind.DAHLANDER_20))));
         scenes.put(FieldScenes::starDelta, ids(List.of(Switchgear.MOTORS.get(MotorKind.KW_15), Switchgear.MOTORS.get(MotorKind.KW_20),
                 Switchgear.MOTORS.get(MotorKind.KW_30), Switchgear.MOTORS.get(MotorKind.KW_40), Switchgear.MOTORS.get(MotorKind.KW_50))));
         return scenes;

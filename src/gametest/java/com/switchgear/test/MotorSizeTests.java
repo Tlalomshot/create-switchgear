@@ -41,14 +41,14 @@ public class MotorSizeTests {
         for (MotorKind kind : MotorKind.values()) {
             kit.motor(FRONT, kind);
             helper.assertTrue(helper.getBlockState(REAR).is(Switchgear.MOTOR_REAR.get()) == kind.isLong(), kind + " has a wrong rear");
-            helper.assertTrue(helper.getLevel().getRecipeManager().byKey(Switchgear.rl(kind.id)).isPresent(), kind + " has no recipe");
-            helper.assertTrue(kind.rear <= 32 && kind.front >= 1, kind + " is bigger than two blocks");
+            helper.assertTrue(Kit.craftable(helper, kind.id), kind + " has no recipe");
+            helper.assertTrue(kind.rear <= 48 && kind.front >= 1 && helper.getBlockState(REAR.south()).is(Switchgear.MOTOR_REAR.get()) == (kind.length() == 3), kind + " has a wrong length");
             helper.assertTrue(kind.stress() == kind.watts * 10d, kind + " has " + kind.stress() + " SU");
             helper.assertTrue(kind.width >= 8, kind + " is hardly wider than its shaft");
             helper.assertTrue(kind.boxTop + 0.5 <= 16 && kind.boxFront + kind.boxLength + 0.8 <= 16, kind + ": the terminal box leaves the block");
-            if (kind.hasBrake()) {
+            if (kind.hasBrake() || kind.isTwoSpeed() || kind.isBig() || kind.length() == 3) {
                 helper.setBlock(FRONT, Blocks.AIR);
-                helper.assertTrue(helper.getBlockState(REAR).isAir(), kind + " leaves its rear behind");
+                helper.assertTrue(helper.getBlockState(REAR).isAir() && helper.getBlockState(REAR.south()).isAir(), kind + " leaves its rear behind");
                 continue;
             }
             int group = kind.threePhase() ? 0 : 1;
@@ -131,6 +131,31 @@ public class MotorSizeTests {
         state.getBlock().playerWillDestroy(helper.getLevel(), rear, state, creative);
         helper.getLevel().removeBlock(rear, false);
         helper.assertTrue(helper.getBlockState(FRONT).isAir() && dropped(helper) == 2, "creative mode drops the motor");
+        helper.succeed();
+    }
+
+    /** Whichever of the three blocks breaks, in every direction, the motor is gone and drops once. */
+    @GameTest(template = "empty")
+    public static void threeBlocksBreakTogether(GameTestHelper helper) {
+        BlockPos middle = new BlockPos(4, 4, 4);
+        for (Direction facing : Direction.values())
+            for (int broken = 0; broken < 3; broken++) {
+                BlockPos front = middle.relative(facing), last = middle.relative(facing.getOpposite());
+                helper.setBlock(front, Switchgear.MOTORS.get(MotorKind.HV_315).get().defaultBlockState().setValue(MotorBlock.FACING, facing));
+                var tail = helper.getBlockState(last);
+                helper.assertTrue(tail.is(Switchgear.MOTOR_REAR.get()) && tail.getValue(com.switchgear.motor.MotorRearBlock.TAIL) == 3, "third block to the " + facing + ": " + tail);
+                BlockPos abs = helper.absolutePos(last);
+                var shape = tail.getShape(helper.getLevel(), abs).bounds();
+                helper.assertTrue(shape.getSize() > 0.9 && tail.getRenderShape() == net.minecraft.world.level.block.RenderShape.MODEL, "shape of the third block " + shape);
+                helper.assertTrue(((com.switchgear.motor.MotorRearBlock) tail.getBlock()).getInformationSource(helper.getLevel(), abs, tail).equals(helper.absolutePos(front)), "the third block does not know its motor");
+                BlockPos[] all = {front, middle, last};
+                helper.getLevel().destroyBlock(helper.absolutePos(all[broken]), true);
+                for (BlockPos pos : all)
+                    helper.assertTrue(helper.getBlockState(pos).isAir(), "to the " + facing + ", " + broken + " broken: something is left");
+                var drops = helper.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(helper.absolutePos(middle)).inflate(4));
+                helper.assertTrue(drops.stream().mapToInt(e -> e.getItem().getCount()).sum() == 1, "to the " + facing + ", " + broken + " broken: drops " + drops.size());
+                drops.forEach(net.minecraft.world.entity.Entity::discard);
+            }
         helper.succeed();
     }
 

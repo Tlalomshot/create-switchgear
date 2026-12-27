@@ -1,6 +1,8 @@
 package com.switchgear.field;
 
 import com.switchgear.device.RmsMeter;
+import com.switchgear.elevator.ElevatorControllerDevice;
+import com.switchgear.elevator.Elevators;
 import com.george_vi.electroenergetics.CEESoundEvents;
 import com.george_vi.electroenergetics.content.cut_off_switch.SwitchingBehaviour;
 import com.george_vi.electroenergetics.devices.device.DevicesSavedData;
@@ -55,6 +57,10 @@ public class FieldDevice extends SimpleElectricalDevice {
     private int ticks;
     boolean starting;
     private FieldBlockEntity be;
+    /** Of a call station: its floor, and what it shows. */
+    private Elevators.Floor floor;
+    String shownFloor = "";
+    int shownArrow;
 
     public FieldDevice(Level level, BlockPos pos, DevicesSavedData deviceSD, SimulatedDeviceType<?> type, FieldKind kind) {
         super(level, pos, deviceSD, type);
@@ -88,7 +94,7 @@ public class FieldDevice extends SimpleElectricalDevice {
                 contact(bridges, 0, 0, 1);
                 contact(bridges, 1, 0, 2);
             }
-            case SIREN -> bridges.bridge(node(0), node(1), ElectricalProperties.resistor(5_000));
+            case SIREN, ELEVATOR_STATION -> bridges.bridge(node(0), node(1), ElectricalProperties.resistor(5_000));
             case SIGNAL_TOWER -> {
                 for (int i = 0; i < 3; i++)
                     bridges.bridge(node(i), node(3), ElectricalProperties.resistor(10_000));
@@ -141,9 +147,36 @@ public class FieldDevice extends SimpleElectricalDevice {
                 }
             }
             case TRANSFER_SWITCH -> transfer(results);
+            case ELEVATOR_STATION -> {
+                inputs[0].add(results.getVoltageAt(node(0), node(1)));
+                readings[0] = inputs[0].get();
+                if (loaded && ++ticks % 20 == 1)
+                    floor = Elevators.floorAt(level, pos);
+                ElevatorControllerDevice controller = controller();
+                shownFloor = controller == null ? "" : controller.floor;
+                shownArrow = controller == null ? 0 : controller.arrow;
+                signal = controller == null ? 0 : (controller.queue.isCalled(floor.contact().getY(), true) ? 1 : 0) | (controller.queue.isCalled(floor.contact().getY(), false) ? 2 : 0);
+                // For the goggles: no floor, no controller, or everything fine.
+                readings[1] = floor == null ? 0 : controller == null ? 1 : 2;
+            }
         }
         if (be != null)
             be.follow(this);
+    }
+
+    /** @return the running controller of the elevator, or null */
+    private ElevatorControllerDevice controller() {
+        return floor == null || readings[0] < ON_VOLTAGE ? null : Elevators.controller(level, floor.column());
+    }
+
+    /** A button of a call station. @return what is wrong, or null */
+    public String pressCall(boolean up) {
+        if (readings[0] < ON_VOLTAGE)
+            return "no_power";
+        if (floor == null)
+            return "no_floor";
+        ElevatorControllerDevice controller = controller();
+        return controller == null ? "no_controller" : controller.call(floor.contact().getY(), up) ? null : "refused";
     }
 
     private void hold(int now) {

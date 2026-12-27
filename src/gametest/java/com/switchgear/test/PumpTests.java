@@ -100,7 +100,7 @@ public class PumpTests {
             }
         }
         for (PumpKind pump : PumpKind.values())
-            helper.assertTrue(helper.getLevel().getRecipeManager().byKey(Switchgear.rl(pump.id)).isPresent(), pump + " has no recipe");
+            helper.assertTrue(Kit.craftable(helper, pump.id), pump + " has no recipe");
         helper.succeed();
     }
 

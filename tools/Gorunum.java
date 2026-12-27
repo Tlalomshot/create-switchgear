@@ -167,7 +167,7 @@ public class Gorunum {
         if (id.startsWith("single")) return ORANGE;
         if (id.contains("690v")) return RED;
         if (id.matches(".*_(1_5|3|5)kw")) return GRAY;
-        return id.matches(".*_(20|30|40|50)kw") ? GREEN : BLUE;
+        return id.matches(".*_(20|30|40|50|75|110|160)kw") ? GREEN : BLUE;
     }
 
     static final Paint HOLE = s -> s.front() ? 0x19191c : 0x222227;
@@ -376,6 +376,15 @@ public class Gorunum {
             box(rail, "rail", lip, 2, 5.1, 14.2, 14, 6.1, 14.6);
             if (item) models.put(Path.of("item", "din_rail.json"), item("din_rail", rail, 0, -6.5, display));
             else models.put(Path.of("block", "din_rail.json"), model("din_rail", rail, null, true));
+            // The same profile where the walls of two panels would be.
+            for (int side = 0; side < 2 && !item; side++) {
+                List<Part> end = new ArrayList<>();
+                for (Part p : rail) {
+                    JsonArray a = p.json.getAsJsonArray("from"), b = p.json.getAsJsonArray("to");
+                    box(end, "rail", p.paint == web ? plain(ZINC[4]) : p.paint, side == 0 ? 14 : 0, a.get(1).getAsDouble(), a.get(2).getAsDouble(), side == 0 ? 16 : 2, b.get(1).getAsDouble(), b.get(2).getAsDouble());
+                }
+                models.put(Path.of("block", side == 0 ? "din_rail_left.json" : "din_rail_right.json"), model("din_rail_end", end, null, true));
+            }
         }
 
         // The comb: an insulated bar, and pins that reach into the clamps.
@@ -432,7 +441,10 @@ public class Gorunum {
             {"single_phase_motor_1_5kw", 9.5, 4.5, 15}, {"single_phase_motor", 10, 4, 15.5}, {"single_phase_motor_3kw", 10.5, 3.5, 16},
             {"three_phase_brake_motor_1_5kw", 9, 5, 16}, {"three_phase_brake_motor_5kw", 10, 3, 16},
             {"three_phase_brake_motor_10kw", 11, 2, 19}, {"three_phase_brake_motor_20kw", 12, 2, 23},
-            {"three_phase_motor_690v_55kw", 13.8, 1.7, 32}, {"three_phase_motor_690v_75kw", 14.1, 1.4, 32}, {"three_phase_motor_690v_90kw", 14.4, 1.1, 32}};
+            {"three_phase_motor_690v_55kw", 13.8, 1.7, 32}, {"three_phase_motor_690v_75kw", 14.1, 1.4, 32}, {"three_phase_motor_690v_90kw", 14.4, 1.1, 32},
+            {"three_phase_motor_690v_132kw", 14.5, 1.1, 42}, {"three_phase_motor_690v_200kw", 14.6, 1.1, 45}, {"three_phase_motor_690v_315kw", 14.8, 1.1, 48},
+            {"three_phase_motor_75kw", 13.8, 1.7, 32}, {"three_phase_motor_110kw", 14.2, 1.4, 32}, {"three_phase_motor_160kw", 14.6, 1.1, 32},
+            {"three_phase_dahlander_motor_5kw", 10, 4, 15}, {"three_phase_dahlander_motor_10kw", 11, 3, 16}, {"three_phase_dahlander_motor_20kw", 12, 2, 20}};
 
     static int[] shades(int[] ramp, int from, int to) { return Arrays.copyOfRange(ramp, from, to); }
 
@@ -481,6 +493,21 @@ public class Gorunum {
             octagon(out, id, of(RED), w + 0.1, r - 1.7, r - 0.6, floor, zb, ze);
             box(out, id, of(ZINC), 8 + h - 0.2, 8, r - 1.6, 8 + h + 0.8, 11.5, r - 0.7);
             box(out, id, of(RED), 8 + h - 0.3, 11.5, r - 1.8, 8 + h + 0.9, 12.7, r - 0.5);
+        }
+
+        if (id.contains("dahlander"))
+            // Two bands for two speeds.
+            for (double z : new double[]{z1 - 1.5, z1 - 3.2})
+                octagon(out, id, of(ORANGE), w + 0.3, z, z + 0.8, floor, zb, ze);
+        if (id.matches(".*motor_(75|110|160|690v_132|690v_200|690v_315)kw")) {
+            // It is too heavy for feet alone: two beams, and eyes to lift it.
+            for (double side : new double[]{-1, 1}) {
+                double x = 8 + side * w * 0.36;
+                box(out, id, of(IRON), x - 1.1, 0, z0 - 0.6, x + 1.1, 1.3, z1 + 0.6);
+                box(out, id, of(BRASS), 8 + side * (h - 0.6) - 0.5, 8 + w * 0.3, z1 - 1.6, 8 + side * (h - 0.6) + 0.5, 8 + w * 0.3 + 2, z1 - 0.6);
+            }
+            octagon(out, id, r > 32 ? of(BRASS) : of(ORANGE), w + 0.2, z1 - 3.4, z1 - 2.4, floor, zb, ze);
+            if (r > 32) octagon(out, id, of(BRASS), w + 0.2, 20, 21, floor, zb, ze);
         }
 
         // Cooling fins, long ones on the sides and upright ones above and below.
@@ -575,13 +602,28 @@ public class Gorunum {
         return model;
     }
 
+    /** What is between two planes, moved so that the first block behind the motor starts at 0 again. */
+    static List<Part> cut(List<Part> parts, double from, double to) {
+        List<Part> out = new ArrayList<>();
+        double shift = from > 0 ? from : 0;
+        for (Part p : parts) {
+            JsonArray a = p.json.getAsJsonArray("from"), b = p.json.getAsJsonArray("to");
+            double z0 = Math.max(from, a.get(2).getAsDouble()), z1 = Math.min(to, b.get(2).getAsDouble());
+            if (z1 - z0 > 0.01)
+                box(out, p.texture, p.paint, a.get(0).getAsDouble(), a.get(1).getAsDouble(), z0 - shift, b.get(0).getAsDouble(), b.get(1).getAsDouble(), z1 - shift);
+        }
+        return out;
+    }
+
     static void motors(Path shapes, Map<Path, JsonObject> models) throws Exception {
         for (Object[] m : MOTORS) {
             String id = (String) m[0];
             double w = ((Number) m[1]).doubleValue(), f = ((Number) m[2]).doubleValue(), r = ((Number) m[3]).doubleValue();
             List<Part> body = new ArrayList<>(), lid = new ArrayList<>();
             motor(id, w, f, r, body, lid);
-            models.put(Path.of("block", id + ".json"), model(id, body, null, r <= 16));
+            // A model ends 32 pixels behind its block, so the third block has one of its own.
+            if (r > 32) models.put(Path.of("block", id + "_tail.json"), model(id, cut(body, 32, 48), null, true));
+            models.put(Path.of("block", id + ".json"), model(id, cut(body, -16, 32), null, r <= 16));
             models.put(Path.of("block", id + "_lid.json"), model(id, lid, null, true));
 
             // The item has a closed box, a shaft, and sits in the middle.
@@ -605,8 +647,11 @@ public class Gorunum {
                 for (String end : new String[]{"from", "to"}) {
                     JsonArray c = e.getAsJsonObject().getAsJsonArray(end);
                     c.set(2, new JsonPrimitive(Math.round((c.get(2).getAsDouble() + shift) * 1000) / 1000d));
+                    // The longest ones are too long for an item model.
+                    for (int i = 0; i < 3 && r > 32; i++)
+                        c.set(i, new JsonPrimitive(Math.round((8 + (c.get(i).getAsDouble() - 8) * 0.9) * 1000) / 1000d));
                 }
-            JsonObject display = JsonParser.parseString(Files.readString(shapes.resolve("item").resolve(id.replace("brake_", "") + ".json"))).getAsJsonObject().getAsJsonObject("display");
+            JsonObject display = JsonParser.parseString(Files.readString(shapes.resolve("item").resolve(id.replace("brake_", "").replace("dahlander_", "").replaceAll("motor_(75|110|160)kw", "motor_50kw").replaceAll("690v_(132|200|315)kw", "690v_90kw") + ".json"))).getAsJsonObject().getAsJsonObject("display");
             double scale = Math.round(680 * Math.min(1.15, 19 / (Math.max(w + 5, r - front) + 4))) / 1000d;
             display.getAsJsonObject("gui").add("scale", JsonParser.parseString("[" + scale + "," + scale + "," + scale + "]"));
             model.addProperty("gui_light", "side");
@@ -616,6 +661,220 @@ public class Gorunum {
         List<Part> core = new ArrayList<>();
         box(core, "parts", s -> s.face.equals("up") ? 0xffffff : 0xcececf, -0.4, -0.4, 0, 0.4, 0.4, 1);
         models.put(Path.of("block", "part", "motor_core.json"), model("motor_core", core, null, true));
+        String[] tails = {"motor_rear", "three_phase_motor_690v_132kw_tail", "three_phase_motor_690v_200kw_tail", "three_phase_motor_690v_315kw_tail"};
+        StringBuilder states = new StringBuilder();
+        for (int tail = 0; tail < 4; tail++)
+            for (int i = 0; i < 6; i++)
+                states.append(states.length() == 0 ? "" : ",").append("\"facing=" + SIDES[i] + ",tail=" + tail + "\":{\"model\":\"switchgear:block/" + tails[tail] + "\"" + TURNS[i] + "}");
+        state("motor_rear", "{\"variants\":{" + states + "}}");
+    }
+
+    // ---- contactors for the big motors
+
+    /** @param step 3 to 5, the number of the size. The text of the client expects the front 0.3 pixels further out for each. */
+    static void bigContactor(String id, int step, List<Part> out) {
+        double front = 8.6 - 0.3 * step, half = 1.1 + 0.1 * (step - 2);
+        for (double c : new double[]{4, 7, 10})
+            for (double y : new double[]{1.4, 12.6}) {
+                seen(out, id, of(COPPER), c - half, y, 12, c + half, y + 2, 14.4);
+                seen(out, id, of(ZINC), c - 0.6, y + 0.4, 11.5, c + 0.6, y + 1.6, 12);
+            }
+        // The coil is on the right.
+        for (double y : new double[]{1.8, 12.6})
+            seen(out, id, terminal(ZINC), 12.1, y, 12, 13.9, y + 1.6, 14.4);
+        seen(out, id, of(BAKELITE), 1.7, 3, 10, 14.3, 13, 14);
+        seen(out, id, of(BAKELITE), 2.2, 3.7, front + 0.8, 13.8, 12.3, 10);
+        // Arc chutes with their slots, one for each phase.
+        for (double c : new double[]{4, 7, 10})
+            for (boolean top : new boolean[]{true, false})
+                seen(out, id, s -> s.front() || s.face.equals("up") || s.face.equals("down") ? s.x % 2 == 0 ? BAKELITE[4] : 0x19191c : BAKELITE[2],
+                        c - 1.35, top ? 10.9 : 3.4, front + 0.3, c + 1.35, top ? 12.7 : 5.1, 10.4);
+        seen(out, id, of(ORANGE), 2, 5.3, front + 0.4, 14, 5.8, front + 1);
+        seen(out, id, of(BAKELITE), 3.6, 5.8, front + 0.1, 12.4, 10.7, front + 1);
+        seen(out, id, s -> s.edge() ? 0xc9c6bc : 0xe9e6dc, 5.6, 6, front, 10.4, 7.9, front + 0.4);
+        // Shows when the armature is pulled in.
+        seen(out, id, plain(0x5ad16a), 5.4, 9.9, front, 10.6, 10.5, front + 0.3);
+        // Two more bolts for every size.
+        for (int i = 0; i < step - 2; i++)
+            for (double x : new double[]{4.1, 11.3})
+                seen(out, id, of(BRASS), x, 6.4 + 1.3 * i, front - 0.1, x + 0.7, 7.1 + 1.3 * i, front + 0.3);
+    }
+
+    /** Its dial, button and flag are those of the small one, so they have the same places. */
+    static void bigThermalRelay(List<Part> out) {
+        String id = "thermal_relay_big";
+        for (double c : new double[]{4, 7, 10})
+            for (double y : new double[]{1.4, 12.6}) {
+                seen(out, id, of(COPPER), c - 1.3, y, 12, c + 1.3, y + 2, 14.4);
+                seen(out, id, of(ZINC), c - 0.6, y + 0.4, 11.5, c + 0.6, y + 1.6, 12);
+            }
+        for (double y : new double[]{1.8, 12.6})
+            seen(out, id, terminal(ZINC), 12.1, y, 12, 13.9, y + 1.6, 14.4);
+        seen(out, id, of(BAKELITE), 1.7, 3, 10, 14.3, 13, 14);
+        seen(out, id, of(BAKELITE), 2.1, 3.7, 8.6, 13.9, 12.3, 10);
+        seen(out, id, of(ORANGE), 1.9, 11.3, 8.4, 14.1, 11.9, 9);
+        seen(out, id, of(ORANGE), 1.9, 4.1, 8.4, 14.1, 4.7, 9);
+        // Three current transformers behind the front.
+        for (double c : new double[]{4, 7, 10})
+            seen(out, id, of(IRON), c - 1.2, 12.3, 9.4, c + 1.2, 13.4, 11.8);
+        seen(out, id, s -> s.edge() ? 0xc9c6bc : 0xe9e6dc, 3.4, 9.1, 8.585, 8.6, 10.8, 8.7);
+        seen(out, id, plain(0x353438), 4.5, 5.1, 8.5, 8.1, 8.7, 8.7);
+        for (double[] tick : new double[][]{{4.6, 5.2}, {4.4, 6.8}, {4.9, 8.4}, {6.2, 8.8}, {7.5, 8.4}, {8, 6.8}, {7.8, 5.2}})
+            seen(out, id, plain(0xe9e6dc), tick[0] - 0.05, tick[1] - 0.15, 8.42, tick[0] + 0.25, tick[1] + 0.15, 8.6);
+        seen(out, id, plain(0x353438), 9.8, 5.7, 8.5, 12.4, 8.1, 8.7);
+        seen(out, id, HOLE, 9.3, 8.8, 8.55, 12.2, 10.7, 8.75);
+    }
+
+    /** Soft starter and converter for the big motors. The controls of the small ones fit on their front. */
+    static void bigDrive(String id, int[] accent, List<Part> out) {
+        for (double c : new double[]{4, 7, 10})
+            for (double y : new double[]{0.9, 13.1}) {
+                seen(out, id, of(COPPER), c - 1.3, y, 12, c + 1.3, y + 2, 14.4);
+                seen(out, id, of(ZINC), c - 0.6, y + 0.4, 11.5, c + 0.6, y + 1.6, 12);
+            }
+        for (double y : new double[]{1.4, 13.1})
+            seen(out, id, terminal(ZINC), 12.1, y, 12, 13.9, y + 1.5, 14.4);
+        seen(out, id, of(IRON), 1.4, 2.4, 10, 14.6, 13.6, 14);
+        seen(out, id, of(IRON), 1.8, 3, 8.6, 14.2, 13, 10);
+        // Edges in the color of its kind
+        for (double x : new double[]{1.5, 13.9})
+            seen(out, id, of(accent), x, 2.7, 8.3, x + 0.6, 13.3, 10.2);
+        // Heat sink above, the slots of the fans below
+        for (int i = 0; i < 8; i++)
+            seen(out, id, of(ZINC), 2.6 + 1.4 * i, 11.4, 8.1, 3.2 + 1.4 * i, 13.2, 10.4);
+        seen(out, id, s -> s.edge() ? IRON[1] : s.x % 2 == 0 ? 0x19191c : IRON[3], 2.8, 3.3, 8.4, 13.2, 5.3, 8.7);
+        if (id.startsWith("soft"))
+            seen(out, id, s -> s.edge() ? 0xc9c6bc : 0xe9e6dc, 3.8, 9.1, 8.585, 8.2, 10.8, 8.7);
+    }
+
+    static void bigDrives(Map<Path, JsonObject> models, java.util.function.Supplier<JsonObject> show) {
+        for (String id : new String[]{"soft_starter_big", "inverter_big"}) {
+            boolean soft = id.startsWith("soft");
+            List<Part> block = new ArrayList<>(), item = new ArrayList<>();
+            bigDrive(id, soft ? ORANGE : BLUE, block);
+            foot(id, block, 8);
+            put(models, id, block);
+            bigDrive(id, soft ? ORANGE : BLUE, item);
+            if (soft) {
+                seen(item, id, of(ZINC), 5, 5.8, 7.9, 7.6, 8.4, 8.6);
+                seen(item, id, plain(0x395ca1), 10, 6.2, 8.1, 12, 7.8, 8.6);
+                seen(item, id, plain(0x5ad16a), 10.8, 9.3, 8.2, 11.8, 10.3, 8.6);
+            } else {
+                seen(item, id, DISPLAY, 3.4, 8.8, 8.3, 12.6, 10.9, 8.6);
+                int[] colors = {0xdcda36, 0x676161, 0x50b85e, 0xa52c3c};
+                double[] at = {3.6, 5.8, 9.5, 11.9};
+                for (int i = 0; i < 4; i++)
+                    seen(item, id, plain(colors[i]), at[i] - 0.9, 6, 8.1, at[i] + 0.9, 7.6, 8.6);
+            }
+            models.put(Path.of("item", id + ".json"), item(id, item, 0, 0, show.get()));
+        }
+    }
+
+    static void bigContactors(Map<Path, JsonObject> models, java.util.function.Supplier<JsonObject> show) {
+        bigDrives(models, show);
+        List<Part> relay = new ArrayList<>(), relayItem = new ArrayList<>();
+        bigThermalRelay(relay);
+        foot("thermal_relay_big", relay, 8);
+        put(models, "thermal_relay_big", relay);
+        bigThermalRelay(relayItem);
+        seen(relayItem, "thermal_relay_big", of(ORANGE), 5, 5.6, 7.9, 7.6, 8.2, 8.6);
+        seen(relayItem, "thermal_relay_big", plain(0x395ca1), 10, 6, 8, 12.2, 7.8, 9.2);
+        models.put(Path.of("item", "thermal_relay_big.json"), item("thermal_relay_big", relayItem, 0, 0, show.get()));
+        int[] amps = {185, 300, 500};
+        for (int i = 0; i < 3; i++) {
+            String id = "contactor_" + amps[i] + "a";
+            double front = 8.6 - 0.3 * (3 + i);
+            List<Part> block = new ArrayList<>(), armature = new ArrayList<>(), item = new ArrayList<>();
+            bigContactor(id, 3 + i, block);
+            foot(id, block, 8);
+            put(models, id, block);
+            bigContactor(id, 3 + i, item);
+            for (List<Part> list : List.of(armature, item)) {
+                seen(list, id, of(ORANGE), 5.2, 9.2, front - 1, 10.8, 10.6, front + 0.4);
+                seen(list, id, of(BAKELITE), 6.6, 9.5, front - 1.2, 9.4, 10.3, front - 1);
+            }
+            put(models, id + "_armature", armature);
+            models.put(Path.of("item", id + ".json"), item(id, item, 0, 0, show.get()));
+        }
+    }
+
+    // ---- breakers with a spring
+
+    /** Seen from the front: x from left to right. */
+    static void seen(List<Part> out, String id, Paint paint, double x1, double y1, double z1, double x2, double y2, double z2) {
+        box(out, id, paint, 16 - x2, y1, z1, 16 - x1, y2, z2);
+    }
+
+    static Paint plain(int color) {
+        int side = (int) ((color >> 16 & 255) * 0.65) << 16 | (int) ((color >> 8 & 255) * 0.65) << 8 | (int) ((color & 255) * 0.65);
+        return s -> s.front() ? color : side;
+    }
+
+    static void springBreaker(String id, boolean motor, List<Part> out) {
+        double[] columns = motor ? new double[]{2.1, 5.1, 8.1} : new double[]{2.6, 6.6, 10.6};
+        for (double x : columns)
+            for (double y : new double[]{1.4, 12.6})
+                seen(out, id, terminal(COPPER), x, y, 11.6, x + 2.8, y + 2, 14.4);
+        if (motor) {
+            // 24 V for the motor: plus above, minus below.
+            seen(out, id, terminal(RED), 11.1, 12.6, 11.6, 13.9, 14.6, 14.4);
+            seen(out, id, terminal(BLUE), 11.1, 1.4, 11.6, 13.9, 3.4, 14.4);
+        }
+        seen(out, id, of(BAKELITE), 1.6, 3, 9.2, 14.4, 13, 14);
+        for (double y : new double[]{3, 12.2})
+            seen(out, id, of(ORANGE), 1.4, y, 8.4, 14.6, y + 0.8, 10.4);
+        seen(out, id, of(IRON), 2, 3.8, 8.6, 14, 12.2, 9.4);
+        // Rims of the buttons and windows.
+        for (double y : new double[]{9.1, 6.6})
+            seen(out, id, of(BAKELITE), 2.2, y, 8.3, 4.8, y + 2.2, 8.6);
+        for (double y : new double[]{7.7, 6.3})
+            seen(out, id, of(BAKELITE), 4.9, y, 8.4, 6.9, y + 1.4, 8.6);
+        seen(out, id, HOLE, 7.1, 4.3, 8.4, 8.9, 11.7, 8.6);
+        seen(out, id, of(ORANGE), 7.6, 4.6, 8.1, 8.4, 11.4, 8.5);
+        seen(out, id, DISPLAY, 10.6, 9.9, 8.2, 13.9, 11.6, 8.6);
+        if (motor) {
+            seen(out, id, s -> s.y % 2 == 0 ? ORANGE[5] : ORANGE[1], 2.5, 4.2, 6.8, 5.5, 6, 8.6);
+            seen(out, id, of(BAKELITE), 2.1, 4.3, 7, 2.5, 5.9, 8.6);
+            seen(out, id, of(BRASS), 5.7, 4.1, 7, 6.3, 6.1, 8.4);
+            seen(out, id, of(BRASS), 5.8, 3.9, 7.3, 6.2, 6.3, 8.1);
+        } else {
+            seen(out, id, of(BAKELITE), 2.2, 4.2, 8.3, 6.6, 6, 8.6);
+            for (double x : new double[]{2.5, 5.8})
+                seen(out, id, plain(0x707570), x, 4.85, 8.15, x + 0.5, 5.35, 8.3);
+        }
+        foot(id, out, 8);
+    }
+
+    static void springBreakers(Map<Path, JsonObject> models, java.util.function.Supplier<JsonObject> show) {
+        for (boolean motor : new boolean[]{false, true}) {
+            String id = motor ? "spring_breaker_motor" : "spring_breaker";
+            List<Part> block = new ArrayList<>(), item = new ArrayList<>();
+            springBreaker(id, motor, block);
+            springBreaker(id, motor, item);
+            put(models, id, block);
+            seen(item, id, plain(0xa52c3c), 2.5, 9.4, 8, 4.5, 11, 8.6);
+            seen(item, id, plain(0x50b85e), 2.5, 6.9, 8, 4.5, 8.5, 8.6);
+            seen(item, id, of(BAKELITE), 5.6, 9.3, 5.4, 10.4, 11, 7.2);
+            seen(item, id, of(ORANGE), 5.4, 9.5, 5.6, 5.8, 10.8, 7);
+            seen(item, id, of(ORANGE), 10.2, 9.5, 5.6, 10.6, 10.8, 7);
+            seen(item, id, plain(0xdcda36), 5.1, 6.5, 8.2, 6.7, 7.5, 8.6);
+            seen(item, id, plain(0x5ad16a), 5.1, 7.9, 8.2, 6.7, 8.9, 8.6);
+            for (int i = 0; i < 3; i++)
+                seen(item, id, plain(new int[]{0x676161, 0xd08736, 0x395ca1}[i]), 11.2, 8 - 1.9 * i, 8.1, 13.2, 9.4 - 1.9 * i, 8.6);
+            models.put(Path.of("item", id + ".json"), item(id, item, 0, 0, show.get()));
+        }
+        List<Part> handle = new ArrayList<>(), yellow = new ArrayList<>(), dark = new ArrayList<>(), bus = new ArrayList<>();
+        seen(handle, "parts", of(BAKELITE), 6, 7.15, 5.8, 10, 8.85, 7.4);
+        seen(handle, "parts", of(ORANGE), 5.8, 7.35, 6, 6.2, 8.65, 7.2);
+        seen(handle, "parts", of(ORANGE), 9.8, 7.35, 6, 10.2, 8.65, 7.2);
+        seen(handle, "parts", of(ORANGE), 7.4, 7.3, 7.2, 8.6, 8.7, 8.6);
+        put(models, "part/spring_handle", handle);
+        box(yellow, "parts", plain(0xf0c93a), 7.2, 7.5, 8.5, 8.8, 8.5, 8.9);
+        put(models, "part/window_yellow", yellow);
+        box(dark, "parts", plain(0x353438), 7.2, 7.5, 8.5, 8.8, 8.5, 8.9);
+        put(models, "part/window_dark", dark);
+        box(bus, "copper_bus", s -> s.x == 0 || s.y == 0 ? COPPER[5] : (s.x + s.y) % 5 == 0 ? COPPER[3] : COPPER[4], -1.5, -0.7, 0, 1.5, 0.7, 8);
+        models.put(Path.of("block", "copper_bus_segment.json"), model("copper_bus_segment", bus, null, true));
     }
 
     // ---- fittings of the door, sensors, signals, and the devices for reactive power
@@ -787,10 +1046,23 @@ public class Gorunum {
                 box(lit, f, light(on ? 0xff7a78 : 0x595858, on ? 0xf04a50 : 0x3f3e42, on ? 0x902d36 : 0x2b2b2e), 7.4, 5, 11.5, 8.6, 6, 11.8);
                 terminals(out, 14.5, 12.9, 10, 8, 6);
             }
+            case "elevator_station" -> {
+                box(out, f, of(ZINC), 4.6, 2, 14.8, 11.4, 14, 16);
+                box(out, f, of(BRASS), 5, 2.4, 14.4, 11, 13.6, 14.8);
+                box(out, f, DISPLAY, 5.4, 10, 14.2, 10.6, 13.2, 14.6);
+                for (int b = 0; b < 2; b++) {
+                    boolean up = b == 0, lamp = (signal >> b & 1) == 1;
+                    List<Part> key = new ArrayList<>();
+                    box(key, f, s -> lamp ? s.edge() ? 0xd08736 : 0xf6b04a : solid(BAKELITE, s), 6.4, up ? 6.4 : 3, 13.9, 9.6, up ? 9.2 : 5.8, 14.6);
+                    if (lamp) glow(key);
+                    out.addAll(key);
+                }
+                terminals(out, 15.2, 14.9, 9.6, 6.4);
+            }
             case "siren" -> {
                 box(out, f, of(ZINC), 4, 4, 13, 12, 11.4, 16);
                 box(out, f, of(RED), 5, 5, 9, 11, 11, 13);
-                box(lit, f, s -> on ? (s.x + s.y) % 2 == 0 ? 0xff7a78 : 0xf04a50 : !s.front() ? solid(RED, s) : s.edge() ? RED[2] : s.y % 2 == 1 ? 0x19191c : RED[4], 4.4, 4.4, 6, 11.6, 11.6, 9);
+                box(lit, f, s -> !s.front() ? solid(RED, s) : s.edge() ? RED[2] : s.y % 2 == 1 ? 0x19191c : RED[4], 4.4, 4.4, 6, 11.6, 11.6, 9);
                 terminals(out, 14.5, 12.3, 9.5, 6.5);
             }
             case "signal_tower" -> {
@@ -1467,7 +1739,7 @@ public class Gorunum {
         lamp(false, lampItem);
         icon(models, "cabinet_lamp", lampItem, 8, 14.5, 15.2, 1.2, show.get());
 
-        for (var kind : Map.of("float_switch", 2, "limit_switch", 2, "light_sensor", 2, "inductive_sensor", 2, "photo_sensor", 2, "temperature_sensor", 2, "siren", 2, "signal_tower", 8, "transfer_switch", 3).entrySet()) {
+        for (var kind : Map.of("float_switch", 2, "limit_switch", 2, "light_sensor", 2, "inductive_sensor", 2, "photo_sensor", 2, "temperature_sensor", 2, "siren", 1, "signal_tower", 8, "transfer_switch", 3, "elevator_station", 4).entrySet()) {
             String id = kind.getKey();
             StringBuilder states = new StringBuilder();
             String[] facings = {"north", "east", "south", "west", "up", "down"};
@@ -1504,7 +1776,7 @@ public class Gorunum {
         for (double x : new double[]{5, 7.5, 10}) box(relayItem, "power_factor_relay", light(0xa8f0a8, 0x5ad16a, 0x2d6f40), x, 6, 8.3, x + 1.2, 7.2, 8.6);
         models.put(Path.of("item", "power_factor_relay.json"), item("power_factor_relay", relayItem, 0, 0, show.get()));
 
-        for (Object[] ups : new Object[][]{{"ups_12v", GRAY}, {"ups_24v", BLUE}, {"ups_36v", GREEN}, {"ups_48v", ORANGE}, {"ups_120v", WHITE}, {"ups_230v", BRASS}, {"ups_400v", RED}}) {
+        for (Object[] ups : new Object[][]{{"ups", BLUE}}) {
             String id = (String) ups[0];
             int[] band = (int[]) ups[1];
             List<Part> block = new ArrayList<>(), item = new ArrayList<>();
@@ -1523,7 +1795,9 @@ public class Gorunum {
             put(models, id, block);
             box(item, id, DISPLAY, 4, 8, 8.4, 12, 10.6, 8.6);
             for (int i = 0; i < 4; i++) box(item, id, s -> 0x5ad16a, 5 + 1.6 * i, 8.7, 8.3, 6.2 + 1.6 * i, 9.9, 8.4);
-            box(item, id, of(GREEN), 4.6, 5.6, 8.1, 6, 7, 8.6);
+            box(item, id, of(GREEN), 3.6, 5.8, 8.1, 5.6, 7.4, 8.6);
+            box(item, id, of(BLUE), 8, 5.8, 8.1, 10.6, 7.4, 8.6);
+            box(item, id, of(GRAY), 11.2, 5.9, 8.1, 12.8, 7.3, 8.6);
             models.put(Path.of("item", id + ".json"), item(id, item, 0, 0, show.get()));
         }
 
@@ -1558,6 +1832,30 @@ public class Gorunum {
             box(driveItem, "servo_drive", s -> c, 10.2 - 3 * i, 6.1, 8.1, 11.8 - 3 * i, 7.5, 8.6);
         }
         models.put(Path.of("item", "servo_drive.json"), item("servo_drive", driveItem, 0, 0, show.get()));
+
+        springBreakers(models, show);
+        bigContactors(models, show);
+
+        // Elevator controller: the same slim box in brass.
+        List<Part> lift = new ArrayList<>(), liftItem = new ArrayList<>();
+        for (List<Part> list : List.of(lift, liftItem)) {
+            String id = "elevator_controller";
+            box(list, id, of(IRON), 2, 4, 10, 14, 12, 14);
+            box(list, id, of(BAKELITE), 2, 5, 8.6, 14, 11, 10);
+            box(list, id, of(BRASS), 2, 11, 9.2, 14, 11.8, 10);
+            box(list, id, of(BRASS), 2, 5, 8.3, 14, 5.6, 8.6);
+            for (double x : new double[]{2.1, 5.1, 8.1, 11.1})
+                for (double y : new double[]{2, 12})
+                    box(list, id, terminal(COPPER), x, y, 12, x + 2.8, y + 2, 14.4);
+            foot(id, list, 8);
+        }
+        put(models, "elevator_controller", lift);
+        box(liftItem, "elevator_controller", DISPLAY, 4, 8, 8.4, 12, 10.6, 8.6);
+        for (int i = 0; i < 4; i++) {
+            int half = i;
+            box(liftItem, "elevator_controller", s -> 0xffc040, 8 - 0.5 - half * 0.5, 10 - half * 0.45, 8.3, 8 + 0.5 + half * 0.5, 10.4 - half * 0.45, 8.4);
+        }
+        models.put(Path.of("item", "elevator_controller.json"), item("elevator_controller", liftItem, 0, 0, show.get()));
 
         for (Object[] mcb : new Object[][]{{"mcb_1p", 1, 4}, {"mcb_2p", 2, 6}, {"mcb_4p", 4, 12}}) {
             List<Part> block = new ArrayList<>(), item = new ArrayList<>();
@@ -1750,6 +2048,15 @@ public class Gorunum {
                 }
             ImageIO.write(out, "png", new File(assets, "textures/item/" + pair[1] + ".png"));
         }
+        // The spool of the copper bus is that of the iron one, and its bare metal is copper.
+        BufferedImage iron = ImageIO.read(new File(theirs, "iron_bus_spool.png")), bus = new BufferedImage(iron.getWidth(), iron.getHeight(), BufferedImage.TYPE_INT_ARGB);
+        for (int y = 0; y < iron.getHeight(); y++)
+            for (int x = 0; x < iron.getWidth(); x++) {
+                int c = iron.getRGB(x, y), r = c >> 16 & 255, g = c >> 8 & 255, b = c & 255;
+                boolean metal = Math.max(r, Math.max(g, b)) - Math.min(r, Math.min(g, b)) < 26;
+                bus.setRGB(x, y, c >>> 24 > 0 && metal ? 0xff000000 | tone(COPPER, Math.min(1, (r + g + b) / 600d)) : c);
+            }
+        ImageIO.write(bus, "png", new File(assets, "textures/item/copper_bus_spool.png"));
         // The three phase source is the creative battery with other signs.
         File blocks = new File(theirs.getParentFile(), "block");
         BufferedImage side = ImageIO.read(new File(blocks, "creative_battery_side.png"));

@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","pattern":["CBC","TST"],"key":{"C":{"item":"create:copper_sheet"},"B":{"item":"create:brass_sheet"},"T":{"item":"create:electron_tube"},"S":{"item":"switchgear:soft_starter"}},"result":{"id":"switchgear:soft_starter_big","count":1}}

@@ -28,7 +28,7 @@ public class AimTests {
     private static final BlockPos PANEL = new BlockPos(4, 2, 4);
 
     /** Where the buttons are drawn: their middle, on the front of the button. */
-    private static final double[] MINUS = {6.2, 8.4}, PLUS = {4.2, 8.4}, YELLOW = {5.2, 6.4}, LEVER = {10, 7.4};
+    private static final double[] GRAY = {5.2, 8.4}, YELLOW = {5.2, 6.4}, LEVER = {10, 7.4};
 
     private static Vec3 global(BlockPos abs, Direction facing, double x, double y, double z) {
         return VecHelper.rotateCentered(new Vec3(x / 16, y / 16, z / 16), -(facing.toYRot() + 180), Direction.Axis.Y).add(Vec3.atLowerCornerOf(abs));
@@ -57,7 +57,7 @@ public class AimTests {
                 for (double distance : new double[]{13, 18, 26, 40})
                     for (double side : new double[]{-24, -16, -8, 0, 8, 16, 24, 32})
                         for (double height : new double[]{-14, 0, 12, 24})
-                            for (double[] target : new double[][]{MINUS, PLUS, YELLOW, LEVER}) {
+                            for (double[] target : new double[][]{GRAY, YELLOW, LEVER}) {
                                 Vec3 eye = global(abs, facing, side, height, 8 - distance);
                                 Vec3 aim = global(abs, facing, target[0], target[1], 8.1);
                                 kit.player.setPos(eye.x, eye.y - kit.player.getEyeHeight(), eye.z);
@@ -74,8 +74,9 @@ public class AimTests {
                                 kit.player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
                                 if (!net.neoforged.neoforge.common.CommonHooks.onRightClickBlock(kit.player, InteractionHand.MAIN_HAND, clicked, hit).isCanceled())
                                     helper.getLevel().getBlockState(clicked).useItemOn(ItemStack.EMPTY, helper.getLevel(), kit.player, InteractionHand.MAIN_HAND, hit);
-                                int[] expected = target == MINUS ? new int[]{2, 1, 0} : target == PLUS ? new int[]{4, 1, 0} : target == YELLOW ? new int[]{3, 2, 0} : new int[]{3, 1, 1};
-                                if (breaker.settings[0] != expected[0] || breaker.settings[1] != expected[1] || breaker.closed != (expected[2] == 1)) {
+                                var slider = com.switchgear.slider.SliderTarget.find(helper.getLevel(), kit.player, ItemStack.EMPTY, hit);
+                                int expected = target == GRAY ? 0 : target == YELLOW ? 1 : -1;
+                                if ((slider == null ? -1 : slider.slider().id()) != expected || breaker.settings[0] != 3 || breaker.settings[1] != 1 || breaker.closed != (target == LEVER)) {
                                     if (wrong++ < 12)
                                         first.append(String.format("%n%s %s eye %.0f %.0f %.0f at %.1f %.1f: %d %d %s, hit %s", id, facing, side, height, distance,
                                                 target[0], target[1], breaker.settings[0], breaker.settings[1], breaker.closed, hit.getDirection()));
@@ -88,7 +89,7 @@ public class AimTests {
                 helper.setBlock(PANEL, net.minecraft.world.level.block.Blocks.AIR);
             }
         LogUtils.getLogger().info("[aim] {} of {} clicks wrong{}", wrong, tried, first);
-        helper.assertTrue(wrong == 0 && tried > 2000, wrong + " of " + tried + " clicks do something else");
+        helper.assertTrue(wrong == 0 && tried > 1500, wrong + " of " + tried + " clicks do something else");
         helper.succeed();
     }
 }

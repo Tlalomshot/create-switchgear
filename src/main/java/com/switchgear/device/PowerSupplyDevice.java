@@ -81,7 +81,7 @@ public class PowerSupplyDevice extends PanelDevice {
 
     @Override
     public void postTick(SimulationResults results) {
-        measureComb(results);
+        measureCommon(results);
         double in = results.getVoltageAt(nodes[L], nodes[N]);
         input.add(in);
         inputSquare += (in * in - inputSquare) * 0.2;
@@ -92,7 +92,8 @@ public class PowerSupplyDevice extends PanelDevice {
         current.add(amps);
         double drawn = Math.max(0, volts * amps);
         power += (drawn - power) * 0.3;
-        buffer = Math.max(0, buffer - drawn / 20);
+        // Without input it lasts for less than a second, even if nothing is connected.
+        buffer = Math.max(0, buffer - (input.get() < MIN_INPUT ? Math.max(drawn / 20, kind.watts / 15d) : drawn / 20));
 
         double wanted = Mth.clamp(power / EFFICIENCY + (kind.watts - buffer), 1, kind.watts * 1.6);
         inputResistance = input.get() < MIN_INPUT || input.get() > MAX_INPUT ? 1_000_000 : Mth.clamp(inputSquare / wanted, 1, 100_000);

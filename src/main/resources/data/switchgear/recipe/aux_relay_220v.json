@@ -1,1 +1,0 @@
-{"type":"minecraft:crafting_shaped","category":"misc","pattern":["SOS","ARA"],"key":{"S":{"item":"electroenergetics:cut_off_switch"},"O":{"item":"electroenergetics:copper_wire_spool"},"A":{"item":"create:andesite_alloy"},"R":{"item":"electroenergetics:relay"}},"result":{"id":"switchgear:aux_relay_220v","count":1}}

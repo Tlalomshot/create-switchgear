@@ -275,7 +275,7 @@ public class OperatorTests {
     @GameTest(template = "empty")
     public static void newItemsAreComplete(GameTestHelper helper) {
         for (String id : new String[]{"door_hmi", "inductive_sensor", "photo_sensor", "temperature_sensor"})
-            helper.assertTrue(helper.getLevel().getRecipeManager().byKey(Switchgear.rl(id)).isPresent(), id + " has no recipe");
+            helper.assertTrue(Kit.craftable(helper, id), id + " has no recipe");
         FieldKind[] kinds = {FieldKind.INDUCTIVE_SENSOR, FieldKind.PHOTO_SENSOR, FieldKind.TEMPERATURE_SENSOR};
         for (int i = 0; i < kinds.length; i++) {
             BlockPos pos = new BlockPos(2 + 2 * i, 2, 3);

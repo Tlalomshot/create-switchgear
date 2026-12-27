@@ -134,7 +134,7 @@ public class RcdTests {
                     helper.assertTrue(copy.tripped && saved.equals(again), "saved data differs");
                     helper.assertTrue(rig.rcd.getDrops().getFirst().is(Switchgear.RCDS.get(RcdType.FIRE).get()), "wrong drop");
                     for (RcdType type : RcdType.values())
-                        helper.assertTrue(helper.getLevel().getRecipeManager().byKey(Switchgear.rl(type.id)).isPresent(), "recipe " + type.id);
+                        helper.assertTrue(Kit.craftable(helper, type.id), "recipe " + type.id);
                 })
                 .thenSucceed();
     }

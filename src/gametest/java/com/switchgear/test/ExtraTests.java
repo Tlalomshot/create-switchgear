@@ -453,10 +453,9 @@ public class ExtraTests {
         ThermostatDevice thermostat = kit.panel(PANEL, "thermostat");
         Cabinets cabinets = Cabinets.of(helper.getLevel());
         BlockPos abs = helper.absolutePos(PANEL);
-        kit.click(PANEL, 3.4, 7);
-        helper.assertTrue(thermostat.settings[0] == 3, "right side of the dial gives " + thermostat.settings[0]);
-        kit.click(PANEL, 6.6, 7);
-        helper.assertTrue(thermostat.settings[0] == 2, "left side of the dial gives " + thermostat.settings[0]);
+        kit.step(PANEL, 5, 7);
+        helper.assertTrue(thermostat.settings[0] == 3, "the slider gives " + thermostat.settings[0]);
+        kit.step(PANEL, 5, 7, -1);
         helper.startSequence()
                 .thenExecuteAfter(5, () -> { helper.assertFalse(thermostat.hot, "hot at 25 degrees"); cabinets.setTemperature(abs, 60); })
                 .thenExecuteAfter(3, () -> { helper.assertTrue(thermostat.hot, "cold at 60 degrees"); cabinets.setTemperature(abs, 30); })
@@ -473,7 +472,7 @@ public class ExtraTests {
         for (FieldKind kind : FieldKind.values())
             ids.add(kind.id);
         for (String id : ids)
-            helper.assertTrue(helper.getLevel().getRecipeManager().byKey(Switchgear.rl(id)).isPresent(), id + " has no recipe");
+            helper.assertTrue(Kit.craftable(helper, id), id + " has no recipe");
         helper.succeed();
     }
 }

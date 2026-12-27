@@ -45,6 +45,9 @@ public class MotorBlockEntity extends GeneratingKineticBlockEntity {
     private double heat;
     private boolean lowSampling;
     private boolean overvoltage;
+    private int limit;
+    private int windingSpeed;
+    private boolean mixedSpeeds;
 
     /** Client only sound instance. Kept as an Object, so that this class can be loaded on a server. */
     private Object hum;
@@ -78,13 +81,16 @@ public class MotorBlockEntity extends GeneratingKineticBlockEntity {
         float speed = Math.round(device.rpm);
         float wantedStrength = Math.round(torque * 20) / 20f;
         boolean kineticChange = speed != generated || wantedStrength != strength;
-        boolean reading = burnt != device.burnt || overvoltage != device.overvoltage || Math.abs(volts - device.volts) > 2 || Math.abs(heat - device.heat()) > 0.02
+        boolean reading = burnt != device.burnt || windingSpeed != device.speed || mixedSpeeds != device.mixedSpeeds || overvoltage != device.overvoltage || limit != (int) device.limit || Math.abs(volts - device.volts) > 2 || Math.abs(heat - device.heat()) > 0.02
                 || Math.abs(current - device.current) > Math.max(0.2, current * 0.03);
         if (!kineticChange && !reading)
             return;
         cooldown = UPDATE_INTERVAL;
         burnt = device.burnt;
         overvoltage = device.overvoltage;
+        limit = (int) device.limit;
+        windingSpeed = device.speed;
+        mixedSpeeds = device.mixedSpeeds;
         volts = device.volts;
         current = device.current;
         heat = device.heat();
@@ -165,6 +171,9 @@ public class MotorBlockEntity extends GeneratingKineticBlockEntity {
         tag.putDouble("Heat", heat);
         tag.putBoolean("LowSampling", lowSampling);
         tag.putBoolean("Overvoltage", overvoltage);
+        tag.putInt("VoltageLimit", limit);
+        tag.putInt("WindingSpeed", windingSpeed);
+        tag.putBoolean("MixedSpeeds", mixedSpeeds);
     }
 
     @Override
@@ -181,6 +190,9 @@ public class MotorBlockEntity extends GeneratingKineticBlockEntity {
         heat = tag.getDouble("Heat");
         lowSampling = tag.getBoolean("LowSampling");
         overvoltage = tag.getBoolean("Overvoltage");
+        limit = tag.getInt("VoltageLimit");
+        windingSpeed = tag.getInt("WindingSpeed");
+        mixedSpeeds = tag.getBoolean("MixedSpeeds");
     }
 
     @Override
@@ -199,15 +211,17 @@ public class MotorBlockEntity extends GeneratingKineticBlockEntity {
                 .withStyle(current > kind().amps * 1.1 ? ChatFormatting.RED : ChatFormatting.AQUA));
         double capacity = kind().stress() * strength * Math.abs(generated) / kind().ratedRpm();
         line(tooltip, "stress", value(String.format("%,.0f / %,.0f SU", load * capacity, capacity)));
+        if (windingSpeed == TwoSpeedWinding.LOW || windingSpeed == TwoSpeedWinding.HIGH)
+            line(tooltip, "speed", Component.translatable("switchgear.state.speed_" + (windingSpeed == TwoSpeedWinding.LOW ? "low" : "high")).withStyle(ChatFormatting.AQUA));
         if (kind().hasBrake())
             line(tooltip, "brake", Component.translatable("switchgear.state." + (braked ? "brake_closed" : "brake_open"))
                     .withStyle(braked ? ChatFormatting.GOLD : ChatFormatting.GREEN));
         line(tooltip, "heat", Component.literal("%" + Math.round(heat * 100))
                 .withStyle(heat > 0.6 ? ChatFormatting.RED : ChatFormatting.AQUA));
-        String hint = burnt ? "motor_burnt_hint" : overvoltage ? kind().isHighVoltage() ? "motor_690_hint" : "motor_overvoltage_hint" : blocked && kind().threePhase()
+        String hint = burnt ? "motor_burnt_hint" : mixedSpeeds ? "motor_mixed_hint" : overvoltage && kind().isTwoSpeed() ? "motor_limit_hint" : overvoltage ? limit != (int) MotorDevice.STAR_LIMIT ? "motor_limit_hint" : kind().isHighVoltage() ? "motor_690_hint" : "motor_overvoltage_hint" : blocked && kind().threePhase()
                 ? lowSampling ? "real_ac_hint" : "motor_blocked_hint" : state.equals("no_power") && !boxOpen ? "motor_box_hint" : null;
         if (hint != null)
-            CEELang.builder().add(Component.translatable("switchgear.goggles." + hint)).style(overvoltage && !burnt ? ChatFormatting.RED : ChatFormatting.DARK_GRAY).forGoggles(tooltip);
+            CEELang.builder().add(Component.translatable("switchgear.goggles." + hint, limit)).style(overvoltage && !burnt ? ChatFormatting.RED : ChatFormatting.DARK_GRAY).forGoggles(tooltip);
         return true;
     }
 

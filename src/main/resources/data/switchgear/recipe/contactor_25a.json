@@ -1,1 +1,1 @@
-{"type":"minecraft:crafting_shaped","category":"misc","pattern":["SSS","ARA"],"key":{"S":{"item":"electroenergetics:cut_off_switch"},"A":{"item":"create:andesite_alloy"},"R":{"item":"electroenergetics:relay"}},"result":{"id":"switchgear:contactor_25a","count":1}}
+{"type":"minecraft:crafting_shaped","category":"misc","pattern":["SSS","PPP","ARA"],"key":{"S":{"item":"electroenergetics:cut_off_switch"},"P":{"item":"create:copper_sheet"},"A":{"item":"create:andesite_alloy"},"R":{"item":"electroenergetics:relay"}},"result":{"id":"switchgear:contactor_25a","count":1}}

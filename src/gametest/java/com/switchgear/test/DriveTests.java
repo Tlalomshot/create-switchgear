@@ -196,7 +196,7 @@ public class DriveTests {
     @GameTest(template = "empty")
     public static void drivesHaveRecipes(GameTestHelper helper) {
         for (String id : java.util.List.of("electric_clutch", "electric_valve", "motor_pump", "cabinet_module", "phase_marker"))
-            helper.assertTrue(helper.getLevel().getRecipeManager().byKey(Switchgear.rl(id)).isPresent(), id + " has no recipe");
+            helper.assertTrue(Kit.craftable(helper, id), id + " has no recipe");
         // The pump has a model for every motor, in the order of the motors.
         helper.assertTrue(MotorPumpBlock.MOTOR.getPossibleValues().size() == MotorKind.values().length + 1, "motors of the pump");
         helper.succeed();

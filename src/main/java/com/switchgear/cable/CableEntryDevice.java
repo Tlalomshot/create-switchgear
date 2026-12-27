@@ -47,7 +47,7 @@ public class CableEntryDevice extends PanelDevice implements CableEnd {
 
     @Override
     public void postTick(SimulationResults results) {
-        measureComb(results);
+        measureCommon(results);
         cables.measure(this, (ServerLevel) level, results);
         for (int i = 0; i < 3; i++)
             volts[i].add(volts(results, CORE_NODES[i], CORE_NODES[3]));

@@ -67,13 +67,13 @@ public class DeviceTests {
             copy.write(again, false, registries);
             helper.assertTrue(saved.equals(again), id + " changes when it is loaded");
             helper.assertTrue(device.getDrops().getFirst().is(Switchgear.DEVICES.get(id).get()), id + " drops something else");
-            helper.assertTrue(helper.getLevel().getRecipeManager().byKey(Switchgear.rl(id)).isPresent(), id + " has no recipe");
+            helper.assertTrue(com.switchgear.variant.Variants.isHidden(Switchgear.DEVICES.get(id).get()) || Kit.craftable(helper, id), id + " has no recipe");
             for (int i = 0; i < device.nodes.length; i++)
                 device.getNodeLabel(helper.getLevel(), device.pos, helper.getLevel().getBlockState(device.pos), i);
             helper.setBlock(Kit.A, net.minecraft.world.level.block.Blocks.AIR);
         }
         for (String id : List.of("fuse_link_63a", "fuse_link_100a", "fuse_link_160a", "three_phase_motor", "single_phase_motor"))
-            helper.assertTrue(helper.getLevel().getRecipeManager().byKey(Switchgear.rl(id)).isPresent(), id + " has no recipe");
+            helper.assertTrue(Kit.craftable(helper, id), id + " has no recipe");
         helper.succeed();
     }
 
@@ -136,12 +136,11 @@ public class DeviceTests {
     public static void breakerSettings(GameTestHelper helper) {
         Kit kit = new Kit(helper);
         BreakerDevice breaker = kit.panel(Kit.A, "breaker_3p");
-        kit.click(Kit.A, 4.2, 8.4);
-        kit.click(Kit.A, 4.2, 8.4);
-        kit.click(Kit.A, 5.2, 6.4);
+        kit.step(Kit.A, 5.2, 8.4, 2);
+        kit.step(Kit.A, 5.2, 6.4);
         helper.assertTrue(breaker.amps() == 25 && breaker.settings[1] == 2, "expected D25, got " + breaker.amps() + " " + breaker.settings[1]);
-        kit.click(Kit.A, 6.2, 8.4);
-        helper.assertTrue(breaker.amps() == 20, "minus does not work");
+        kit.step(Kit.A, 5.2, 8.4, -1);
+        helper.assertTrue(breaker.amps() == 20, "the slider does not go back");
         ItemStack drop = breaker.getDrops().getFirst();
         kit.placePanel(Kit.B);
         kit.use(Kit.B, drop);

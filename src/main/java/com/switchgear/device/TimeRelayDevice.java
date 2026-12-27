@@ -1,5 +1,6 @@
 package com.switchgear.device;
 
+import net.minecraft.network.chat.MutableComponent;
 import com.george_vi.electroenergetics.CEESoundEvents;
 import com.george_vi.electroenergetics.content.electrical_panel.attachments.PanelAttachmentType;
 import com.george_vi.electroenergetics.simulation.BridgeCollector;
@@ -27,6 +28,7 @@ public class TimeRelayDevice extends PanelDevice {
         FLASH
     }
 
+    private static final String[] MODE_SIGNS = {"ON", "OFF", "1x", "~"};
     public static final int A1 = 0;
     public static final int A2 = 4;
     /** [ticks] */
@@ -63,7 +65,7 @@ public class TimeRelayDevice extends PanelDevice {
 
     @Override
     public void postTick(SimulationResults results) {
-        measureComb(results);
+        measureCommon(results);
         supply.add(results.getVoltageAt(nodes[A1], nodes[A2]));
         boolean on = supply.get() >= ON_VOLTAGE;
         if (on != powered) {
@@ -94,15 +96,32 @@ public class TimeRelayDevice extends PanelDevice {
     }
 
     @Override
-    protected void onClick(Player player, ItemStack stack, double x, double y) {
-        if (x < 6.4)
-            change(player, 1, 1, true);
-        else
-            change(player, 0, x > 9.7 ? -1 : 1, false);
+    protected int settingAt(double x, double y) {
+        return x < 6.4 ? 1 : 0;
+    }
+
+    @Override
+    protected String settingName(int setting) {
+        return setting == 0 ? "time" : "mode";
+    }
+
+    @Override
+    protected MutableComponent choiceText(int setting, int choice) {
+        return setting == 0 ? Component.literal(number(TIMES[choice] / 20d) + " s")
+                : Component.literal(MODE_SIGNS[choice]);
+    }
+
+    @Override
+    protected Component choiceDetail(int setting, int choice) {
+        return setting == 1 ? modeName(Mode.values()[choice]) : null;
+    }
+
+    private static Component modeName(Mode mode) {
+        return Component.translatable("switchgear.timer." + mode.name().toLowerCase(Locale.ROOT));
     }
 
     private Component modeName() {
-        return Component.translatable("switchgear.timer." + mode().name().toLowerCase(Locale.ROOT));
+        return modeName(mode());
     }
 
     @Override
@@ -133,13 +152,11 @@ public class TimeRelayDevice extends PanelDevice {
     @Override
     public void draw(PanelVisuals v) {
         v.part("dial", 9.7, 7, 0, -135 + 270d * settings[0] / (TIMES.length - 1));
-        v.text("-", 11.8, 7.7, 1.3, 0xff26282b);
-        v.text("+", 7.2, 7.7, 1.3, 0xff26282b);
         v.text(number(time() / 20d) + "s", 10, 10.6, 1.3, 0xff26282b);
         v.part(powered ? "lamp_green" : "lamp_off", 6, 9.8);
         v.part(output ? "lamp_red" : "lamp_off", 4, 9.8);
         v.part("button_blue", 5, 7);
-        v.text(new String[]{"ON", "OFF", "1x", "~"}[settings[1]], 5, 7.45, 0.9, 0xffffffff, 0.6);
+        v.text(MODE_SIGNS[settings[1]], 5, 7.45, 0.9, 0xffffffff, 0.6);
     }
 
     @Override

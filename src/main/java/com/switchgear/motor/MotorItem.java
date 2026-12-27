@@ -28,7 +28,11 @@ public class MotorItem extends BlockItem {
                 String.format("%.0f", kind.lineAmps() * 6.5)).withStyle(ChatFormatting.GRAY));
         if (kind.isHighVoltage())
             tooltip.add(Component.translatable("switchgear.tooltip.motor.690").withStyle(ChatFormatting.GRAY));
+        if (kind.isTwoSpeed())
+            tooltip.add(Component.translatable("switchgear.tooltip.motor.dahlander").withStyle(ChatFormatting.GRAY));
+        if (kind.isBig())
+            tooltip.add(Component.translatable("switchgear.tooltip.motor.big").withStyle(ChatFormatting.GRAY));
         if (kind.isLong())
-            tooltip.add(Component.translatable("switchgear.tooltip.motor.long").withStyle(ChatFormatting.DARK_GRAY));
+            tooltip.add(Component.translatable("switchgear.tooltip.motor.long", kind.length()).withStyle(ChatFormatting.DARK_GRAY));
     }
 }

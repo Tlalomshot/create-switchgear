@@ -66,6 +66,7 @@ public class CapacitorDevice extends PanelDevice {
 
     @Override
     public void postTick(SimulationResults results) {
+        measureCommon(results);
         double[] star = results.getVoltages(star());
         double[][] v = new double[3][];
         for (int i = 0; i < 3; i++) {

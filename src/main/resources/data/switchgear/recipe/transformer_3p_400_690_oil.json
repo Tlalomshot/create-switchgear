@@ -1,1 +1,0 @@
-{"type":"minecraft:crafting_shaped","category":"misc","pattern":["ITI","IHI"],"key":{"I":{"item":"create:iron_sheet"},"H":{"item":"minecraft:honey_bottle"},"T":{"item":"switchgear:transformer_3p_400_690_radiator"}},"result":{"id":"switchgear:transformer_3p_400_690_oil","count":1}}

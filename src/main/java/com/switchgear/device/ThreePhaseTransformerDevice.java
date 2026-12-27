@@ -102,7 +102,7 @@ public class ThreePhaseTransformerDevice extends PanelDevice {
 
     @Override
     public void postTick(SimulationResults results) {
-        measureComb(results);
+        measureCommon(results);
         double highest = 0;
         double squares = 0;
         for (int phase = 0; phase < POLES; phase++) {

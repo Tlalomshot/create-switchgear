@@ -93,7 +93,7 @@ public class TransformerPanelDevice extends PanelDevice {
 
     @Override
     public void postTick(SimulationResults results) {
-        measureComb(results);
+        measureCommon(results);
         double current = overheated ? 0 : Math.abs(results.getVoltageAt(nodes[S1], inner(1))) / secondaryResistance;
         primary.add(volts(results, P1, P2));
         secondary.add(overheated ? 0 : volts(results, S1, S2));

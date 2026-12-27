@@ -31,6 +31,7 @@ import com.switchgear.device.SurgeArresterDevice;
 import com.switchgear.device.ThermostatDevice;
 import com.switchgear.device.TimeRelayDevice;
 import com.switchgear.device.TransformerPanelDevice;
+import com.switchgear.device.SpringBreakerDevice;
 import com.switchgear.device.UpsDevice;
 import com.switchgear.door.CabinetKeyItem;
 import com.switchgear.door.DoorBlock;
@@ -150,9 +151,13 @@ public class Switchgear {
             COMPONENTS.registerComponentType("thermal_setting", b -> b.persistent(Codec.INT).networkSynchronized(ByteBufCodecs.VAR_INT));
 
     public static final DeferredItem<ThermalRelayItem> THERMAL_RELAY =
-            ITEMS.register("thermal_relay", () -> new ThermalRelayItem(new Item.Properties()));
+            ITEMS.register("thermal_relay", () -> new ThermalRelayItem(new Item.Properties(), ThermalRelayAttachment.SETTINGS));
+    public static final DeferredItem<ThermalRelayItem> THERMAL_RELAY_BIG =
+            ITEMS.register("thermal_relay_big", () -> new ThermalRelayItem(new Item.Properties(), ThermalRelayAttachment.BIG_SETTINGS));
     public static final DeferredHolder<PanelAttachmentType, PanelAttachmentType> THERMAL_RELAY_TYPE = ATTACHMENTS.register(
             "thermal_relay", () -> new PanelAttachmentType(ThermalRelayAttachment::new, THERMAL_RELAY, PanelAttachmentMode.FULL_QUAD));
+    public static final DeferredHolder<PanelAttachmentType, PanelAttachmentType> THERMAL_RELAY_BIG_TYPE = ATTACHMENTS.register(
+            "thermal_relay_big", () -> new PanelAttachmentType(type -> new ThermalRelayAttachment(type, true), THERMAL_RELAY_BIG, PanelAttachmentMode.FULL_QUAD));
 
     /** Settings of the devices based on PanelDevice. */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<List<Integer>>> SETTINGS = COMPONENTS.registerComponentType(
@@ -160,8 +165,14 @@ public class Switchgear {
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<String>> PLC_PROGRAM = COMPONENTS.registerComponentType(
             "plc_program", b -> b.persistent(Codec.STRING).networkSynchronized(ByteBufCodecs.STRING_UTF8));
 
+    /** Contact of the elevator that a controller was linked with. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<net.minecraft.core.BlockPos>> ELEVATOR_CONTACT = COMPONENTS.registerComponentType(
+            "elevator_contact", b -> b.persistent(net.minecraft.core.BlockPos.CODEC).networkSynchronized(net.minecraft.core.BlockPos.STREAM_CODEC));
+
     /** Items of the devices based on PanelDevice, by id. */
     public static final Map<String, DeferredItem<Item>> DEVICES = new LinkedHashMap<>();
+    /** One for every output, from before 0.29. They still work, but cannot be crafted and are not in the creative tab. */
+    public static final Map<UpsDevice.Kind, DeferredItem<Item>> OLD_UPS = new EnumMap<>(UpsDevice.Kind.class);
     /** By rating. */
     public static final Map<Integer, DeferredItem<FuseLinkItem>> FUSE_LINKS = new TreeMap<>();
 
@@ -304,6 +315,7 @@ public class Switchgear {
     /** Mounted on doors. */
     public static final Map<FanKind, DeferredItem<FanItem>> FANS = new EnumMap<>(FanKind.class);
 
+    public static final DeferredItem<com.switchgear.cable.CopperBusItem> COPPER_BUS_SPOOL = ITEMS.register("copper_bus_spool", () -> new com.switchgear.cable.CopperBusItem(new Item.Properties()));
     public static final DeferredItem<Item> CABLE_PIECE = ITEMS.registerSimpleItem("five_core_cable");
     public static final DeferredItem<CableSpoolItem> CABLE_SPOOL = ITEMS.register("five_core_cable_spool", () -> new CableSpoolItem(new Item.Properties()));
 
@@ -353,6 +365,8 @@ public class Switchgear {
     static {
         for (BreakerDevice.Kind kind : BreakerDevice.Kind.values())
             device(kind.id, type -> new BreakerDevice(type, kind), PanelAttachmentMode.FULL_TRIPLE);
+        device(SpringBreakerDevice.Kind.MANUAL.id, type -> new SpringBreakerDevice(type, SpringBreakerDevice.Kind.MANUAL), PanelAttachmentMode.FULL_TRIPLE);
+        device(SpringBreakerDevice.Kind.MOTOR.id, type -> new SpringBreakerDevice(type, SpringBreakerDevice.Kind.MOTOR), PanelAttachmentMode.FULL_QUAD);
         for (McbDevice.Kind kind : McbDevice.Kind.values())
             switch (kind) {
                 case ONE -> thirdDevice(kind.id, type -> new McbDevice(type, kind));
@@ -382,8 +396,10 @@ public class Switchgear {
         }
         device("aux_relay_24v", type -> new AuxRelayDevice(type, "aux_relay_24v", 24), PanelAttachmentMode.FULL_QUAD);
         device("aux_relay_220v", type -> new AuxRelayDevice(type, "aux_relay_220v", 230), PanelAttachmentMode.FULL_QUAD);
-        device("soft_starter", SoftStarterDevice::new, PanelAttachmentMode.FULL_QUAD);
-        device("inverter", InverterDevice::new, PanelAttachmentMode.FULL_QUAD);
+        device("soft_starter", type -> new SoftStarterDevice(type, false), PanelAttachmentMode.FULL_QUAD);
+        device("soft_starter_big", type -> new SoftStarterDevice(type, true), PanelAttachmentMode.FULL_QUAD);
+        for (InverterDevice.Size size : InverterDevice.Size.values())
+            device(size.id, type -> new InverterDevice(type, size), PanelAttachmentMode.FULL_QUAD);
         device("servo_drive", ServoDriveDevice::new, PanelAttachmentMode.FULL_QUAD);
         device("time_relay", TimeRelayDevice::new, PanelAttachmentMode.FULL_QUAD);
         device("phase_relay", PhaseRelayDevice::new, PanelAttachmentMode.FULL_QUAD);
@@ -392,9 +408,16 @@ public class Switchgear {
             device(kind.id, type -> new ConnectorDevice(type, kind), PanelAttachmentMode.FULL_QUAD);
         device("plc", PlcDevice::new, PanelAttachmentMode.FULL_QUAD);
         device("plc_expansion", com.switchgear.plc.PlcExpansionDevice::new, PanelAttachmentMode.FULL_QUAD);
+        DeferredItem<Item> elevator = ITEMS.register("elevator_controller", () -> new com.switchgear.elevator.ElevatorControllerItem(new Item.Properties()));
+        DEVICES.put("elevator_controller", elevator);
+        ATTACHMENTS.register("elevator_controller", () -> new PanelAttachmentType(com.switchgear.elevator.ElevatorControllerDevice::new, elevator, PanelAttachmentMode.FULL_QUAD));
         halfDevice("thermostat", ThermostatDevice::new);
-        for (UpsDevice.Kind kind : UpsDevice.Kind.values())
-            device(kind.id, type -> new UpsDevice(type, kind), PanelAttachmentMode.FULL_QUAD);
+        device(UpsDevice.ID, type -> new UpsDevice(type, UpsDevice.NEW_ITEM), PanelAttachmentMode.FULL_QUAD);
+        for (UpsDevice.Kind kind : UpsDevice.Kind.values()) {
+            DeferredItem<Item> item = ITEMS.registerSimpleItem(kind.id);
+            OLD_UPS.put(kind, item);
+            ATTACHMENTS.register(kind.id, () -> new PanelAttachmentType(type -> new UpsDevice(type, kind), item, PanelAttachmentMode.FULL_QUAD));
+        }
         device("power_factor_relay", PowerFactorRelayDevice::new, PanelAttachmentMode.FULL_QUAD);
         for (CapacitorDevice.Kind kind : CapacitorDevice.Kind.values())
             halfDevice(kind.id, type -> new CapacitorDevice(type, kind));
@@ -407,7 +430,7 @@ public class Switchgear {
         }
         for (FieldKind kind : FieldKind.values()) {
             DeferredBlock<FieldBlock> block = BLOCKS.register(kind.id, () -> new FieldBlock(motorProperties().lightLevel(state ->
-                    state.getValue(FieldBlock.SIGNAL) > 0 && (kind == FieldKind.SIREN || kind == FieldKind.SIGNAL_TOWER) ? 9 : 0), kind));
+                    state.getValue(FieldBlock.SIGNAL) > 0 && kind == FieldKind.SIGNAL_TOWER ? 9 : 0), kind));
             FIELD.put(kind, block);
             ITEMS.registerSimpleBlockItem(block);
             FIELD_DEVICES.put(kind, SIMULATED_DEVICES.register(kind.id, () -> new SimulatedDeviceType<>(rl(kind.id),
@@ -470,7 +493,9 @@ public class Switchgear {
         ATTACHMENTS.register(bus);
         TABS.register(bus);
         bus.addListener((RegisterPayloadHandlersEvent event) -> event.registrar("1")
-                .playToServer(PlcProgramPayload.TYPE, PlcProgramPayload.CODEC, PlcProgramPayload::handle));
+                .playToServer(PlcProgramPayload.TYPE, PlcProgramPayload.CODEC, PlcProgramPayload::handle)
+                .playToServer(com.switchgear.slider.SliderPayload.TYPE, com.switchgear.slider.SliderPayload.CODEC, com.switchgear.slider.SliderPayload::handle)
+                .playToServer(com.switchgear.variant.VariantPayload.TYPE, com.switchgear.variant.VariantPayload.CODEC, com.switchgear.variant.VariantPayload::handle));
         if (dist == Dist.CLIENT)
             PanoClient.init(bus);
     }

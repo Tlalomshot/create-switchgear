@@ -1,1 +1,0 @@
-{"type":"minecraft:crafting_shaped","category":"misc","pattern":["OIO","VMV"],"key":{"O":{"item":"electroenergetics:copper_wire_spool"},"I":{"item":"create:iron_sheet"},"V":{"item":"minecraft:iron_ingot"},"M":{"item":"switchgear:three_phase_motor_10kw"}},"result":{"id":"switchgear:three_phase_motor_15kw","count":1}}

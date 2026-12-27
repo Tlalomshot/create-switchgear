@@ -36,6 +36,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
 
+import com.switchgear.device.Cabinets;
 import java.util.List;
 
 /**
@@ -74,8 +75,7 @@ public abstract class ThreePoleAttachment extends PanelAttachment {
 
     @Override
     public MutableComponent getNodeLabel(Level level, BlockPos pos, BlockState state, int id) {
-        String name = id == AUX_TOP ? auxTop : id == AUX_BOTTOM ? auxBottom : NODE_NAMES[id];
-        return Component.translatable("switchgear.node." + name);
+        return Component.translatable("switchgear.node." + nodeName(id));
     }
 
     @Override
@@ -89,7 +89,7 @@ public abstract class ThreePoleAttachment extends PanelAttachment {
     }
 
     /** @return pixels of the model */
-    protected Vec2 clickedPoint(Player player, BlockHitResult hitResult) {
+    public Vec2 clickedPoint(Player player, BlockHitResult hitResult) {
         Vec3 hit = toModelSpace(hitResult.getLocation());
         Vec3 eye = toModelSpace(player.getEyePosition());
         if (eye.z < BUTTONS && hit.z > BUTTONS)
@@ -177,7 +177,81 @@ public abstract class ThreePoleAttachment extends PanelAttachment {
         }
     }
 
-    protected void measureComb(SimulationResults results) {
+    // ---- insulation
+
+    /** [V] between two phases that the devices can stand. For DC it is as much as the peak of that. */
+    public static final double INSULATION = 745;
+    private static final double INSULATION_PEAK = INSULATION * Math.sqrt(2);
+    private static final int ARC_TICKS = 20;
+    private static final int CIRCUITS = 7;
+    private int[] circuits;
+    private int arcTicks;
+    /** Checks in a row with too much voltage. A surge arrester needs a few ticks. */
+    private int exceeded;
+    private double arcVolts;
+
+    protected String nodeName(int id) {
+        return id == AUX_TOP ? auxTop : id == AUX_BOTTOM ? auxBottom : NODE_NAMES[id];
+    }
+
+    protected boolean hasInsulation() {
+        return true;
+    }
+
+    /** Only terminals of the same circuit are compared, because nothing is known about the voltage between two that are not connected. */
+    private static int circuit(String name) {
+        return switch (name) {
+            case "l", "l1", "l2", "l3", "n", "l1_in", "l2_in", "l3_in", "n_in", "n_opt", "ups_n", "p1", "p2" -> 0;
+            case "t1", "t2", "t3", "u", "v", "w", "n_out", "l_out", "plus", "minus", "v_plus", "v_minus" -> 1;
+            case "a1", "a2" -> 2;
+            case "s1", "s2" -> 3;
+            case "run", "com" -> 4;
+            case "l_plus", "m" -> 5;
+            default -> CIRCUITS;
+        };
+    }
+
+    /** Too much voltage arcs over between the terminals, and the arc heats the cabinet until it explodes. */
+    private void checkInsulation(SimulationResults results) {
+        if (arcTicks > 0) {
+            arcTicks--;
+            Cabinets.of(level).arc(pos, Math.min(50_000, 2_500 + 10_000 * (arcVolts / INSULATION - 1)), arcVolts);
+        }
+        if (Math.floorMod(level.getGameTime() + pos.hashCode(), 4) != 0 || !hasInsulation())
+            return;
+        if (circuits == null) {
+            circuits = new int[nodes.length];
+            for (int i = 0; i < nodes.length; i++)
+                circuits[i] = circuit(nodeName(i));
+        }
+        double[][] low = new double[CIRCUITS][], high = new double[CIRCUITS][];
+        double highest = 0;
+        for (int i = 0; i < nodes.length; i++) {
+            int circuit = circuits[i];
+            if (circuit == CIRCUITS)
+                continue;
+            double[] volts = results.getVoltages(nodes[i]);
+            if (low[circuit] == null) {
+                low[circuit] = volts.clone();
+                high[circuit] = volts.clone();
+                continue;
+            }
+            for (int s = 0; s < Math.min(volts.length, low[circuit].length); s++) {
+                low[circuit][s] = Math.min(low[circuit][s], volts[s]);
+                high[circuit][s] = Math.max(high[circuit][s], volts[s]);
+                highest = Math.max(highest, high[circuit][s] - low[circuit][s]);
+            }
+        }
+        exceeded = highest > INSULATION_PEAK ? exceeded + 1 : 0;
+        if (exceeded > 2 && CEEConfigs.server().componentDamage.get()) {
+            arcVolts = Math.max(arcTicks > 0 ? arcVolts * 0.95 : 0, highest / Math.sqrt(2));
+            arcTicks = ARC_TICKS;
+        }
+    }
+
+    /** To be called by every device after the simulation. */
+    protected void measureCommon(SimulationResults results) {
+        checkInsulation(results);
         if (!comb)
             return;
         double strongest = 0;

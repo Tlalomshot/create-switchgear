@@ -45,6 +45,8 @@ public class MotorBlock extends DirectionalKineticElectricBlock<MotorDevice> imp
     public final MotorKind kind;
     private final VoxelShaper shape;
     final VoxelShaper rearShape;
+    /** Of the third block, only for the longest ones. */
+    final VoxelShaper tailShape;
 
     public MotorBlock(Properties properties, MotorKind kind) {
         super(properties);
@@ -54,13 +56,15 @@ public class MotorBlock extends DirectionalKineticElectricBlock<MotorDevice> imp
         double top = 8 + kind.width / 2;
         shape = VoxelShaper.forDirectional(Shapes.or(Block.box(left, 0, kind.front, right, top, Math.min(16, kind.rear)),
                 Block.box(8 - kind.boxHalf, 0, kind.boxFront, 8 + kind.boxHalf, kind.boxTop + 0.5, kind.boxFront + kind.boxLength)), Direction.NORTH);
-        rearShape = MotorRearBlock.shape(left, right, top, 0, Math.max(1, kind.rear - 16));
+        rearShape = MotorRearBlock.shape(left, right, top, 0, Math.max(1, Math.min(16, kind.rear - 16)));
+        tailShape = MotorRearBlock.shape(left, right, top, 0, Math.max(1, kind.rear - 32));
     }
 
-    // ---- the second block of long motors
+    // ---- the other blocks of long motors
 
-    private static BlockPos rearPos(BlockPos pos, BlockState state) {
-        return pos.relative(state.getValue(FACING).getOpposite());
+    /** @param block 1 for the one behind the motor, 2 for the one after that */
+    private static BlockPos rearPos(BlockPos pos, BlockState state, int block) {
+        return pos.relative(state.getValue(FACING).getOpposite(), block);
     }
 
     @Override
@@ -68,13 +72,16 @@ public class MotorBlock extends DirectionalKineticElectricBlock<MotorDevice> imp
         BlockState state = super.getStateForPlacement(context);
         if (state == null || !kind.isLong())
             return state;
-        BlockPos rear = rearPos(context.getClickedPos(), state);
         Level level = context.getLevel();
-        if (level.getBlockState(rear).canBeReplaced(context) && level.getWorldBorder().isWithinBounds(rear) && !level.isOutsideBuildHeight(rear))
-            return state;
-        if (context.getPlayer() != null)
-            context.getPlayer().displayClientMessage(Component.translatable("switchgear.motor.no_space").withStyle(ChatFormatting.RED), true);
-        return null;
+        for (int i = 1; i < kind.length(); i++) {
+            BlockPos rear = rearPos(context.getClickedPos(), state, i);
+            if (level.getBlockState(rear).canBeReplaced(context) && level.getWorldBorder().isWithinBounds(rear) && !level.isOutsideBuildHeight(rear))
+                continue;
+            if (context.getPlayer() != null)
+                context.getPlayer().displayClientMessage(Component.translatable("switchgear.motor.no_space", kind.length() - 1).withStyle(ChatFormatting.RED), true);
+            return null;
+        }
+        return state;
     }
 
     @Override
@@ -82,9 +89,12 @@ public class MotorBlock extends DirectionalKineticElectricBlock<MotorDevice> imp
         super.onPlace(state, level, pos, oldState, movedByPiston);
         if (level.isClientSide() || !kind.isLong() || oldState.is(this))
             return;
-        BlockPos rear = rearPos(pos, state);
-        if (level.getBlockState(rear).canBeReplaced())
-            level.setBlockAndUpdate(rear, Switchgear.MOTOR_REAR.get().defaultBlockState().setValue(FACING, state.getValue(FACING)));
+        for (int i = 1; i < kind.length(); i++) {
+            BlockPos rear = rearPos(pos, state, i);
+            if (level.getBlockState(rear).canBeReplaced())
+                level.setBlockAndUpdate(rear, Switchgear.MOTOR_REAR.get().defaultBlockState().setValue(FACING, state.getValue(FACING))
+                        .setValue(MotorRearBlock.TAIL, i == 2 ? kind.tail() : 0));
+        }
     }
 
     @Override
@@ -92,13 +102,15 @@ public class MotorBlock extends DirectionalKineticElectricBlock<MotorDevice> imp
         super.onRemove(state, level, pos, newState, movedByPiston);
         if (level.isClientSide() || !kind.isLong() || newState.is(this))
             return;
-        BlockPos rear = rearPos(pos, state);
-        BlockState rearState = level.getBlockState(rear);
-        if (rearState.is(Switchgear.MOTOR_REAR.get()) && rearState.getValue(FACING) == state.getValue(FACING))
-            level.removeBlock(rear, false);
+        for (int i = 1; i < kind.length(); i++) {
+            BlockPos rear = rearPos(pos, state, i);
+            BlockState rearState = level.getBlockState(rear);
+            if (rearState.is(Switchgear.MOTOR_REAR.get()) && rearState.getValue(FACING) == state.getValue(FACING) && rearState.getValue(MotorRearBlock.TAIL) == (i == 2 ? kind.tail() : 0))
+                level.removeBlock(rear, false);
+        }
     }
 
-    /** Turning a long motor would leave its second half behind. */
+    /** Turning a long motor would leave its other blocks behind. */
     @Override
     public InteractionResult onWrenched(BlockState state, UseOnContext context) {
         return kind.isLong() ? InteractionResult.PASS : super.onWrenched(state, context);

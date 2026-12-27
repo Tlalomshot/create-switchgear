@@ -1,5 +1,6 @@
 package com.switchgear.door;
 
+import com.switchgear.slider.Slider;
 import com.switchgear.Switchgear;
 import com.switchgear.ThreePoleAttachment;
 import com.george_vi.electroenergetics.CEESoundEvents;
@@ -467,17 +468,7 @@ public class DoorBlock extends SimpleElectricalDeviceBlock<DoorDevice> implement
                 DoorButton button = upperButton ? door.upper : door.lower;
                 if (button.turns()) {
                     int before = upperButton ? door.upperPosition : door.lowerPosition;
-                    int position = button.turned(before, point.x < FIXTURE_X, player.isShiftKeyDown());
-                    if (upperButton)
-                        door.upperPosition = position;
-                    else
-                        door.lowerPosition = position;
-                    if (button == DoorButton.SELECTOR && position != before)
-                        CEESoundEvents.playOnServer(level, pos, (position == 1 ? CEESoundEvents.CONTACT_OPEN : CEESoundEvents.CONTACT_CLOSE).get(), 0.6f, 1.3f);
-                    else if (position != before)
-                        AllSoundEvents.SCROLL_VALUE.playOnServer(level, pos, 0.5f, 0.8f + position * 0.005f);
-                    player.displayClientMessage(Component.translatable("item.switchgear." + button.id).append(": " + button.describe(position)), true);
-                    changed(level, pos, state);
+                    turn(level, pos, state, player, door, upperButton, button == DoorButton.SELECTOR ? button.turned(before, point.x < FIXTURE_X, player.isShiftKeyDown()) : before);
                 } else if (device != null) {
                     device.press(upperButton);
                     CEESoundEvents.playOnServer(level, pos, CEESoundEvents.CONTACT_CLOSE.get(), 0.5f, 1.5f);
@@ -487,12 +478,8 @@ public class DoorBlock extends SimpleElectricalDeviceBlock<DoorDevice> implement
             return true;
         }
         if (door.hasLed && near(point, LED_Y)) {
-            if (server) {
-                door.ledVoltage = Math.floorMod(door.ledVoltage + (player.isShiftKeyDown() ? -1 : 1), DoorState.LED_VOLTAGES.length);
-                AllSoundEvents.SCROLL_VALUE.playOnServer(level, pos, 0.5f, 0.8f + door.ledVoltage * 0.08f);
-                player.displayClientMessage(Component.translatable("switchgear.door.led_voltage", door.ledVolts()), true);
-                changed(level, pos, state);
-            }
+            if (server)
+                chooseLed(level, pos, state, player, door, door.ledVoltage);
             return true;
         }
         if (door.hasSwitch && near(point, SWITCH_Y)) {
@@ -504,6 +491,65 @@ public class DoorBlock extends SimpleElectricalDeviceBlock<DoorDevice> implement
             return true;
         }
         return false;
+    }
+
+    private void turn(Level level, BlockPos pos, BlockState state, Player player, DoorState door, boolean upper, int position) {
+        DoorButton button = upper ? door.upper : door.lower;
+        int before = upper ? door.upperPosition : door.lowerPosition;
+        if (upper)
+            door.upperPosition = position;
+        else
+            door.lowerPosition = position;
+        if (button == DoorButton.SELECTOR && position != before)
+            CEESoundEvents.playOnServer(level, pos, (position == 1 ? CEESoundEvents.CONTACT_OPEN : CEESoundEvents.CONTACT_CLOSE).get(), 0.6f, 1.3f);
+        else if (position != before)
+            AllSoundEvents.SCROLL_VALUE.playOnServer(level, pos, 0.5f, 0.8f + position * 0.005f);
+        player.displayClientMessage(Component.translatable("item.switchgear." + button.id).append(": " + button.describe(position)), true);
+        changed(level, pos, state);
+    }
+
+    private void chooseLed(Level level, BlockPos pos, BlockState state, Player player, DoorState door, int voltage) {
+        if (voltage != door.ledVoltage)
+            AllSoundEvents.SCROLL_VALUE.playOnServer(level, pos, 0.5f, 0.8f + voltage * 0.08f);
+        door.ledVoltage = voltage;
+        player.displayClientMessage(Component.translatable("switchgear.door.led_voltage", door.ledVolts()), true);
+        changed(level, pos, state);
+    }
+
+    // The settings for the sliders.
+    private static final int UPPER = 0, LOWER = 1, LED = 2;
+
+    private static Slider slider(DoorState door, int id) {
+        if (door.covered())
+            return null;
+        if (id == LED)
+            return !door.hasLed ? null : new Slider(LED, Slider.title("led_voltage"), door.ledVoltage, DoorState.LED_VOLTAGES.length,
+                    choice -> Component.literal(DoorState.LED_VOLTAGES[choice] + " V"));
+        DoorButton button = id == UPPER ? door.upper : id == LOWER ? door.lower : null;
+        return button == null || !button.turns() ? null : new Slider(id, Component.translatable("item.switchgear." + button.id),
+                id == UPPER ? door.upperPosition : door.lowerPosition, button.positions, choice -> Component.literal(button.describe(choice)));
+    }
+
+    /** @return what can be adjusted at this place of a closed door, or null */
+    public static Slider sliderAt(Level level, BlockPos pos, BlockState state, Vec3 hit) {
+        if (state.getValue(OPEN))
+            return null;
+        Vec3 point = onFront(state, pos, hit);
+        DoorState door = stateOf(level, pos);
+        return near(point, LED_Y) ? slider(door, door.upper != null ? UPPER : LED) : near(point, SWITCH_Y) ? slider(door, LOWER) : null;
+    }
+
+    /** Server only. @return whether there is such a setting and such a choice */
+    public boolean slide(Level level, BlockPos pos, BlockState state, Player player, int id, int value) {
+        DoorState door = stateOf(level, pos);
+        Slider slider = state.getValue(OPEN) ? null : slider(door, id);
+        if (slider == null || value < 0 || value >= slider.count())
+            return false;
+        if (id == LED)
+            chooseLed(level, pos, state, player, door, value);
+        else
+            turn(level, pos, state, player, door, id == UPPER, value);
+        return true;
     }
 
     private void mountFan(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, DoorState door, FanKind kind) {

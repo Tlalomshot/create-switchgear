@@ -109,7 +109,7 @@ public class RcdAttachment extends ThreePoleAttachment {
 
     @Override
     public void postTick(SimulationResults results) {
-        measureComb(results);
+        measureCommon(results);
         double[] sum = null;
         for (int i = 0; i < ALL_POLES; i++) {
             // Signed samples: RMS values could not be added up.

@@ -1,1 +1,0 @@
-{"type":"minecraft:crafting_shaped","category":"misc","pattern":["AIA","OPO"],"key":{"A":{"item":"create:andesite_alloy"},"I":{"item":"create:iron_sheet"},"O":{"item":"electroenergetics:copper_wire_spool"},"P":{"item":"create:propeller"}},"result":{"id":"switchgear:fan_ac_120v","count":1}}

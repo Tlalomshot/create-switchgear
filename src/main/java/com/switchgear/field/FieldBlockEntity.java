@@ -9,8 +9,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
@@ -23,7 +21,8 @@ public class FieldBlockEntity extends SmartBlockEntity implements IHaveGoggleInf
     private int signal;
     private boolean starting;
     private int cooldown;
-    private int ticks;
+    /** Client only, of the siren */
+    private Object sound;
 
     public FieldBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
@@ -31,6 +30,21 @@ public class FieldBlockEntity extends SmartBlockEntity implements IHaveGoggleInf
 
     @Override
     public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
+    }
+
+    private String floor = "";
+    private int arrow;
+
+    public String floor() {
+        return floor;
+    }
+
+    public int arrow() {
+        return arrow;
+    }
+
+    int setting() {
+        return setting;
     }
 
     /** Called by the device in every tick. */
@@ -41,9 +55,12 @@ public class FieldBlockEntity extends SmartBlockEntity implements IHaveGoggleInf
             cooldown--;
         for (int i = 0; i < shown.length; i++)
             different |= cooldown == 0 && Math.abs(shown[i] - device.readings[i]) > Math.max(0.5, shown[i] * 0.02);
+        different |= !device.shownFloor.equals(floor) || device.shownArrow != arrow;
         if (!different)
             return;
         cooldown = 10;
+        floor = device.shownFloor;
+        arrow = device.shownArrow;
         setting = device.setting;
         starting = device.starting;
         System.arraycopy(device.readings, 0, shown, 0, shown.length);
@@ -53,12 +70,15 @@ public class FieldBlockEntity extends SmartBlockEntity implements IHaveGoggleInf
     @Override
     public void tick() {
         super.tick();
-        if (level.isClientSide() || !(getBlockState().getBlock() instanceof FieldBlock block))
+        if (!(getBlockState().getBlock() instanceof FieldBlock block))
             return;
+        if (level.isClientSide()) {
+            if (block.kind == FieldKind.SIREN && getBlockState().getValue(FieldBlock.SIGNAL) > 0)
+                sound = com.switchgear.client.SirenSound.keepAlive(level, worldPosition, sound);
+            return;
+        }
         if (getBlockState().getValue(FieldBlock.SIGNAL) != signal)
             level.setBlock(worldPosition, getBlockState().setValue(FieldBlock.SIGNAL, signal), Block.UPDATE_CLIENTS);
-        if (block.kind == FieldKind.SIREN && signal == 1 && ++ticks % 10 == 0)
-            level.playSound(null, worldPosition, SoundEvents.NOTE_BLOCK_BIT.value(), SoundSource.BLOCKS, 2, ticks % 20 == 0 ? 1.6f : 1.2f);
     }
 
     @Override
@@ -69,6 +89,8 @@ public class FieldBlockEntity extends SmartBlockEntity implements IHaveGoggleInf
         tag.putInt("Setting", setting);
         tag.putBoolean("Starting", starting);
         tag.putInt("Signal", signal);
+        tag.putString("Floor", floor);
+        tag.putInt("Arrow", arrow);
     }
 
     @Override
@@ -79,6 +101,8 @@ public class FieldBlockEntity extends SmartBlockEntity implements IHaveGoggleInf
         setting = tag.contains("Setting") ? tag.getInt("Setting") : 2;
         starting = tag.getBoolean("Starting");
         signal = tag.getInt("Signal");
+        floor = tag.getString("Floor");
+        arrow = tag.getInt("Arrow");
     }
 
     @Override
@@ -111,6 +135,13 @@ public class FieldBlockEntity extends SmartBlockEntity implements IHaveGoggleInf
                 }
                 contacts(tooltip, signal == 1);
                 CEELang.builder().add(Component.translatable("switchgear.goggles.field_hint")).style(ChatFormatting.DARK_GRAY).forGoggles(tooltip);
+            }
+            case ELEVATOR_STATION -> {
+                String state = shown[0] < 18 ? "no_power" : shown[1] < 0.5 ? "no_floor" : shown[1] < 1.5 ? "no_controller" : "ready";
+                line(tooltip, "state", Component.translatable("switchgear." + (state.equals("no_floor") || state.equals("no_controller") ? "elevator." : "state.") + state)
+                        .withStyle(state.equals("ready") ? ChatFormatting.GREEN : ChatFormatting.GOLD));
+                if (state.equals("ready"))
+                    value(tooltip, "elevator_floor", com.switchgear.elevator.ElevatorControllerDevice.display(floor, arrow));
             }
             case SIREN -> value(tooltip, "voltage", Math.round(shown[0]) + "V");
             case SIGNAL_TOWER -> {

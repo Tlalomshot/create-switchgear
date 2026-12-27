@@ -199,14 +199,12 @@ public class MotorTests {
                     kit.near(128, motor.rpm, 3, "speed at 20 Hz");
                     kit.near(128, Math.abs(shaftSpeed(helper)), 3, "shaft speed");
                     kit.near(motor.current, inverter.shown[1], 0.5, "current reading");
-                    kit.click(Kit.A, 9, 6.8);
-                    for (int i = 0; i < 5; i++)
-                        kit.click(Kit.A, 9, 6.8);
+                    kit.step(Kit.A, 10.2, 6.8, 4);
                 })
                 .thenExecuteAfter(90, () -> {
                     kit.near(256, kit.motor(MOTOR).rpm, 5, "speed at 40 Hz");
                     kit.near(230, kit.motor(MOTOR).volts, 6, "voltage at 40 Hz");
-                    kit.click(Kit.A, 8, 9.8);
+                    kit.step(Kit.A, 8, 9.8);
                 })
                 .thenExecuteAfter(170, () -> { kit.near(-256, kit.motor(MOTOR).rpm, 5, "reversed speed"); kit.click(Kit.A, 4.1, 6.8); })
                 .thenExecuteAfter(110, () -> {

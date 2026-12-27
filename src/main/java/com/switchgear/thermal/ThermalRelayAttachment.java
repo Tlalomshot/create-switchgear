@@ -1,5 +1,7 @@
 package com.switchgear.thermal;
 
+import com.switchgear.slider.Slider;
+import com.switchgear.slider.Adjustable;
 import com.switchgear.Switchgear;
 import com.switchgear.ThreePoleAttachment;
 import com.switchgear.client.ThermalRelayClient;
@@ -30,19 +32,21 @@ import net.neoforged.api.distmarker.OnlyIn;
 import java.util.List;
 
 /** Overload relay. The motor current flows through it, the 95-96 contact belongs in series with a contactor coil. */
-public class ThermalRelayAttachment extends ThreePoleAttachment {
+public class ThermalRelayAttachment extends ThreePoleAttachment implements Adjustable {
     public static final int C95 = AUX_TOP;
     public static final int C96 = AUX_BOTTOM;
 
     /** [A] */
     public static final int[] SETTINGS = {10, 12, 16, 20, 25, 32, 40, 50, 63, 80, 100};
+    /** For the motors from 75 kW. As many as of the small one. */
+    public static final int[] BIG_SETTINGS = {80, 100, 130, 160, 190, 200, 230, 275, 315, 400, 500};
     public static final int DEFAULT_SETTING = 4;
 
-    /** Borders between the controls, in the space of the model. */
-    private static final double DIAL_CENTER = 9.7 / 16;
+    /** Border between the controls, in the space of the model. */
     private static final double RESET_BORDER = 6.6 / 16;
 
     private static final double HEATER_RESISTANCE = 0.002;
+    private static final double BIG_HEATER_RESISTANCE = 0.0002;
     private static final double OPEN_CIRCUIT = 1e+10d;
 
     /** A phase counts as lost when it carries less than this part of the strongest one. */
@@ -55,6 +59,9 @@ public class ThermalRelayAttachment extends ThreePoleAttachment {
         NONE, OVERLOAD, PHASE_LOSS
     }
 
+    public final boolean big;
+    public final int[] settings;
+    private final double heater;
     private final ThermalModel[] strips = new ThermalModel[POLES];
     private final RMSHolder[] currents = new RMSHolder[POLES];
     private SwitchingBehaviour contact = new SwitchingBehaviour();
@@ -71,7 +78,14 @@ public class ThermalRelayAttachment extends ThreePoleAttachment {
     public float prevDial;
 
     public ThermalRelayAttachment(PanelAttachmentType type) {
+        this(type, false);
+    }
+
+    public ThermalRelayAttachment(PanelAttachmentType type, boolean big) {
         super(type, "95", "96");
+        this.big = big;
+        settings = big ? BIG_SETTINGS : SETTINGS;
+        heater = big ? BIG_HEATER_RESISTANCE : HEATER_RESISTANCE;
         for (int i = 0; i < POLES; i++) {
             strips[i] = new ThermalModel();
             currents[i] = new RMSHolder(10);
@@ -83,7 +97,13 @@ public class ThermalRelayAttachment extends ThreePoleAttachment {
     }
 
     public int amps() {
-        return SETTINGS[setting];
+        return settings[setting];
+    }
+
+    /** The comb is too thin for the big one. */
+    @Override
+    public int combTerminal(int bar) {
+        return big ? -1 : super.combTerminal(bar);
     }
 
     public double heat() {
@@ -97,7 +117,7 @@ public class ThermalRelayAttachment extends ThreePoleAttachment {
     public void preTick(BridgeCollector bridges) {
         bridgeComb(bridges);
         for (int i = 0; i < POLES; i++)
-            bridges.bridge(nodes[LINE[i]], nodes[LOAD[i]], ElectricalProperties.resistor(HEATER_RESISTANCE));
+            bridges.bridge(nodes[LINE[i]], nodes[LOAD[i]], ElectricalProperties.resistor(heater));
         double r = contact.resistance();
         if (r < OPEN_CIRCUIT)
             bridges.bridge(nodes[C95], nodes[C96], ElectricalProperties.resistor(r));
@@ -105,11 +125,11 @@ public class ThermalRelayAttachment extends ThreePoleAttachment {
 
     @Override
     public void postTick(SimulationResults results) {
-        measureComb(results);
+        measureCommon(results);
         double strongest = 0;
         double weakest = Double.MAX_VALUE;
         for (int i = 0; i < POLES; i++) {
-            double current = results.getVoltageAt(nodes[LINE[i]], nodes[LOAD[i]]) / HEATER_RESISTANCE;
+            double current = results.getVoltageAt(nodes[LINE[i]], nodes[LOAD[i]]) / heater;
             strips[i].tick(current, amps());
             currents[i].add(current);
             strongest = Math.max(strongest, currents[i].get());
@@ -169,8 +189,21 @@ public class ThermalRelayAttachment extends ThreePoleAttachment {
         if (x < RESET_BORDER)
             reset(player);
         else
-            changeSetting(player, x > DIAL_CENTER ? -1 : 1);
+            choose(player, setting);
         return ItemInteractionResult.SUCCESS;
+    }
+
+    @Override
+    public Slider sliderAt(double x, double y) {
+        return x / 16 < RESET_BORDER ? null : new Slider(0, Slider.title("motor_current"), setting, SETTINGS.length, choice -> Component.literal(settings[choice] + " A"));
+    }
+
+    @Override
+    public boolean slide(Player player, int id, int value) {
+        if (id != 0 || value < 0 || value >= SETTINGS.length)
+            return false;
+        choose(player, value);
+        return true;
     }
 
     private void reset(Player player) {
@@ -187,8 +220,7 @@ public class ThermalRelayAttachment extends ThreePoleAttachment {
         }
     }
 
-    private void changeSetting(Player player, int by) {
-        int changed = Mth.clamp(setting + by, 0, SETTINGS.length - 1);
+    private void choose(Player player, int changed) {
         if (changed != setting) {
             setting = changed;
             AllSoundEvents.SCROLL_VALUE.playOnServer(level, pos, 0.5f, 0.8f + setting * 0.04f);

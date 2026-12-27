@@ -1,5 +1,6 @@
 package com.switchgear.device;
 
+import net.minecraft.network.chat.MutableComponent;
 import com.switchgear.thermal.ThermalModel;
 import com.george_vi.electroenergetics.CEESoundEvents;
 import com.george_vi.electroenergetics.content.electrical_panel.attachments.PanelAttachmentType;
@@ -63,7 +64,7 @@ public class BreakerDevice extends PanelDevice {
 
     @Override
     public void postTick(SimulationResults results) {
-        measureComb(results);
+        measureCommon(results);
         boolean trip = false;
         for (int i = 0; i < 3; i++) {
             poles[i].measure(this, results);
@@ -82,16 +83,26 @@ public class BreakerDevice extends PanelDevice {
     }
 
     @Override
+    protected int settingAt(double x, double y) {
+        return x > 7.4 ? -1 : y > 7.4 ? 0 : 1;
+    }
+
+    @Override
+    protected String settingName(int setting) {
+        return setting == 0 ? "current" : "curve";
+    }
+
+    @Override
+    protected MutableComponent choiceText(int setting, int choice) {
+        return Component.literal(setting == 0 ? kind.amps[choice] + " A" : kind.curves[choice]);
+    }
+
+    @Override
     protected void onClick(Player player, ItemStack stack, double x, double y) {
-        if (x > 7.4) {
-            closed = !closed;
-            tripped = false;
-            play((closed ? CEESoundEvents.MCB_CLOSE : CEESoundEvents.MCB_TRIP).get(), 1, kind == Kind.MCB ? 0.9f : 0.7f);
-        } else if (y > 7.4) {
-            change(player, 0, x > 5.2 ? -1 : 1, false);
-        } else {
-            change(player, 1, 1, true);
-        }
+        closed = !closed;
+        tripped = false;
+        markChanged();
+        play((closed ? CEESoundEvents.MCB_CLOSE : CEESoundEvents.MCB_TRIP).get(), 1, kind == Kind.MCB ? 0.9f : 0.7f);
     }
 
     private String rating() {
@@ -143,10 +154,8 @@ public class BreakerDevice extends PanelDevice {
         v.text(rating(), 9.8, 10.4, 1.2, kind == Kind.MCB ? 0xff26282b : 0xffe8eaed);
         if (tripped)
             v.part("flag", 5, 9.9);
-        v.part("button_gray", 6.2, 8.4);
-        v.part("button_gray", 4.2, 8.4);
-        v.text("-", 6.2, 9, 1.2, 0xffffffff, 0.5);
-        v.text("+", 4.2, 9, 1.2, 0xffffffff, 0.5);
+        v.part("button_gray", 5.2, 8.4);
+        v.text(Integer.toString(amps()), 5.2, 8.8, 0.8, 0xffffffff, 0.6);
         v.part("button_yellow", 5.2, 6.4);
         v.text(kind.curves[settings[1]], 5.2, 6.95, 0.9, 0xff26282b, 0.6);
     }

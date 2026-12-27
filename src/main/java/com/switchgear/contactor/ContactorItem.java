@@ -21,5 +21,7 @@ public class ContactorItem extends Item {
         super.appendHoverText(stack, context, tooltip, flag);
         tooltip.add(Component.translatable("switchgear.tooltip.rated_current", size.amps).withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable("switchgear.tooltip.coil", 230).withStyle(ChatFormatting.GRAY));
+        if (size.isBig())
+            tooltip.add(Component.translatable("switchgear.tooltip.big_contactor").withStyle(ChatFormatting.GRAY));
     }
 }

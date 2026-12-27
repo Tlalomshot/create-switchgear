@@ -57,7 +57,7 @@ public class ConnectorDevice extends PanelDevice {
 
     @Override
     public void postTick(SimulationResults results) {
-        measureComb(results);
+        measureCommon(results);
         if (kind != Kind.PHASE_LAMPS)
             return;
         for (int phase = 0; phase < 3; phase++)

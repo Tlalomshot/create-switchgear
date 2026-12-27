@@ -1,1 +1,0 @@
-{"type":"minecraft:crafting_shaped","category":"misc","pattern":["C","J","C"],"key":{"C":{"item":"create:copper_sheet"},"J":{"item":"switchgear:fuse_link_100a"}},"result":{"id":"switchgear:fuse_link_160a","count":1}}

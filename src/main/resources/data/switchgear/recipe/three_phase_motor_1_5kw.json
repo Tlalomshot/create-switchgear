@@ -1,1 +1,0 @@
-{"type":"minecraft:crafting_shaped","category":"misc","pattern":[" O ","VHV"," A "],"key":{"O":{"item":"electroenergetics:copper_wire_spool"},"V":{"item":"minecraft:iron_ingot"},"H":{"item":"create:shaft"},"A":{"item":"create:andesite_alloy"}},"result":{"id":"switchgear:three_phase_motor_1_5kw","count":1}}

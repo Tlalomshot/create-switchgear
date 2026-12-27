@@ -1,5 +1,6 @@
 package com.switchgear.device;
 
+import net.minecraft.network.chat.MutableComponent;
 import com.switchgear.thermal.ThermalModel;
 import com.george_vi.electroenergetics.CEESoundEvents;
 import com.george_vi.electroenergetics.content.electrical_panel.ElectricalPanelSlot;
@@ -90,7 +91,7 @@ public class McbDevice extends PanelDevice {
 
     @Override
     public void postTick(SimulationResults results) {
-        measureComb(results);
+        measureCommon(results);
         double limit = OVERLOAD[settings[1]];
         boolean trip = false;
         double[] readings = new double[poles.length];
@@ -116,19 +117,26 @@ public class McbDevice extends PanelDevice {
     }
 
     @Override
+    protected int settingAt(double x, double y) {
+        return y > 9.4 ? 0 : y < 6.3 ? 1 : -1;
+    }
+
+    @Override
+    protected String settingName(int setting) {
+        return setting == 0 ? "current" : "curve";
+    }
+
+    @Override
+    protected MutableComponent choiceText(int setting, int choice) {
+        return Component.literal(setting == 0 ? AMPS[choice] + " A" : CURVES[choice]);
+    }
+
+    @Override
     protected void onClick(Player player, ItemStack stack, double x, double y) {
-        // The housing is modelled at the right end of the panel.
-        double own = x - slot.leftOffset * 16;
-        if (y > 9.4) {
-            change(player, 0, own > middle() ? -1 : 1, false);
-        } else if (y < 6.3) {
-            change(player, 1, 1, true);
-        } else {
-            closed = !closed;
-            tripped = false;
-            markChanged();
-            play((closed ? CEESoundEvents.MCB_CLOSE : CEESoundEvents.MCB_TRIP).get(), 1, 1);
-        }
+        closed = !closed;
+        tripped = false;
+        markChanged();
+        play((closed ? CEESoundEvents.MCB_CLOSE : CEESoundEvents.MCB_TRIP).get(), 1, 1);
     }
 
     @Override
@@ -174,7 +182,8 @@ public class McbDevice extends PanelDevice {
         double pitch = (double) kind.width / poles.length;
         for (int i = 0; i < poles.length; i++)
             v.part("lever", 2 + pitch * (i + 0.5), 7.2 + 1.5 * v.animation());
-        v.text(CURVES[settings[1]] + amps(), middle(), 10.9, 1.2, tripped ? 0xffa52c3c : 0xff26282b);
+        v.part("button_gray", middle(), 10.3);
+        v.text(Integer.toString(amps()), middle(), 10.75, 0.9, tripped ? 0xffff7060 : 0xffffffff, 0.6);
         v.part("button_yellow", middle(), 5.6);
         v.text(CURVES[settings[1]], middle(), 6.1, 0.9, 0xff26282b, 0.6);
     }

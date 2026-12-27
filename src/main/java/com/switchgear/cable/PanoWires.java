@@ -26,6 +26,23 @@ public class PanoWires {
             .thickness(3 / 16f)
             .build());
 
+    /** [A] that the bus can stand for good, and [blocks] */
+    public static final int BUS_AMPS = 1600;
+    public static final int BUS_LENGTH = 16;
+    private static final PartialModel BUS_MODEL = PartialModel.of(Switchgear.rl("block/copper_bus_segment"));
+
+    /** For the breakers with a spring. The wires settle at 30 degrees for every ampere. */
+    public static final DeferredHolder<WireType, WireType> COPPER_BUS = TYPES.register("copper_bus", () -> new WireType.Builder(BUS_MODEL)
+            .resistance(() -> 0.0005)
+            .droppedItem(com.simibubi.create.AllItems.COPPER_SHEET::get)
+            .spoolItem(Switchgear.COPPER_BUS_SPOOL::get)
+            .maxLength(() -> BUS_LENGTH)
+            .maxTemperature(() -> 34d * BUS_AMPS)
+            .maxInsulationVoltage(() -> 1500)
+            .sag(0)
+            .thickness(3 / 16f)
+            .build());
+
     /** From a socket to a machine. The plug is given back by the socket. */
     public static final DeferredHolder<WireType, WireType> CORD = TYPES.register("cord", () -> new WireType.Builder(CORD_MODEL)
             .resistance(() -> 1e+11d)

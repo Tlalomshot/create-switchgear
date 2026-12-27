@@ -1,5 +1,6 @@
 package com.switchgear.device;
 
+import net.minecraft.network.chat.MutableComponent;
 import com.switchgear.servo.ServoDevice;
 import com.george_vi.electroenergetics.CEESoundEvents;
 import com.george_vi.electroenergetics.config.CEEConfigs;
@@ -108,7 +109,7 @@ public class ServoDriveDevice extends PanelDevice {
 
     @Override
     public void postTick(SimulationResults results) {
-        measureComb(results);
+        measureCommon(results);
         supply.add(results.getVoltageAt(nodes[L], nodes[N]));
         measureOutput(results);
         double control = mean(results, IN);
@@ -202,14 +203,27 @@ public class ServoDriveDevice extends PanelDevice {
     }
 
     @Override
+    protected int settingAt(double x, double y) {
+        return fault ? -1 : x > 9.4 ? MODE : x > 6.6 ? SCALE : RANGE;
+    }
+
+    @Override
+    protected String settingName(int setting) {
+        return setting == MODE ? "servo_mode" : setting == SCALE ? "servo_scale" : "servo_range";
+    }
+
+    @Override
+    protected MutableComponent choiceText(int setting, int choice) {
+        return setting == MODE ? Component.translatable("switchgear.servo_drive." + (choice == 1 ? "speed" : "angle"))
+                : Component.literal(setting == RANGE ? RANGES[choice] + " V" : speedMode() ? SPEEDS[choice] + " RPM" : ANGLES[choice] + "\u00b0");
+    }
+
+    /** Clears a fault. */
+    @Override
     protected void onClick(Player player, ItemStack stack, double x, double y) {
-        if (fault) {
-            fault = false;
-            markChanged();
-            play(CEESoundEvents.CONTACT_CLOSE.get(), 0.4f, 1.8f);
-            return;
-        }
-        change(player, x > 9.4 ? MODE : x > 6.6 ? SCALE : RANGE, 1, true);
+        fault = false;
+        markChanged();
+        play(CEESoundEvents.CONTACT_CLOSE.get(), 0.4f, 1.8f);
     }
 
     private String unit(double value) {

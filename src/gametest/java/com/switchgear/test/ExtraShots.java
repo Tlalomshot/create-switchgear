@@ -148,7 +148,7 @@ public class ExtraShots {
                 door.label = "MOTOR 1";
             } else if (i == 1) {
                 door.hasMeter = true;
-                door.label = "ANA GİRİŞ PANOSU";
+                door.label = "MAIN SUPPLY";
                 door.hasLamp = true;
             } else {
                 door.upper = DoorButton.MUSHROOM;
@@ -163,7 +163,7 @@ public class ExtraShots {
         InWorldNode minus = new InWorldNode(0, BATTERY);
         com.switchgear.plc.PlcDevice plc = (com.switchgear.plc.PlcDevice) devices.getDevice(new BlockPos(-4, -60, 0), com.george_vi.electroenergetics.content.electrical_panel.ElectricalPanelDevice.class)
                 .attachments[com.george_vi.electroenergetics.content.electrical_panel.ElectricalPanelSlot.FULL_SLOT.ordinal()];
-        plc.setSource("# H1: BA\u015eLAT, H2: DURDUR, H3: SIFIRLA, C1: ADET\nQ1 = (H1 OR Q1) AND NOT H2\nQ2 = I1\nC1 = CTU(H1, H3, 10)\nT1 = TON(Q1, 8)");
+        plc.setSource("# H1: START, H2: STOP, H3: RESET, C1: ITEMS\nQ1 = (H1 OR Q1) AND NOT H2\nQ2 = I1\nC1 = CTU(H1, H3, 10)\nT1 = TON(Q1, 8)");
         Shots.connect(level, plus, plc.node(com.switchgear.plc.PlcDevice.L));
         Shots.connect(level, minus, plc.node(com.switchgear.plc.PlcDevice.M));
         Shots.connect(level, plus, plc.node(com.switchgear.plc.PlcDevice.INPUTS[0]));

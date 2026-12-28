@@ -580,7 +580,38 @@ public class Gorunum {
         box(lid, id, cap, x0 - 0.2, upper, zb - 0.2, x1 + 0.2, upper + 0.5, ze + 0.2);
     }
 
+    /** Where Electro Energetics has the terminals of a panel: the first three from the left, and the lower ends of both rows. */
+    static final double[] POLES = {3.5, 6.5, 9.5}, ROWS = {2, 12};
+
+    /** @return how many parts at the beginning are terminals, 0 for devices whose housing is low enough anyway */
+    static int terminalParts(String id) {
+        if (id.matches("contactor_(185|300|500)a|thermal_relay_big|soft_starter_big|inverter_big")) return 14;
+        if (id.matches("shunt_reactor_.*|line_reactor_.*|harmonic_filter|rotor_resistor|spring_breaker_motor")) return 8;
+        return id.equals("spring_breaker") ? 6 : 0;
+    }
+
+    /** Keeps the housing between the two rows of terminals, so that it does not cover them. The foot below may stay. */
+    static void settle(List<Part> parts, int terminals) {
+        for (int i = terminals; i < parts.size(); i++) {
+            Part p = parts.get(i);
+            JsonArray a = p.json.getAsJsonArray("from"), b = p.json.getAsJsonArray("to");
+            double low = a.get(1).getAsDouble(), high = b.get(1).getAsDouble(), tall = high - low;
+            if (high <= 2.05 || low >= 4 && high <= 12) continue;
+            double y0 = Math.max(low, 4), y1 = Math.min(high, 12);
+            if (tall < 1.5) {
+                // Rims and edges move, everything else gets shorter.
+                y0 = low < 4 ? 4 : 12 - tall;
+                y1 = y0 + tall;
+            }
+            if (y1 - y0 < 0.05) continue;
+            List<Part> one = new ArrayList<>();
+            box(one, p.texture, p.paint, a.get(0).getAsDouble(), y0, a.get(2).getAsDouble(), b.get(0).getAsDouble(), y1, b.get(2).getAsDouble());
+            parts.set(i, one.get(0));
+        }
+    }
+
     static JsonObject model(String id, List<Part> parts, JsonArray extra, boolean ao) {
+        if (terminalParts(id) > 0) settle(parts, terminalParts(id));
         JsonObject names = new JsonObject();
         JsonArray elements = new JsonArray();
         for (Part p : parts) {
@@ -674,18 +705,18 @@ public class Gorunum {
     /** @param step 3 to 5, the number of the size. The text of the client expects the front 0.3 pixels further out for each. */
     static void bigContactor(String id, int step, List<Part> out) {
         double front = 8.6 - 0.3 * step, half = 1.1 + 0.1 * (step - 2);
-        for (double c : new double[]{4, 7, 10})
-            for (double y : new double[]{1.4, 12.6}) {
+        for (double c : POLES)
+            for (double y : ROWS) {
                 seen(out, id, of(COPPER), c - half, y, 12, c + half, y + 2, 14.4);
                 seen(out, id, of(ZINC), c - 0.6, y + 0.4, 11.5, c + 0.6, y + 1.6, 12);
             }
         // The coil is on the right.
-        for (double y : new double[]{1.8, 12.6})
-            seen(out, id, terminal(ZINC), 12.1, y, 12, 13.9, y + 1.6, 14.4);
+        for (double y : ROWS)
+            seen(out, id, terminal(ZINC), 11.6, y, 12, 13.4, y + 2, 14.4);
         seen(out, id, of(BAKELITE), 1.7, 3, 10, 14.3, 13, 14);
         seen(out, id, of(BAKELITE), 2.2, 3.7, front + 0.8, 13.8, 12.3, 10);
         // Arc chutes with their slots, one for each phase.
-        for (double c : new double[]{4, 7, 10})
+        for (double c : POLES)
             for (boolean top : new boolean[]{true, false})
                 seen(out, id, s -> s.front() || s.face.equals("up") || s.face.equals("down") ? s.x % 2 == 0 ? BAKELITE[4] : 0x19191c : BAKELITE[2],
                         c - 1.35, top ? 10.9 : 3.4, front + 0.3, c + 1.35, top ? 12.7 : 5.1, 10.4);
@@ -703,19 +734,19 @@ public class Gorunum {
     /** Its dial, button and flag are those of the small one, so they have the same places. */
     static void bigThermalRelay(List<Part> out) {
         String id = "thermal_relay_big";
-        for (double c : new double[]{4, 7, 10})
-            for (double y : new double[]{1.4, 12.6}) {
+        for (double c : POLES)
+            for (double y : ROWS) {
                 seen(out, id, of(COPPER), c - 1.3, y, 12, c + 1.3, y + 2, 14.4);
                 seen(out, id, of(ZINC), c - 0.6, y + 0.4, 11.5, c + 0.6, y + 1.6, 12);
             }
-        for (double y : new double[]{1.8, 12.6})
-            seen(out, id, terminal(ZINC), 12.1, y, 12, 13.9, y + 1.6, 14.4);
+        for (double y : ROWS)
+            seen(out, id, terminal(ZINC), 11.6, y, 12, 13.4, y + 2, 14.4);
         seen(out, id, of(BAKELITE), 1.7, 3, 10, 14.3, 13, 14);
         seen(out, id, of(BAKELITE), 2.1, 3.7, 8.6, 13.9, 12.3, 10);
         seen(out, id, of(ORANGE), 1.9, 11.3, 8.4, 14.1, 11.9, 9);
         seen(out, id, of(ORANGE), 1.9, 4.1, 8.4, 14.1, 4.7, 9);
         // Three current transformers behind the front.
-        for (double c : new double[]{4, 7, 10})
+        for (double c : POLES)
             seen(out, id, of(IRON), c - 1.2, 12.3, 9.4, c + 1.2, 13.4, 11.8);
         seen(out, id, s -> s.edge() ? 0xc9c6bc : 0xe9e6dc, 3.4, 9.1, 8.585, 8.6, 10.8, 8.7);
         seen(out, id, plain(0x353438), 4.5, 5.1, 8.5, 8.1, 8.7, 8.7);
@@ -727,13 +758,13 @@ public class Gorunum {
 
     /** Soft starter and converter for the big motors. The controls of the small ones fit on their front. */
     static void bigDrive(String id, int[] accent, List<Part> out) {
-        for (double c : new double[]{4, 7, 10})
-            for (double y : new double[]{0.9, 13.1}) {
+        for (double c : POLES)
+            for (double y : ROWS) {
                 seen(out, id, of(COPPER), c - 1.3, y, 12, c + 1.3, y + 2, 14.4);
                 seen(out, id, of(ZINC), c - 0.6, y + 0.4, 11.5, c + 0.6, y + 1.6, 12);
             }
-        for (double y : new double[]{1.4, 13.1})
-            seen(out, id, terminal(ZINC), 12.1, y, 12, 13.9, y + 1.5, 14.4);
+        for (double y : ROWS)
+            seen(out, id, terminal(ZINC), 11.6, y, 12, 13.4, y + 2, 14.4);
         seen(out, id, of(IRON), 1.4, 2.4, 10, 14.6, 13.6, 14);
         seen(out, id, of(IRON), 1.8, 3, 8.6, 14.2, 13, 10);
         // Edges in the color of its kind
@@ -813,12 +844,12 @@ public class Gorunum {
     static void springBreaker(String id, boolean motor, List<Part> out) {
         double[] columns = motor ? new double[]{2.1, 5.1, 8.1} : new double[]{2.6, 6.6, 10.6};
         for (double x : columns)
-            for (double y : new double[]{1.4, 12.6})
+            for (double y : ROWS)
                 seen(out, id, terminal(COPPER), x, y, 11.6, x + 2.8, y + 2, 14.4);
         if (motor) {
             // 24 V for the motor: plus above, minus below.
-            seen(out, id, terminal(RED), 11.1, 12.6, 11.6, 13.9, 14.6, 14.4);
-            seen(out, id, terminal(BLUE), 11.1, 1.4, 11.6, 13.9, 3.4, 14.4);
+            seen(out, id, terminal(RED), 11.1, 12, 11.6, 13.9, 14, 14.4);
+            seen(out, id, terminal(BLUE), 11.1, 2, 11.6, 13.9, 4, 14.4);
         }
         seen(out, id, of(BAKELITE), 1.6, 3, 9.2, 14.4, 13, 14);
         for (double y : new double[]{3, 12.2})
@@ -1509,6 +1540,7 @@ public class Gorunum {
         for (int y = 0; y < 16; y++) for (int x = 0; x < 16; x++)
             if (rows[y].charAt(x) != (char) 46) pen.setRGB(x, y, 0xff000000 | inks.get(rows[y].charAt(x)));
         ImageIO.write(pen, "png", new File(assets, "textures/item/phase_marker.png"));
+
     }
 
     static void cabinet(Map<Path, JsonObject> models, java.util.function.Supplier<JsonObject> show) throws Exception {

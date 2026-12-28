@@ -3,7 +3,7 @@ package com.switchgear.motor;
 import com.simibubi.create.api.equipment.goggles.IProxyHoveringInformation;
 import com.simibubi.create.content.equipment.wrench.IWrenchable;
 import com.mojang.serialization.MapCodec;
-import net.createmod.catnip.math.VoxelShaper;
+import com.switchgear.Turned;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionHand;
@@ -82,8 +82,8 @@ public class MotorRearBlock extends DirectionalBlock implements IWrenchable, IPr
         return Shapes.empty();
     }
 
-    static VoxelShaper shape(double x1, double x2, double top, double z1, double z2) {
-        return VoxelShaper.forDirectional(Block.box(x1, 0, z1, x2, top, z2), Direction.NORTH);
+    static Turned shape(double x1, double x2, double top, double z1, double z2) {
+        return new Turned(Block.box(x1, 0, z1, x2, top, z2));
     }
 
     @Override

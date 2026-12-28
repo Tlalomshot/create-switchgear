@@ -5,7 +5,7 @@ import com.george_vi.electroenergetics.devices.device.SimulatedDeviceType;
 import com.george_vi.electroenergetics.foundation.base.DirectionalKineticElectricBlock;
 import com.george_vi.electroenergetics.foundation.nodes.NodeConfigurator;
 import com.simibubi.create.foundation.block.IBE;
-import net.createmod.catnip.math.VoxelShaper;
+import com.switchgear.Turned;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -23,11 +23,11 @@ import java.util.HashMap;
 import java.util.Map;
 
 public class ServoBlock extends DirectionalKineticElectricBlock<ServoDevice> implements IBE<ServoBlockEntity> {
-    private static final VoxelShaper SHAPE = VoxelShaper.forDirectional(box(1, 0, 1, 15, 15, 15.6), Direction.NORTH);
-    private static final NodeConfigurator NODES = new NodeConfigurator.Builder().add(14, 2.4f, 14.3f).add(12, 2.4f, 14.3f).add(10, 2.4f, 14.3f)
-            .add(8, 2.4f, 14.3f).add(6, 2.4f, 14.3f).add(4, 2.4f, 14.3f).add(2, 2.4f, 14.3f)
+    private static final Turned SHAPE = new Turned(box(1, 0, 1, 15, 15, 15.6));
+    private static final NodeConfigurator NODES = new NodeConfigurator.Builder().add(14, 1.9f, 14.3f).add(12, 1.9f, 14.3f).add(10, 1.9f, 14.3f)
+            .add(8, 1.9f, 14.3f).add(6, 1.9f, 14.3f).add(4, 1.9f, 14.3f).add(2, 1.9f, 14.3f)
             // From a servo drive, on the plug at the top.
-            .add(9.4f, 16, 10.8f).add(8, 16, 10.8f).add(6.6f, 16, 10.8f).simple(Direction.NORTH);
+            .add(9.4f, 15.4f, 10.8f).add(8, 15.4f, 10.8f).add(6.6f, 15.4f, 10.8f).simple(Direction.NORTH);
     private static final String[] NODE_NAMES = {"l", "n", "pe", "s1", "s2", "11", "14", "u", "v", "w"};
 
     public final ServoKind kind;
@@ -54,12 +54,12 @@ public class ServoBlock extends DirectionalKineticElectricBlock<ServoDevice> imp
 
     @Override
     public Map<Integer, Vec3> getNodePositions(Level level, BlockPos pos, BlockState state) {
-        return new HashMap<>(NODES.getNodes(state.getValue(FACING)));
+        return Turned.nodes(NODES, state.getValue(FACING));
     }
 
     @Override
     public Vec3 getNodePosition(Level level, BlockPos pos, BlockState state, int id) {
-        return NODES.getNodePos(state.getValue(FACING), id);
+        return Turned.node(NODES, state.getValue(FACING), id);
     }
 
     @Override

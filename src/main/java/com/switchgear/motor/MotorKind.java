@@ -92,7 +92,8 @@ public enum MotorKind {
         // The box of the big motors is sunk into the body, so that they fit into one block.
         this.boxFloor = Math.min(top, 13.6f);
         this.boxTop = Math.min(15.5f, boxFloor + 2.4f);
-        float height = boxFloor + 1.3f;
+        // The middle of the studs
+        float height = boxFloor + 1;
         NodeConfigurator.Builder studs = new NodeConfigurator.Builder();
         if (single)
             studs.add(6.6f, height, boxFront + 1.8f).add(9.4f, height, boxFront + 1.8f);

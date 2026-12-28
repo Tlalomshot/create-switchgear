@@ -81,8 +81,8 @@ public class MotorSizeTests {
                 var state = helper.getLevel().getBlockState(abs);
                 MotorBlock block = (MotorBlock) state.getBlock();
                 String name = kind + " to the " + facing;
-                Vec3 lid = kind.studs.getNodePos(facing, kind.nodeNames.length).add(Vec3.atLowerCornerOf(abs));
-                Vec3 stud = kind.studs.getNodePos(facing, 1).add(Vec3.atLowerCornerOf(abs));
+                Vec3 lid = com.switchgear.Turned.node(kind.studs, facing, kind.nodeNames.length).add(Vec3.atLowerCornerOf(abs));
+                Vec3 stud = com.switchgear.Turned.node(kind.studs, facing, 1).add(Vec3.atLowerCornerOf(abs));
 
                 helper.assertTrue(InWorldNode.closestNode(helper.getLevel(), abs, state, 1.5f, stud) == null, name + ": terminals of a closed box");
                 click(kit, abs, new ItemStack(Items.STICK), lid);
@@ -92,9 +92,9 @@ public class MotorSizeTests {
                 click(kit, abs, ItemStack.EMPTY, lid);
                 helper.assertTrue(MotorBlock.isBoxOpen(helper.getLevel(), abs), name + ": the box does not open");
                 for (int i = 0; i < kind.nodeNames.length; i++) {
-                    InWorldNode node = InWorldNode.closestNode(helper.getLevel(), abs, state, 1.5f, kind.studs.getNodePos(facing, i).add(Vec3.atLowerCornerOf(abs)));
+                    InWorldNode node = InWorldNode.closestNode(helper.getLevel(), abs, state, 1.5f, com.switchgear.Turned.node(kind.studs, facing, i).add(Vec3.atLowerCornerOf(abs)));
                     helper.assertTrue(node != null && node.id() == i, name + ": stud " + i + " gives " + node);
-                    double behind = Math.abs(block.getNodePosition(helper.getLevel(), abs, state, i).subtract(kind.studs.getNodePos(facing, i)).get(facing.getAxis()));
+                    double behind = Math.abs(block.getNodePosition(helper.getLevel(), abs, state, i).subtract(com.switchgear.Turned.node(kind.studs, facing, i)).get(facing.getAxis()));
                     helper.assertTrue(behind > 2 / 16d, name + ": wire " + i + " does not end behind the box");
                 }
                 click(kit, abs, ItemStack.EMPTY, lid);

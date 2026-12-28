@@ -46,7 +46,7 @@ public class ElectricValveBlock extends SimpleElectricalDeviceBlock<CoilDevice> 
     public static final BooleanProperty INVERTED = BlockStateProperties.INVERTED;
 
     private static final VoxelShaper SHAPE = VoxelShaper.forDirectional(Shapes.or(box(3, 3, 0, 13, 13, 16), box(2.5, 2.5, 4.5, 13.5, 13, 11.5), box(4, 13, 4, 12, 16, 12)), Direction.NORTH);
-    private static final NodeConfigurator NODES = new NodeConfigurator.Builder().add(13, 14.6f, 8).add(3, 14.6f, 8).simple(Direction.NORTH);
+    private static final NodeConfigurator NODES = new NodeConfigurator.Builder().add(13, 14.3f, 8).add(3, 14.3f, 8).simple(Direction.NORTH);
 
     public ElectricValveBlock(Properties properties) {
         super(properties);

@@ -15,20 +15,20 @@ import java.util.Map;
 /** Devices outside of the cabinet. The models stand on their south side. */
 public enum FieldKind {
     /** Closes when the tank behind it is full enough. */
-    FLOAT_SWITCH("float_switch", Block.box(5, 0.5, 9, 11, 11, 16), nodes(10, 11.3f, 13.5f, 8, 11.3f, 13.5f, 6, 11.3f, 13.5f), "com", "no", "nc"),
+    FLOAT_SWITCH("float_switch", Block.box(5, 0.5, 9, 11, 11, 16), nodes(10, 10.85f, 13.5f, 8, 10.85f, 13.5f, 6, 10.85f, 13.5f), "com", "no", "nc"),
     /** Closes when something is in front of it. */
-    LIMIT_SWITCH("limit_switch", Block.box(5, 4, 9, 11, 12, 16), nodes(10, 12.3f, 13.5f, 8, 12.3f, 13.5f, 6, 12.3f, 13.5f), "com", "no", "nc"),
+    LIMIT_SWITCH("limit_switch", Block.box(5, 4, 9, 11, 12, 16), nodes(10, 11.85f, 13.5f, 8, 11.85f, 13.5f, 6, 11.85f, 13.5f), "com", "no", "nc"),
     /** Closes when it is dark. */
-    LIGHT_SENSOR("light_sensor", Block.box(5, 5, 10, 11, 11, 16), nodes(10, 11.3f, 14.5f, 8, 11.3f, 14.5f, 6, 11.3f, 14.5f), "com", "no", "nc"),
+    LIGHT_SENSOR("light_sensor", Block.box(5, 5, 10, 11, 11, 16), nodes(10, 10.85f, 14.5f, 8, 10.85f, 14.5f, 6, 10.85f, 14.5f), "com", "no", "nc"),
     /** Closes when metal is right in front of it. */
-    INDUCTIVE_SENSOR("inductive_sensor", Block.box(5, 5, 7, 11, 11, 16), nodes(10, 11.3f, 14.5f, 8, 11.3f, 14.5f, 6, 11.3f, 14.5f), "com", "no", "nc"),
+    INDUCTIVE_SENSOR("inductive_sensor", Block.box(5, 5, 7, 11, 11, 16), nodes(10, 10.85f, 14.5f, 8, 10.85f, 14.5f, 6, 10.85f, 14.5f), "com", "no", "nc"),
     /** Closes when something is in its beam. */
-    PHOTO_SENSOR("photo_sensor", Block.box(5, 4, 9.6, 11, 11, 16), nodes(10, 11.9f, 14.5f, 8, 11.9f, 14.5f, 6, 11.9f, 14.5f), "com", "no", "nc"),
+    PHOTO_SENSOR("photo_sensor", Block.box(5, 4, 9.6, 11, 11, 16), nodes(10, 11.45f, 14.5f, 8, 11.45f, 14.5f, 6, 11.45f, 14.5f), "com", "no", "nc"),
     /** Closes when the block behind it is hot enough. */
-    TEMPERATURE_SENSOR("temperature_sensor", Block.box(4, 4, 11.4, 12, 12, 16), nodes(10, 12.9f, 14.5f, 8, 12.9f, 14.5f, 6, 12.9f, 14.5f), "com", "no", "nc"),
+    TEMPERATURE_SENSOR("temperature_sensor", Block.box(4, 4, 11.4, 12, 12, 16), nodes(10, 12.45f, 14.5f, 8, 12.45f, 14.5f, 6, 12.45f, 14.5f), "com", "no", "nc"),
     SIREN("siren", Shapes.or(Block.box(4, 4, 13, 12, 11.4, 16), Block.box(5, 5, 9, 11, 11, 13), Block.box(4.4, 4.4, 6, 11.6, 11.6, 9)),
             nodes(9.5f, 11.9f, 14.5f, 6.5f, 11.9f, 14.5f), "a1", "a2"),
-    SIGNAL_TOWER("signal_tower", Shapes.or(Block.box(5, 5, 2, 11, 11, 16)), nodes(11, 11.3f, 15, 9, 11.3f, 15, 7, 11.3f, 15, 5, 11.3f, 15), "red", "yellow", "green", "com"),
+    SIGNAL_TOWER("signal_tower", Shapes.or(Block.box(5, 5, 2, 11, 11, 16)), nodes(11, 10.85f, 15, 9, 10.85f, 15, 7, 10.85f, 15, 5, 10.85f, 15), "red", "yellow", "green", "com"),
     /** Two supplies, one load, and a contact that starts the generator. */
     TRANSFER_SWITCH("transfer_switch", Block.box(1, 1, 9.4, 15, 15, 16), nodes(
             14.2f, 14.2f, 9.6f, 12.6f, 14.2f, 9.6f, 11, 14.2f, 9.6f, 9.4f, 14.2f, 9.6f,
@@ -37,7 +37,7 @@ public enum FieldKind {
             4.6f, 1.8f, 9.6f, 2.6f, 1.8f, 9.6f),
             "mains_l1", "mains_l2", "mains_l3", "mains_n", "gen_l1", "gen_l2", "gen_l3", "gen_n", "t1", "t2", "t3", "n_out", "start_1", "start_2"),
     /** Calls an elevator of Create, and shows where it is. */
-    ELEVATOR_STATION("elevator_station", Block.box(4.6, 2, 13.8, 11.4, 14, 16), nodes(9.6f, 14.9f, 15.2f, 6.4f, 14.9f, 15.2f), "plus", "minus");
+    ELEVATOR_STATION("elevator_station", Block.box(4.6, 2, 13.8, 11.4, 14, 16), nodes(9.6f, 14.45f, 15.2f, 6.4f, 14.45f, 15.2f), "plus", "minus");
 
     public final String id;
     private final Map<Direction, VoxelShape> shapes = new EnumMap<>(Direction.class);
@@ -50,7 +50,7 @@ public enum FieldKind {
         // What is clicked on decides which terminal is meant, so they are a part of the shape.
         if (!id.equals("transfer_switch"))
             for (Vec3 node : nodes)
-                shape = Shapes.or(shape, Shapes.create(AABB.ofSize(node.add(0.5, 0.5 - 0.3 / 16, 0.5), 1.2 / 16, 1.2 / 16, 1.2 / 16)));
+                shape = Shapes.or(shape, Shapes.create(AABB.ofSize(node.add(0.5, 0.5, 0.5), 1.2 / 16, 1.2 / 16, 1.2 / 16)));
         for (Direction facing : Direction.values()) {
             VoxelShape turned = Shapes.empty();
             for (AABB box : shape.toAabbs())

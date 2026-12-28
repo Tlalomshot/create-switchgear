@@ -10,7 +10,7 @@ import com.george_vi.electroenergetics.content.wire_spool.WireSpoolItem;
 import com.george_vi.electroenergetics.foundation.base.DirectionalKineticElectricBlock;
 import com.simibubi.create.AllSoundEvents;
 import com.simibubi.create.foundation.block.IBE;
-import net.createmod.catnip.math.VoxelShaper;
+import com.switchgear.Turned;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -38,15 +38,14 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
-import java.util.HashMap;
 import java.util.Map;
 
 public class MotorBlock extends DirectionalKineticElectricBlock<MotorDevice> implements IBE<MotorBlockEntity> {
     public final MotorKind kind;
-    private final VoxelShaper shape;
-    final VoxelShaper rearShape;
+    private final Turned shape;
+    final Turned rearShape;
     /** Of the third block, only for the longest ones. */
-    final VoxelShaper tailShape;
+    final Turned tailShape;
 
     public MotorBlock(Properties properties, MotorKind kind) {
         super(properties);
@@ -54,8 +53,8 @@ public class MotorBlock extends DirectionalKineticElectricBlock<MotorDevice> imp
         double left = 8 - kind.width / 2;
         double right = 8 + kind.width / 2;
         double top = 8 + kind.width / 2;
-        shape = VoxelShaper.forDirectional(Shapes.or(Block.box(left, 0, kind.front, right, top, Math.min(16, kind.rear)),
-                Block.box(8 - kind.boxHalf, 0, kind.boxFront, 8 + kind.boxHalf, kind.boxTop + 0.5, kind.boxFront + kind.boxLength)), Direction.NORTH);
+        shape = new Turned(Shapes.or(Block.box(left, 0, kind.front, right, top, Math.min(16, kind.rear)),
+                Block.box(8 - kind.boxHalf, 0, kind.boxFront, 8 + kind.boxHalf, kind.boxTop + 0.5, kind.boxFront + kind.boxLength)));
         rearShape = MotorRearBlock.shape(left, right, top, 0, Math.max(1, Math.min(16, kind.rear - 16)));
         tailShape = MotorRearBlock.shape(left, right, top, 0, Math.max(1, kind.rear - 32));
     }
@@ -143,7 +142,7 @@ public class MotorBlock extends DirectionalKineticElectricBlock<MotorDevice> imp
     /** The studs, because the closest of these is the one that gets clicked. */
     @Override
     public Map<Integer, Vec3> getNodePositions(Level level, BlockPos pos, BlockState state) {
-        Map<Integer, Vec3> nodes = new HashMap<>(kind.studs.getNodes(state.getValue(FACING)));
+        Map<Integer, Vec3> nodes = Turned.nodes(kind.studs, state.getValue(FACING));
         nodes.remove(kind.nodeNames.length);
         return nodes;
     }
@@ -151,7 +150,7 @@ public class MotorBlock extends DirectionalKineticElectricBlock<MotorDevice> imp
     /** The end of the wire, at the gland behind the box. The cores inside of the box are drawn by the motor. */
     @Override
     public Vec3 getNodePosition(Level level, BlockPos pos, BlockState state, int id) {
-        return (markingTerminals && level.isClientSide() ? kind.studs : kind.exits).getNodePos(state.getValue(FACING), id);
+        return Turned.node(markingTerminals && level.isClientSide() ? kind.studs : kind.exits, state.getValue(FACING), id);
     }
 
     @Override
@@ -160,7 +159,7 @@ public class MotorBlock extends DirectionalKineticElectricBlock<MotorDevice> imp
     }
 
     private boolean isBox(BlockPos pos, BlockState state, BlockHitResult hit) {
-        Vec3 middle = kind.studs.getNodePos(state.getValue(FACING), kind.nodeNames.length).add(Vec3.atLowerCornerOf(pos));
+        Vec3 middle = Turned.node(kind.studs, state.getValue(FACING), kind.nodeNames.length).add(Vec3.atLowerCornerOf(pos));
         return hit.getLocation().distanceTo(middle) < 5.4 / 16;
     }
 

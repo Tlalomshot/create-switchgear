@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.29.1-alpha
+
+Bug fixes only.
+
+### Fixed
+
+- Devices in panels that do not face north ignored clicks after the world was loaded again, and residual current devices tripped by themselves. Old panels repair themselves.
+- The names of the terminals in a panel did not show until the first wire was connected to it.
+- Terminals of the big contactors, the big thermal relay, the big soft starter, the big frequency converter and the main breakers were not where the model shows them.
+- Terminals of motors, servos and valves were in the wrong place on floors, ceilings and walls.
+
 ## 0.29.0-alpha
 
 Everything for big motors, a screen to choose variants, and sliders for all settings.

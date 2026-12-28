@@ -2,5 +2,6 @@
   "required": true,
   "package": "com.switchgear.mixin",
   "compatibilityLevel": "JAVA_21",
+  "mixins": ["RequestVoltageDataPacketMixin", "ElectricalPanelDeviceMixin"],
   "client": ["WireApplyingBehaviourMixin", "ElectricalPanelRendererMixin"]
 }

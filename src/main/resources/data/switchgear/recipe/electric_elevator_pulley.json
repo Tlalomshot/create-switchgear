@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","pattern":["ZTZ","CPC","ZCZ"],"key":{"Z":{"item":"create:zinc_ingot"},"T":{"item":"create:electron_tube"},"C":{"item":"electroenergetics:copper_wire_spool"},"P":{"item":"create:elevator_pulley"}},"result":{"id":"switchgear:electric_elevator_pulley","count":1}}

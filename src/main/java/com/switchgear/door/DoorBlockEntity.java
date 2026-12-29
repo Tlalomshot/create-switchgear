@@ -159,6 +159,7 @@ public class DoorBlockEntity extends SmartBlockEntity implements IHaveGoggleInfo
         line(tooltip, "reactive_power", Component.literal(String.format("%.2f kVAr", m[7] / 1000)).withStyle(ChatFormatting.AQUA));
         line(tooltip, "power_factor", Component.literal(String.format("%.2f", com.switchgear.device.ThreePhaseMeter.powerFactor(m[6], m[7]))).withStyle(ChatFormatting.AQUA));
         line(tooltip, "energy", Component.literal(String.format("%.3f kWh", m[9])).withStyle(ChatFormatting.AQUA));
+        line(tooltip, "thd", Component.literal(String.format("%.1f %%", m[10])).withStyle(m[10] > 8 ? ChatFormatting.RED : m[10] > 3 ? ChatFormatting.YELLOW : ChatFormatting.AQUA));
         CEELang.builder().add(Component.translatable("switchgear.goggles.meter_hint")).style(ChatFormatting.DARK_GRAY).forGoggles(tooltip);
     }
 

@@ -121,6 +121,7 @@ public class CabinetModuleItem extends Item {
                 if (level.getBlockState(front.relative(side)).getBlock() instanceof DoorBlock && level.getBlockState(front.relative(side)).getValue(DoorBlock.FACING) == facing)
                     door = door.setValue(DoorBlock.OPEN, level.getBlockState(front.relative(side)).getValue(DoorBlock.OPEN));
             level.setBlockAndUpdate(front, Block.updateFromNeighbourShapes(door, level, front));
+            Switchgear.DOOR.get().dress(level, front, stack);
         }
         if (player == null || !player.isCreative())
             stack.shrink(cost);
@@ -170,6 +171,7 @@ public class CabinetModuleItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+        tooltip.add(com.switchgear.door.DoorStyle.of(stack).title().copy().withStyle(ChatFormatting.GRAY));
         for (int i = 1; i <= 3; i++)
             tooltip.add(Component.translatable("switchgear.cabinet_module.tooltip_" + i).withStyle(ChatFormatting.GRAY));
     }

@@ -55,10 +55,16 @@ public class PanoPartialModels {
 
     public static final PartialModel DOOR_FAN = block("door_fan");
     public static final PartialModel DOOR_FAN_GUARD = block("door_fan_guard");
+    public static final PartialModel DOOR_STRONG_FAN = block("door_strong_fan");
+    /** White, to be painted by the voltage. */
+    public static final PartialModel DOOR_STRONG_FAN_CORNERS = block("door_strong_fan_corners");
 
-    public static final Map<MotorKind, PartialModel> MOTOR_LID = new EnumMap<>(MotorKind.class);
+    /** One for every {@link com.switchgear.motor.MotorStyle}. */
+    public static final Map<MotorKind, PartialModel[]> MOTOR_LID = new EnumMap<>(MotorKind.class);
     /** One pixel long, starts in the corner of the block. */
     public static final PartialModel MOTOR_CORE = block("part/motor_core");
+    public static final PartialModel ENCODER = block("part/encoder");
+    public static final PartialModel ENCODER_PLUG = block("part/encoder_plug");
 
     public static final PartialModel SERVO_POINTER = block("servo_pointer");
     public static final PartialModel DIN_RAIL = block("din_rail");
@@ -69,11 +75,34 @@ public class PanoPartialModels {
     public static final PartialModel COMB_BAR = block("comb_bar");
     public static final PartialModel COMB_PIN = block("comb_pin");
 
+    /** The door of every kind, by the end of the name of its parts. */
+    public static final Map<com.switchgear.home.HomePanelKind, Map<String, PartialModel>> HOME_DOORS = new EnumMap<>(com.switchgear.home.HomePanelKind.class);
+
+    /** By the look of a door, then by the sides where its leaf ends: 1 left, 2 right, 4 top, 8 bottom. 16 more for the leaf with the sign. Null for the original. */
+    public static final PartialModel[][] DOOR_STYLES = new PartialModel[com.switchgear.door.DoorStyle.values().length][];
+    public static final PartialModel[] DOOR_GLASS = new PartialModel[16];
+    public static final PartialModel[] DOOR_STYLE_HANDLES = new PartialModel[DOOR_STYLES.length];
+    /** Where the two leaves meet */
+    public static final PartialModel DOOR_BLACK_LINE = block("part/door_black_line");
+
     /** By device id. */
     public static final Map<String, PartialModel> HOUSINGS = new HashMap<>();
     public static final Map<String, PartialModel> PARTS = new HashMap<>();
 
     static {
+        for (int i = 0; i < 16; i++)
+            DOOR_GLASS[i] = block("part/door_glass_pane_" + i);
+        for (com.switchgear.door.DoorStyle style : com.switchgear.door.DoorStyle.values()) {
+            if (style == com.switchgear.door.DoorStyle.ORIGINAL)
+                continue;
+            DOOR_STYLES[style.ordinal()] = new PartialModel[32];
+            boolean signed = style == com.switchgear.door.DoorStyle.LOUVRED || style == com.switchgear.door.DoorStyle.BLUE;
+            for (int i = 0; i < 16; i++) {
+                PartialModel plate = DOOR_STYLES[style.ordinal()][i] = block("part/door_" + style.id() + "_" + i);
+                DOOR_STYLES[style.ordinal()][16 + i] = signed && (i & 5) == 5 ? block("part/door_" + style.id() + "_sign_" + i) : plate;
+            }
+            DOOR_STYLE_HANDLES[style.ordinal()] = block("part/door_" + style.id() + "_handle");
+        }
         for (com.switchgear.door.DoorButton button : com.switchgear.door.DoorButton.values())
         {
             DOOR_BUTTONS.put(button, block(button.id));
@@ -83,14 +112,20 @@ public class PanoPartialModels {
         for (String id : new String[]{"rail_control", "rail_control_wide"})
             HOUSINGS.put(id, block(id));
         for (MotorKind kind : MotorKind.values())
-            MOTOR_LID.put(kind, block(kind.id + "_lid"));
+            MOTOR_LID.put(kind, java.util.Arrays.stream(com.switchgear.motor.MotorStyle.values()).map(style -> block(kind.id + style.suffix() + "_lid")).toArray(PartialModel[]::new));
         for (String id : Switchgear.DEVICES.keySet())
             HOUSINGS.put(id, block(id));
         for (String part : new String[]{"lever", "dial", "button_red", "button_green", "button_blue", "button_yellow", "button_gray",
-                "lamp_red", "lamp_yellow", "lamp_blue", "lamp_green", "lamp_off", "flag", "window_green", "window_red", "window_yellow", "window_dark", "spring_handle", "screen",
-                "slot", "fuse", "fuse_blown", "coil_half", "bar", "grille_half", "fan_small", "fan_medium", "fan_large",
+                "lamp_red", "lamp_yellow", "lamp_blue", "lamp_green", "lamp_off", "flag", "window_green", "window_red", "window_yellow", "window_dark", "spring_handle", "pixel_green", "pixel_yellow", "pixel_red", "grid_warm", "grid_hot", "screen",
+                "slot", "fuse", "fuse_blown", "coil_half", "bar", "grille_half", "fan_small", "fan_medium", "fan_large", "fan_strong",
                 "coil_3p", "gland", "core_0", "core_1", "core_2", "core_3", "core_4", "duct_cover", "duct_wires"})
             PARTS.put(part, block("part/" + part));
+        for (com.switchgear.home.HomePanelKind kind : com.switchgear.home.HomePanelKind.values()) {
+            Map<String, PartialModel> parts = new HashMap<>();
+            for (String part : new String[]{"", "_left", "_right", "_top", "_bottom", "_latch", kind.paper ? "_paper" : "_sign"})
+                parts.put(part, block("part/" + kind.id + "_door" + part));
+            HOME_DOORS.put(kind, parts);
+        }
         for (RcdType type : RcdType.values())
             RCD.put(type, block(type.id));
         for (ContactorSize size : ContactorSize.values()) {

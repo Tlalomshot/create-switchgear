@@ -2,6 +2,6 @@
   "required": true,
   "package": "com.switchgear.mixin",
   "compatibilityLevel": "JAVA_21",
-  "mixins": ["RequestVoltageDataPacketMixin", "ElectricalPanelDeviceMixin"],
-  "client": ["WireApplyingBehaviourMixin", "ElectricalPanelRendererMixin"]
+  "mixins": ["ElevatorPulleyAccessor", "RequestVoltageDataPacketMixin", "ElectricalPanelDeviceMixin", "ElectricalPanelBlockMixin"],
+  "client": ["WireApplyingBehaviourMixin", "ElectricalPanelRendererMixin", "SoundBufferLibraryMixin"]
 }

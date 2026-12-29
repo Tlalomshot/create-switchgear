@@ -1,6 +1,9 @@
 package com.switchgear.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.switchgear.motor.MotorItem;
+import com.switchgear.motor.MotorStyle;
+import com.switchgear.variant.VariantPayload;
 import com.switchgear.variant.Variants;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
@@ -10,9 +13,11 @@ import net.minecraft.world.phys.Vec2;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.function.BooleanSupplier;
-import java.util.function.IntConsumer;
 
-/** Shows all variants of the item in the hand while a key is held. The one under the mouse is taken when the key is let go. */
+/**
+ * Shows all variants of the item in the hand while a key is held. The one under the mouse is taken when the key is let go.
+ * Motors have a button for their look next to it.
+ */
 public class VariantScreen extends Screen {
     public static final int CELL_WIDTH = 50;
     private static final int CELL_HEIGHT = 52;
@@ -20,6 +25,8 @@ public class VariantScreen extends Screen {
     private static final int EDGE = 8;
     private static final int HEADER = 30;
     private static final int FOOTER = 16;
+    private static final int LOOK_WIDTH = 66;
+    private static final int LOOK_HEIGHT = 76;
     private static final int BRASS = 0xffd9a441;
     private static final int DARK_BRASS = 0xff6b4a24;
     /** [pixels] that the mouse has to move first. The game puts it into the middle when a screen opens. */
@@ -28,7 +35,11 @@ public class VariantScreen extends Screen {
     private final Variants family;
     private final int before;
     private final BooleanSupplier held;
-    private final IntConsumer chosen;
+    private final Chosen chosen;
+    /** Null for everything but motors. */
+    private MotorStyle style;
+    private final MotorStyle styleBefore;
+    private boolean onLook;
     private final int columns;
     private final int rows;
     private int selected;
@@ -40,13 +51,19 @@ public class VariantScreen extends Screen {
     private int panelWidth;
     private int panelHeight;
 
+    public interface Chosen {
+        /** @param style {@link VariantPayload#KEEP} for everything but motors */
+        void accept(int choice, int style);
+    }
+
     /** @param chosen gets the choice, if it is another one than before */
-    public VariantScreen(Variants family, ItemStack stack, BooleanSupplier held, IntConsumer chosen) {
+    public VariantScreen(Variants family, ItemStack stack, BooleanSupplier held, Chosen chosen) {
         super(family.title());
         this.family = family;
         this.held = held;
         this.chosen = chosen;
         before = selected = family.indexOf(stack);
+        styleBefore = style = stack.getItem() instanceof MotorItem ? MotorStyle.of(stack) : null;
         int count = family.items().size();
         columns = count <= 5 ? count : (count + 1) / 2;
         rows = (count + columns - 1) / columns;
@@ -59,6 +76,8 @@ public class VariantScreen extends Screen {
         panelWidth = Math.max(cells, Math.max(font.width(hint()), Math.max(font.width(title), font.width(widest)))) + 2 * EDGE;
         panelHeight = HEADER + rows * (CELL_HEIGHT + GAP) - GAP + FOOTER + EDGE;
         left = (width - panelWidth) / 2;
+        if (style != null)
+            left = Math.max(4, Math.min(left, width - panelWidth - GAP - LOOK_WIDTH - 4));
         top = (height - panelHeight) / 2;
     }
 
@@ -75,12 +94,37 @@ public class VariantScreen extends Screen {
         int row = choice / columns;
         // The last row may be shorter.
         int inRow = Math.min(columns, family.items().size() - row * columns);
-        float x = width / 2f + (choice % columns - (inRow - 1) / 2f) * (CELL_WIDTH + GAP);
+        float x = left + panelWidth / 2f + (choice % columns - (inRow - 1) / 2f) * (CELL_WIDTH + GAP);
         return new Vec2(x, top + HEADER + row * (CELL_HEIGHT + GAP) + CELL_HEIGHT / 2f);
+    }
+
+    public MotorStyle style() {
+        return style;
+    }
+
+    /** The middle of the button for the look. */
+    public Vec2 lookButton() {
+        return new Vec2(left + panelWidth + GAP + LOOK_WIDTH / 2f, height / 2f);
+    }
+
+    private boolean isLook(double x, double y) {
+        Vec2 at = lookButton();
+        return style != null && Math.abs(x - at.x) <= LOOK_WIDTH / 2f && Math.abs(y - at.y) <= LOOK_HEIGHT / 2f;
+    }
+
+    private void nextLook(int step) {
+        style = MotorStyle.values()[Math.floorMod(style.ordinal() + step, MotorStyle.values().length)];
+        minecraft.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK.value(), 1.2f, 0.4f));
     }
 
     /** Outside of the panel nothing changes. */
     private void point(double x, double y) {
+        onLook = isLook(x, y);
+        if (onLook) {
+            // The way to the button leads over other motors, which nobody wants to have because of that.
+            selected = before;
+            return;
+        }
         if (x < left - 20 || x > left + panelWidth + 20 || y < top - 20 || y > top + panelHeight + 20)
             return;
         double closest = Double.MAX_VALUE;
@@ -107,6 +151,10 @@ public class VariantScreen extends Screen {
 
     @Override
     public boolean mouseClicked(double x, double y, int button) {
+        if (isLook(x, y)) {
+            nextLook(button == 1 ? -1 : 1);
+            return true;
+        }
         point(x, y);
         finish();
         return true;
@@ -114,6 +162,10 @@ public class VariantScreen extends Screen {
 
     @Override
     public boolean mouseScrolled(double x, double y, double scrollX, double scrollY) {
+        if (isLook(x, y)) {
+            nextLook(scrollY < 0 ? 1 : -1);
+            return true;
+        }
         int count = family.items().size();
         selected = Math.floorMod(selected - (int) Math.signum(scrollY), count);
         // The mouse has to move again before it counts.
@@ -145,8 +197,8 @@ public class VariantScreen extends Screen {
 
     private void finish() {
         onClose();
-        if (selected != before)
-            chosen.accept(selected);
+        if (selected != before || style != styleBefore)
+            chosen.accept(selected, style == null ? VariantPayload.KEEP : style.ordinal());
     }
 
     @Override
@@ -172,8 +224,8 @@ public class VariantScreen extends Screen {
         graphics.fill(left, top, left + panelWidth, top + panelHeight, 0xf0201d1b);
         frame(graphics, left, top, panelWidth, panelHeight, BRASS);
         frame(graphics, left + 1, top + 1, panelWidth - 2, panelHeight - 2, DARK_BRASS);
-        graphics.drawCenteredString(font, title, width / 2, top + 6, 0xfbdc7d);
-        graphics.drawCenteredString(font, family.items().get(selected).getDescription(), width / 2, top + 17, 0xffffff);
+        graphics.drawCenteredString(font, title, left + panelWidth / 2, top + 6, 0xfbdc7d);
+        graphics.drawCenteredString(font, family.items().get(selected).getDescription(), left + panelWidth / 2, top + 17, 0xffffff);
         for (int i = 0; i < family.items().size(); i++) {
             Vec2 at = positionOf(i);
             boolean active = i == selected;
@@ -185,7 +237,7 @@ public class VariantScreen extends Screen {
             pose.translate(x + CELL_WIDTH / 2f, y + (family.note(i) == null ? 21 : 26), 0);
             float scale = (active ? 2.3f : 1.9f) * (family.note(i) == null ? 1 : 0.85f);
             pose.scale(scale, scale, scale);
-            graphics.renderItem(new ItemStack(family.items().get(i)), -8, -8);
+            graphics.renderItem(stack(i), -8, -8);
             pose.popPose();
             pose.pushPose();
             pose.translate(0, 0, 500);
@@ -195,6 +247,39 @@ public class VariantScreen extends Screen {
             graphics.drawCenteredString(font, family.name(i), x + CELL_WIDTH / 2, y + CELL_HEIGHT - 11, active ? 0xfbdc7d : 0xd8d2c8);
             pose.popPose();
         }
-        graphics.drawCenteredString(font, hint(), width / 2, top + panelHeight - 13, 0x9a948a);
+        graphics.drawCenteredString(font, hint(), left + panelWidth / 2, top + panelHeight - 13, 0x9a948a);
+        if (style != null)
+            renderLook(graphics);
+    }
+
+    /** Motors are shown as they will look. */
+    private ItemStack stack(int choice) {
+        ItemStack stack = new ItemStack(family.items().get(choice));
+        return style == null ? stack : style.set(stack);
+    }
+
+    private void renderLook(GuiGraphics graphics) {
+        Vec2 at = lookButton();
+        int x = Math.round(at.x) - LOOK_WIDTH / 2, y = Math.round(at.y) - LOOK_HEIGHT / 2, middle = x + LOOK_WIDTH / 2;
+        graphics.fill(x, y, x + LOOK_WIDTH, y + LOOK_HEIGHT, onLook ? 0xff5a4426 : 0xf0201d1b);
+        frame(graphics, x, y, LOOK_WIDTH, LOOK_HEIGHT, onLook ? 0xfffbdc7d : BRASS);
+        frame(graphics, x + 1, y + 1, LOOK_WIDTH - 2, LOOK_HEIGHT - 2, DARK_BRASS);
+        PoseStack pose = graphics.pose();
+        pose.pushPose();
+        pose.translate(middle, y + 36, 0);
+        pose.scale(2.3f, 2.3f, 2.3f);
+        graphics.renderItem(stack(selected), -8, -8);
+        pose.popPose();
+        pose.pushPose();
+        pose.translate(0, 0, 500);
+        graphics.drawCenteredString(font, Component.translatable("switchgear.motor_style"), middle, y + 5, 0xd9a441);
+        graphics.drawCenteredString(font, style.title(), middle, y + LOOK_HEIGHT - 20, 0xffffff);
+        // One dot for every look
+        int count = MotorStyle.values().length;
+        for (int i = 0; i < count; i++) {
+            int dot = middle - (count * 6 - 2) / 2 + i * 6;
+            graphics.fill(dot, y + LOOK_HEIGHT - 8, dot + 4, y + LOOK_HEIGHT - 5, i == style.ordinal() ? 0xfffbdc7d : 0xff6b655c);
+        }
+        pose.popPose();
     }
 }

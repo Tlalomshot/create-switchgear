@@ -33,7 +33,6 @@ public class TimeRelayDevice extends PanelDevice {
     public static final int A2 = 4;
     /** [ticks] */
     public static final int[] TIMES = {10, 20, 40, 60, 100, 160, 200, 300, 400, 600, 1200, 2400};
-    private static final double ON_VOLTAGE = 18;
 
     private final RmsMeter supply = new RmsMeter();
     /** 15-18 closes, 25-26 opens when the output is on. 13-14 follows the supply at once. */
@@ -67,7 +66,7 @@ public class TimeRelayDevice extends PanelDevice {
     public void postTick(SimulationResults results) {
         measureCommon(results);
         supply.add(results.getVoltageAt(nodes[A1], nodes[A2]));
-        boolean on = supply.get() >= ON_VOLTAGE;
+        boolean on = ControlVoltage.isOn(supply.get());
         if (on != powered) {
             powered = on;
             timer = 0;
@@ -162,6 +161,8 @@ public class TimeRelayDevice extends PanelDevice {
     @Override
     protected void describe(List<Component> tooltip) {
         addState(tooltip, powered ? "running" : "no_power", powered ? ChatFormatting.GREEN : ChatFormatting.GOLD);
+        if (ControlVoltage.isTooHigh(shown[0]))
+            addLine(tooltip, "supply", ControlVoltage.warning());
         addLine(tooltip, "mode", modeName().copy().withStyle(ChatFormatting.AQUA));
         addValue(tooltip, "time", number(time() / 20d) + "s");
         AuxRelayDevice.addContact(tooltip, "contact_15", output);

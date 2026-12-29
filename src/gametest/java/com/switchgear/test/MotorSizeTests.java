@@ -46,7 +46,7 @@ public class MotorSizeTests {
             helper.assertTrue(kind.stress() == kind.watts * 10d, kind + " has " + kind.stress() + " SU");
             helper.assertTrue(kind.width >= 8, kind + " is hardly wider than its shaft");
             helper.assertTrue(kind.boxTop + 0.5 <= 16 && kind.boxFront + kind.boxLength + 0.8 <= 16, kind + ": the terminal box leaves the block");
-            if (kind.hasBrake() || kind.isTwoSpeed() || kind.isBig() || kind.length() == 3) {
+            if (kind.hasBrake() || kind.isTwoSpeed() || kind.isSlipRing() || kind.isSynchronous() || kind.isBig() || kind.length() == 3) {
                 helper.setBlock(FRONT, Blocks.AIR);
                 helper.assertTrue(helper.getBlockState(REAR).isAir() && helper.getBlockState(REAR.south()).isAir(), kind + " leaves its rear behind");
                 continue;
@@ -218,9 +218,9 @@ public class MotorSizeTests {
                     LogUtils.getLogger().info("[pano] 50 kW: {} RPM, {} V, {} A, {} SU, heat {}, fault {}", motor.rpm, motor.volts, motor.current,
                             stress, motor.heat(), inverter.fault);
                     helper.assertTrue(inverter.fault == InverterDevice.Fault.NONE, "fault " + inverter.fault);
-                    kit.near(256, motor.rpm, 5, "speed at full load");
+                    kit.near(256 - MotorKind.KW_50.slip(), motor.rpm, 2, "speed at full load");
                     kit.near(85, motor.current, 6, "current at full load");
-                    kit.near(500_000, stress, 30_000, "stress capacity");
+                    kit.near(500_000 * (1 - MotorKind.KW_50.slip() / 256), stress, 30_000, "stress capacity");
                     helper.assertFalse(motor.burnt, "burnt at full load");
                 })
                 .thenSucceed();

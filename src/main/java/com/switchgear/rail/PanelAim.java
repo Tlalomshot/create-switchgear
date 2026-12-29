@@ -63,6 +63,9 @@ public class PanelAim {
         BlockState aimedState = level.getBlockState(aimed);
         if (!(aimedState.getBlock() instanceof ElectricalPanelBlock) || aimedState.getValue(ElectricalPanelBlock.FACING) != facing)
             return null;
+        if (state.getBlock() instanceof com.switchgear.home.HomePanelBlock && !com.switchgear.home.HomePanelBlock.isInside(state, pos, result)
+                || aimedState.getBlock() instanceof com.switchgear.home.HomePanelBlock && !aimedState.getValue(com.switchgear.home.HomePanelBlock.OPEN))
+            return null;
         return at(level, aimed, front.x - left, front.y - up, MARGIN) instanceof ThreePoleAttachment device ? device : null;
     }
 

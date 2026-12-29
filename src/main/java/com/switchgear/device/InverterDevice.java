@@ -117,7 +117,7 @@ public class InverterDevice extends PanelDevice {
     }
 
     private double wantedRpm() {
-        boolean run = (started || control.get() >= 10) && fault == Fault.NONE;
+        boolean run = (started || ControlVoltage.isOn(control.get(), 10)) && fault == Fault.NONE;
         return run ? SPEEDS[settings[0]] * (settings[1] == 0 ? 1 : -1) : 0;
     }
 
@@ -176,6 +176,8 @@ public class InverterDevice extends PanelDevice {
         double wanted = Mth.clamp(outputPower / EFFICIENCY + (size.buffer - buffer), 20, size.maxPower);
         inputResistance = inputVoltage() < size.minInput ? 100_000 : Mth.clamp(inputSquare / wanted, size == Size.BIG ? 0.05 : 0.2, 100_000);
 
+        if (Math.abs(rpm) > 1)
+            Harmonics.of(level).emit(results, this, LINE, Math.sqrt(inputSquare / 3) / inputResistance * Harmonics.CONVERTER);
         checkFaults();
         sync(rpm, outputs[0].get(), outputs[1].get(), outputs[2].get(), inputVoltage());
     }

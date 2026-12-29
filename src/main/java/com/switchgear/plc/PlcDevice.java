@@ -30,7 +30,6 @@ public class PlcDevice extends PanelDevice {
     public static final int[] OUTPUTS = {6, 5, 4};
     public static final String EXAMPLE = "# I1: START, I2: STOP\nQ1 = (I1 OR Q1) AND I2\n";
 
-    static final double MIN_SUPPLY = 18;
     private static final int MAX_MODULES = (PlcProgram.INPUTS - PlcProgram.OWN) / 3;
 
     /** What an operator panel is told about it. 0 means that there is no PLC. */
@@ -140,14 +139,14 @@ public class PlcDevice extends PanelDevice {
     public void postTick(SimulationResults results) {
         measureCommon(results);
         supply.add(results.getVoltageAt(nodes[L], nodes[M]));
-        boolean on = supply.get() >= MIN_SUPPLY;
+        boolean on = com.switchgear.device.ControlVoltage.isOn(supply.get());
         if (on != powered) {
             powered = on;
             markChanged();
         }
         for (int i = 0; i < 3; i++) {
             inputs[i].add(results.getVoltageAt(nodes[INPUTS[i]], nodes[M]));
-            boolean value = powered && inputs[i].get() >= Math.max(10, supply.get() * 0.5);
+            boolean value = powered && com.switchgear.device.ControlVoltage.isOn(inputs[i].get(), Math.max(10, supply.get() * 0.5));
             if (value != state.inputs[i]) {
                 state.inputs[i] = value;
                 markChanged();
@@ -256,6 +255,8 @@ public class PlcDevice extends PanelDevice {
             addLine(tooltip, "state", error.describe().copy().withStyle(ChatFormatting.RED));
         else
             addState(tooltip, powered ? "running" : "no_power", powered ? ChatFormatting.GREEN : ChatFormatting.GOLD);
+        if (com.switchgear.device.ControlVoltage.isTooHigh(shown[0]))
+            addLine(tooltip, "supply", com.switchgear.device.ControlVoltage.warning());
         addBits(tooltip, "plc_inputs", java.util.Arrays.copyOf(state.inputs, PlcProgram.OWN), 0);
         addBits(tooltip, "plc_outputs", java.util.Arrays.copyOf(state.outputs, PlcProgram.OWN), 0);
         addValue(tooltip, "supply", Math.round(shown[0]) + "V");

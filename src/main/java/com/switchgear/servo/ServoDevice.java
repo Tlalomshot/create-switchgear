@@ -78,7 +78,7 @@ public class ServoDevice extends SimpleElectricalDevice {
         boolean done = false;
         moving = false;
         if (be != null) {
-            be.follow(powered, signal.get() >= SIGNAL_VOLTAGE, driven ? field.volts() : supply.get());
+            be.follow(powered, com.switchgear.device.ControlVoltage.isOn(signal.get(), SIGNAL_VOLTAGE), driven ? field.volts() : supply.get());
             be.followDrive(driven, fieldAngle * SHAFT_PER_FIELD, field.rotates(), field.rpm());
             moving = powered && be.isMoving();
             done = powered && be.isDone();

@@ -5,6 +5,7 @@ import com.george_vi.electroenergetics.content.electrical_panel.ElectricalPanelB
 import com.george_vi.electroenergetics.content.electrical_panel.ElectricalPanelDevice;
 import com.george_vi.electroenergetics.devices.device.DevicesSavedData;
 import com.switchgear.Switchgear;
+import com.switchgear.home.HomePanelKind;
 import com.switchgear.rcd.RcdAttachment;
 import com.switchgear.rcd.RcdType;
 import net.minecraft.core.BlockPos;
@@ -53,7 +54,7 @@ public class PanelFacingTests {
     public static void clicksFitAfterLoading(GameTestHelper helper) {
         Kit kit = new Kit(helper);
         for (int i = 0; i < 8; i++) {
-            BlockState state = CEEBlocks.ELECTRICAL_PANEL.getDefaultState();
+            BlockState state = (i < 4 ? CEEBlocks.ELECTRICAL_PANEL.getDefaultState() : Switchgear.HOME_PANELS.get(HomePanelKind.CONSUMER_UNIT).get().defaultBlockState());
             helper.setBlock(place(i), state.setValue(ElectricalPanelBlock.FACING, SIDES.get(i % 4)));
             click(kit, place(i), SIDES.get(i % 4), 7.2, 8, Switchgear.RCDS.get(RcdType.LIFE).toStack());
         }

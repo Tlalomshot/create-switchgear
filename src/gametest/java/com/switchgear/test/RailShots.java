@@ -95,7 +95,12 @@ public class RailShots {
                 BlockPos pos = new BlockPos(-column, -56 - y, 20);
                 DinRail.set((ElectricalPanelBlockEntity) level.getBlockEntity(pos), true);
                 if (y == 1)
-                    Shots.insert(level, player, pos, column == 0 ? Switchgear.DEVICES.get("inverter_big").toStack() : column == 1 ? Switchgear.DEVICES.get("soft_starter_big").toStack() : column == 3 ? Switchgear.THERMAL_RELAY_BIG.toStack() : Switchgear.THERMAL_RELAY.toStack(), 5);
+                    Shots.insert(level, player, pos, Switchgear.DEVICES.get(new String[]{"shunt_reactor_5kvar", "line_reactor_500a", "harmonic_filter", "capacitor_5kvar_detuned"}[column]).toStack(), 5);
+                if (y == 1 && column == 2 && DevicesSavedData.load(level).getDevice(pos, ElectricalPanelDevice.class).attachments[com.george_vi.electroenergetics.content.electrical_panel.ElectricalPanelSlot.FULL_SLOT.ordinal()] instanceof com.switchgear.device.HarmonicFilterDevice filter) {
+                    filter.shown[0] = 7.4;
+                    filter.shown[3] = 400;
+                    filter.sendData();
+                }
             }
     }
 

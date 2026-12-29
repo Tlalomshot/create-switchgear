@@ -41,7 +41,7 @@ public class MotorRearBlock extends DirectionalBlock implements IWrenchable, IPr
 
     public MotorRearBlock(Properties properties) {
         super(properties);
-        registerDefaultState(defaultBlockState().setValue(TAIL, 0));
+        registerDefaultState(defaultBlockState().setValue(TAIL, 0).setValue(MotorStyle.PROPERTY, MotorStyle.ORIGINAL));
     }
 
     @Override
@@ -51,7 +51,7 @@ public class MotorRearBlock extends DirectionalBlock implements IWrenchable, IPr
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING, TAIL);
+        builder.add(FACING, TAIL, MotorStyle.PROPERTY);
     }
 
     /** The shaft side, like the motor itself. */
@@ -102,6 +102,14 @@ public class MotorRearBlock extends DirectionalBlock implements IWrenchable, IPr
 
     @Override
     public InteractionResult onWrenched(BlockState state, UseOnContext context) {
+        // The encoder is at this end.
+        BlockPos motorPos = motorPos(context.getClickedPos(), state);
+        BlockState front = context.getLevel().getBlockState(motorPos);
+        if (motor(context.getLevel(), context.getClickedPos(), state) != null && Encoder.isOn(front)) {
+            if (context.getLevel() instanceof net.minecraft.server.level.ServerLevel server)
+                Encoder.takeOff(server, motorPos, front, context.getPlayer());
+            return InteractionResult.SUCCESS;
+        }
         return InteractionResult.PASS;
     }
 
@@ -138,7 +146,7 @@ public class MotorRearBlock extends DirectionalBlock implements IWrenchable, IPr
     @Override
     public ItemStack getCloneItemStack(BlockState state, HitResult target, LevelReader level, BlockPos pos, Player player) {
         MotorBlock motor = motor(level, pos, state);
-        return motor == null ? ItemStack.EMPTY : new ItemStack(motor);
+        return motor == null ? ItemStack.EMPTY : MotorStyle.item(level.getBlockState(motorPos(pos, state)));
     }
 
     @Override

@@ -27,7 +27,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -117,7 +116,7 @@ public class CableShots {
         ServerPlayer player = level.players().getFirst();
         ItemStack plug = Switchgear.PLUGS.get(kind).toStack();
         player.setItemInHand(InteractionHand.MAIN_HAND, plug);
-        plug.useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(machine), Direction.UP, machine, false)));
+        plug.set(Switchgear.PLUG_MACHINE.get(), machine);
         level.getBlockState(socket).useItemOn(plug, level, player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(socket), Direction.NORTH, socket, false));
         player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
     }

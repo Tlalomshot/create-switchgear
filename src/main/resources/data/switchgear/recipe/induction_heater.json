@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","pattern":["OIO","OIO","ZCZ"],"key":{"O":{"item":"electroenergetics:copper_wire_spool"},"I":{"item":"minecraft:iron_ingot"},"Z":{"item":"create:zinc_ingot"},"C":{"item":"electroenergetics:connector"}},"result":{"id":"switchgear:induction_heater","count":1}}

@@ -1,0 +1,1 @@
+{"type":"minecraft:block","pools":[{"rolls":1,"entries":[{"type":"minecraft:item","name":"switchgear:three_phase_slip_ring_motor_20kw"}],"conditions":[{"condition":"minecraft:survives_explosion"}]}]}

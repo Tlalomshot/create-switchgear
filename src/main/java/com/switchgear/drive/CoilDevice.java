@@ -13,9 +13,8 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 
-/** Coil of a clutch or a valve: something with two terminals that works from 18 V on. */
+/** Coil of a clutch or a valve: something with two terminals for 24 V. */
 public class CoilDevice extends SimpleElectricalDevice {
-    private static final double ON_VOLTAGE = 18;
 
     private final RmsMeter meter = new RmsMeter();
     public boolean powered;
@@ -37,7 +36,7 @@ public class CoilDevice extends SimpleElectricalDevice {
     @Override
     public void postTick(SimulationResults results) {
         meter.add(results.getVoltageAt(new InWorldNode(0, pos), new InWorldNode(1, pos)));
-        powered = meter.get() >= ON_VOLTAGE;
+        powered = com.switchgear.device.ControlVoltage.isOn(meter.get());
         if (level.isLoaded(pos) && level.getBlockEntity(pos) instanceof Owner owner)
             owner.follow(powered, meter.get());
     }

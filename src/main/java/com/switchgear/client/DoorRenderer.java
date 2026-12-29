@@ -3,6 +3,7 @@ package com.switchgear.client;
 import com.switchgear.door.DoorBlock;
 import com.switchgear.door.DoorBlockEntity;
 import com.switchgear.door.DoorState;
+import com.switchgear.door.DoorStyle;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.simibubi.create.foundation.blockEntity.renderer.SafeBlockEntityRenderer;
@@ -39,15 +40,24 @@ public class DoorRenderer extends SafeBlockEntityRenderer<DoorBlockEntity> {
         Leaf leaf = place.right() ? new Leaf(state, -place.distance(), -OPEN_ANGLE * swing) : new Leaf(state, place.distance() + 1, OPEN_ANGLE * swing);
         VertexConsumer solid = buffer.getBuffer(RenderType.solid());
 
-        SuperByteBuffer plate = leaf.part(door.color == null ? PanoPartialModels.DOOR_PLATE : PanoPartialModels.DOOR_PLATE_DYED);
-        if (door.color != null)
+        boolean original = door.style == DoorStyle.ORIGINAL;
+        boolean first = place.distance() == 0;
+        // Seen from the front
+        int ends = ((place.right() ? place.inner() : first) ? 1 : 0) | ((place.right() ? first : place.inner()) ? 2 : 0)
+                | (state.getValue(DoorBlock.TOP) ? 4 : 0) | (state.getValue(DoorBlock.BOTTOM) ? 8 : 0);
+        SuperByteBuffer plate = leaf.part(!original ? PanoPartialModels.DOOR_STYLES[door.style.ordinal()][ends + (place.right() && !place.single() ? 0 : 16)] : door.color == null ? PanoPartialModels.DOOR_PLATE : PanoPartialModels.DOOR_PLATE_DYED);
+        if (door.color != null && door.style.paintable)
             plate.color(0xff000000 | PLATE_COLORS[door.color.getId()]);
         plate.light(light).renderInto(ms, solid);
         // Both are modelled at the right edge, which is the wrong one for the right leaf.
-        if (place.inner() && !place.single())
+        if (door.style == DoorStyle.BLACK && place.inner())
+            leaf.part(PanoPartialModels.DOOR_BLACK_LINE).translate(place.right() ? 15 / 16d : 0, 0, 0).light(light).renderInto(ms, solid);
+        if (door.style == DoorStyle.GLASS)
+            glass(be, leaf.part(PanoPartialModels.DOOR_GLASS[ends]), leaf, ends, ms, buffer, light);
+        if (original && place.inner() && !place.single())
             leaf.part(PanoPartialModels.DOOR_EDGE).translate(place.right() ? 15.5 / 16 : 0, 0, 0).light(light).renderInto(ms, solid);
         if (place.inner() && state.getValue(DoorBlock.TOP))
-            leaf.part(PanoPartialModels.DOOR_HANDLE).translate(place.right() ? 13 / 16d : 0, 0, 0).light(light).renderInto(ms, solid);
+            leaf.part(original ? PanoPartialModels.DOOR_HANDLE : PanoPartialModels.DOOR_STYLE_HANDLES[door.style.ordinal()]).translate(place.right() ? 13 / 16d : 0, 0, 0).light(light).renderInto(ms, solid);
 
         // The top row carries the lock.
         if (place.inner() && state.getValue(DoorBlock.TOP) && door.lock != 0)
@@ -91,7 +101,15 @@ public class DoorRenderer extends SafeBlockEntityRenderer<DoorBlockEntity> {
             ms.popPose();
         }
 
-        if (door.fan != null) {
+        if (door.fan != null && door.fan.strong) {
+            leaf.part(PanoPartialModels.DOOR_STRONG_FAN).light(light).renderInto(ms, solid);
+            leaf.part(PanoPartialModels.DOOR_STRONG_FAN_CORNERS).color(door.fan.color).light(light).renderInto(ms, solid);
+            leaf.part(PanoPartialModels.PARTS.get(door.fan.part))
+                    .translate(0.5, 0.5, 0)
+                    .rotateZDegrees(Mth.lerp(partialTicks, be.prevBlades, be.blades))
+                    .translate(-0.5, -0.5, 0)
+                    .light(light).renderInto(ms, solid);
+        } else if (door.fan != null) {
             leaf.part(PanoPartialModels.DOOR_FAN).light(light).renderInto(ms, solid);
             // The blades are modelled in the middle of the block, for something half as big.
             leaf.part(PanoPartialModels.PARTS.get(door.fan.part))
@@ -146,6 +164,7 @@ public class DoorRenderer extends SafeBlockEntityRenderer<DoorBlockEntity> {
                 case 1 -> String.format("L%d %.1f A", i + 1, m[3 + i]);
                 case 2 -> i == 0 ? String.format("%.2f kW", m[6] / 1000) : i == 1 ? String.format("%.2f kVAr", m[7] / 1000)
                         : String.format("cos %.2f", com.switchgear.device.ThreePhaseMeter.powerFactor(m[6], m[7]));
+                case 4 -> i == 0 ? "THD" : i == 1 ? String.format("%.1f %%", m[10]) : m[10] > 8 ? "!!" : m[10] > 3 ? "!" : "OK";
                 default -> i == 0 ? String.format("%.1f Hz", m[8]) : i == 1 ? String.format("%.3f", m[9]) : "kWh";
             };
         for (int i = 0; i < 3; i++)
@@ -160,6 +179,18 @@ public class DoorRenderer extends SafeBlockEntityRenderer<DoorBlockEntity> {
     }
 
     /** @param hinge where it turns, in blocks to the left of the right edge of this block */
+    /** What is behind the glass has to be there first. */
+    private static void glass(DoorBlockEntity be, SuperByteBuffer now, Leaf leaf, int ends, PoseStack ms, MultiBufferSource buffer, int light) {
+        if (be.getLevel() != net.minecraft.client.Minecraft.getInstance().level) {
+            now.light(light).renderInto(ms, buffer.getBuffer(RenderType.translucent()));
+            return;
+        }
+        PoseStack pose = new PoseStack();
+        pose.last().pose().set(ms.last().pose());
+        pose.last().normal().set(ms.last().normal());
+        HomePanelDoor.later(to -> leaf.part(PanoPartialModels.DOOR_GLASS[ends]).light(light).renderInto(pose, to.getBuffer(RenderType.translucent())));
+    }
+
     private record Leaf(BlockState state, int hinge, float angle) {
         /** The same for text. */
         void pose(PoseStack ms) {

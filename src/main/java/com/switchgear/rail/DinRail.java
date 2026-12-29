@@ -38,6 +38,8 @@ public class DinRail {
 
     /** Panels from before there were rails have one as long as there is something on it. */
     public static boolean isIn(ElectricalPanelBlockEntity panel) {
+        if (panel.getBlockState().getBlock() instanceof com.switchgear.home.HomePanelBlock)
+            return true;
         // The terrain asks from its own threads, where a missing value must not be created.
         if (panel.hasData(Switchgear.DIN_RAIL) && panel.getData(Switchgear.DIN_RAIL))
             return true;

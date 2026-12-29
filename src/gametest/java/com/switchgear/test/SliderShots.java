@@ -107,7 +107,7 @@ public class SliderShots {
                 check("motor is " + mc.player.getMainHandItem(), mc.player.getMainHandItem().is(Switchgear.MOTORS.get(com.switchgear.motor.MotorKind.KW_50).get().asItem()));
                 Shots.server(level -> level.players().getFirst().getInventory().setItem(0, Switchgear.FANS.get(com.switchgear.door.FanKind.DC_24).toStack()));
             }
-            case 286 -> pick(mc, 6);
+            case 286 -> pick(mc, 3);
             case 291 -> { Shots.shot("sl_fan"); holding = false; Shots.server(level -> level.players().getFirst().getInventory().setItem(0, Switchgear.MOTORS.get(com.switchgear.motor.MotorKind.KW_5).toStack())); }
             case 298 -> pick(mc, 5);
             case 303 -> { Shots.shot("sl_gri"); holding = false; }

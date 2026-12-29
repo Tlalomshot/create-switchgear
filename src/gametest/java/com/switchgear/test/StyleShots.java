@@ -164,7 +164,7 @@ public class StyleShots {
                 door.ledColor = leds[i];
                 door.ledBrightness = i == 1 ? 0 : 1;
             } else
-                door.fan = new FanKind[]{FanKind.DC_12, FanKind.DC_36, FanKind.AC_230}[i - 3];
+                door.fan = new FanKind[]{FanKind.DC_24, FanKind.STRONG_AC_400, FanKind.AC_230}[i - 3];
             ((DoorBlockEntity) level.getBlockEntity(pos)).sendData();
         }
     }

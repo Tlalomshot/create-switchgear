@@ -24,10 +24,11 @@ import java.util.Map;
 @GameTestHolder(TestMod.FIRST)
 @PrefixGameTestTemplate(false)
 public class VariantTests {
-    private static final Map<Variants, Integer> SIZES = new java.util.EnumMap<>(Map.of(Variants.CONTACTOR, 3, Variants.AUX_RELAY, 2, Variants.POWER_SUPPLY, 4, Variants.TRANSFORMER, 11, Variants.SPRING_BREAKER, 2,
+    private static final Map<Variants, Integer> SIZES = new java.util.EnumMap<>(Map.of(Variants.CONTACTOR, 3, Variants.TRANSFORMER, 3, Variants.SPRING_BREAKER, 2,
             Variants.GRAY_MOTOR, 6, Variants.BLUE_MOTOR, 5, Variants.GREEN_MOTOR, 9, Variants.RED_MOTOR, 6, Variants.CIRCUIT_BREAKER, 4));
     static {
-        SIZES.putAll(Map.of(Variants.RESIDUAL_CURRENT, 2, Variants.FUSE_LINK, 3, Variants.THREE_PHASE_TRANSFORMER, 3, Variants.CAPACITOR, 3, Variants.FAN, 7, Variants.ORANGE_MOTOR, 6, Variants.BIG_CONTACTOR, 3));
+        SIZES.putAll(Map.of(Variants.RESIDUAL_CURRENT, 2, Variants.FUSE_LINK, 3, Variants.THREE_PHASE_TRANSFORMER, 3, Variants.CAPACITOR, 6, Variants.FAN, 4, Variants.ORANGE_MOTOR, 6, Variants.BIG_CONTACTOR, 3, Variants.SHUNT_REACTOR, 3, Variants.LINE_REACTOR, 2));
+        SIZES.putAll(Map.of(Variants.YELLOW_MOTOR, 3, Variants.TEAL_MOTOR, 3, Variants.INDUCTION_HEATER, 2, Variants.STRONG_FAN, 4));
     }
 
     @GameTest(template = "empty")
@@ -82,7 +83,7 @@ public class VariantTests {
             helper.assertTrue(special == (family.note(family.items().indexOf(Switchgear.MOTORS.get(kind).get().asItem())) != null), kind + " has a wrong note");
         }
         List<Item> shown = CreativeSection.MOTORS.items();
-        helper.assertTrue(shown.size() == 5, "creative tab shows " + shown);
+        helper.assertTrue(shown.size() == 7, "creative tab shows " + shown);
         helper.succeed();
     }
 

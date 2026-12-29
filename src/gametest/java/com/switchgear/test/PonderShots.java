@@ -38,6 +38,10 @@ public class PonderShots {
         if (scenes == null) {
             scenes = new ArrayList<>(PanoPonder.scenes().values());
             check();
+            // Only the scenes of one item, if there is little time
+            String only = System.getenv("PONDER_ONLY");
+            if (only != null)
+                scenes.removeIf(items -> items.stream().noneMatch(id -> id.getPath().equals(only)));
         }
         if (scene >= scenes.size()) {
             finish(mc);

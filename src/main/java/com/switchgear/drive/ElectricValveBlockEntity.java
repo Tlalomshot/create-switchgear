@@ -88,6 +88,8 @@ public class ElectricValveBlockEntity extends SmartBlockEntity implements CoilDe
         CEELang.builder().add(getBlockState().getBlock().getName()).forGoggles(tooltip);
         Tooltips.state(tooltip, open ? "valve_open" : "valve_closed", open);
         Tooltips.value(tooltip, "voltage", Math.round(shownVolts) + "V");
+        if (com.switchgear.device.ControlVoltage.isTooHigh(shownVolts))
+            Tooltips.line(tooltip, "supply", com.switchgear.device.ControlVoltage.warning());
         Tooltips.hint(tooltip, getBlockState().getValue(ElectricValveBlock.INVERTED) ? "valve_normally_open" : "valve_normally_closed");
         return true;
     }

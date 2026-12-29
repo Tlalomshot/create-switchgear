@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","pattern":["CCC","OOO","III"],"key":{"C":{"item":"create:copper_sheet"},"I":{"item":"create:iron_sheet"},"O":{"item":"electroenergetics:copper_wire_spool"}},"result":{"id":"switchgear:line_reactor_120a","count":1}}

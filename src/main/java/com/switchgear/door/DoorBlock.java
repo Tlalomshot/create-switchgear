@@ -106,10 +106,13 @@ public class DoorBlock extends SimpleElectricalDeviceBlock<DoorDevice> implement
     private static final VoxelShaper SILL_AND_DOOR = VoxelShaper.forHorizontal(
             Shapes.or(box(0, 0, 14.6, 16, 1.5, 16), box(14, 0, 0, 16, 16, 13)), Direction.NORTH);
 
+    private final Map<BlockState, VoxelShape> shapes;
+
     public DoorBlock(Properties properties) {
         super(properties);
         registerDefaultState(defaultBlockState().setValue(FACING, Direction.NORTH).setValue(OPEN, false).setValue(LIT, false)
                 .setValue(LEFT, true).setValue(RIGHT, true).setValue(TOP, true).setValue(BOTTOM, true));
+        shapes = getShapeForEachState(DoorBlock::shape);
     }
 
     @Override
@@ -219,8 +222,14 @@ public class DoorBlock extends SimpleElectricalDeviceBlock<DoorDevice> implement
 
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return shapes.get(state);
+    }
+
+    private static VoxelShape shape(BlockState state) {
         VoxelShaper shape = !state.getValue(OPEN) ? CLOSED : state.getValue(LEFT) ? SILL_AND_DOOR : state.getValue(RIGHT) ? SILL_AND_RIGHT_DOOR : SILL;
-        return shape.get(state.getValue(FACING));
+        VoxelShape own = shape.get(state.getValue(FACING));
+        int sides = state.getValue(OPEN) ? DoorFrame.sides(state) : 0;
+        return sides == 0 ? own : Shapes.or(own, VoxelShaper.forHorizontal(DoorFrame.walls(sides, 14.6, 16), Direction.NORTH).get(state.getValue(FACING)));
     }
 
     @Override
@@ -263,6 +272,17 @@ public class DoorBlock extends SimpleElectricalDeviceBlock<DoorDevice> implement
         if (stack.getItem() instanceof CabinetKeyItem) {
             if (!level.isClientSide())
                 useKey(stack, state, level, pos, player);
+            return ItemInteractionResult.SUCCESS;
+        }
+        if (stack.is(asItem()) && !state.getValue(OPEN) && DoorStyle.of(stack) != stateOf(level, pos).style) {
+            // Another door in the hand changes the look of the whole cabinet.
+            if (!level.isClientSide()) {
+                for (BlockPos door : connected(level, pos, state)) {
+                    stateOf(level, door).style = DoorStyle.of(stack);
+                    changed(level, door, level.getBlockState(door));
+                }
+                AllSoundEvents.WRENCH_ROTATE.playOnServer(level, pos, 0.6f, 1.1f);
+            }
             return ItemInteractionResult.SUCCESS;
         }
         if (state.getValue(OPEN)) {
@@ -429,6 +449,9 @@ public class DoorBlock extends SimpleElectricalDeviceBlock<DoorDevice> implement
                 if (door.hasLed && near(point, LED_Y)) {
                     door.ledColor = dye.getDyeColor();
                     changed(level, pos, state);
+                } else if (!door.style.paintable) {
+                    player.displayClientMessage(Component.translatable("switchgear.door_style.no_paint").withStyle(ChatFormatting.RED), true);
+                    return true;
                 } else {
                     paint(level, pos, state, dye.getDyeColor());
                 }
@@ -442,7 +465,7 @@ public class DoorBlock extends SimpleElectricalDeviceBlock<DoorDevice> implement
                     door.meter[9] = 0;
                     player.displayClientMessage(Component.translatable("switchgear.door.meter_reset"), true);
                 } else {
-                    door.meterPage = (door.meterPage + 1) % 4;
+                    door.meterPage = (door.meterPage + 1) % 5;
                 }
                 AllSoundEvents.SCROLL_VALUE.playOnServer(level, pos, 0.5f, 0.8f + door.meterPage * 0.1f);
                 changed(level, pos, state);
@@ -643,11 +666,30 @@ public class DoorBlock extends SimpleElectricalDeviceBlock<DoorDevice> implement
     @Override
     public void setPlacedBy(Level level, BlockPos pos, BlockState state, LivingEntity placer, ItemStack stack) {
         super.setPlacedBy(level, pos, state, placer, stack);
-        List<Integer> color = stack.get(Switchgear.SETTINGS.get());
-        if (level.isClientSide() || color == null || color.isEmpty())
+        if (level.isClientSide())
             return;
-        stateOf(level, pos).color = DyeColor.byId(color.getFirst());
+        List<Integer> color = stack.get(Switchgear.SETTINGS.get());
+        if (color != null && !color.isEmpty())
+            stateOf(level, pos).color = DyeColor.byId(color.getFirst());
+        dress(level, pos, stack);
+    }
+
+    /** Gives a new door the look of its item. A plain one looks like the doors next to it. */
+    public void dress(Level level, BlockPos pos, ItemStack stack) {
+        BlockState state = level.getBlockState(pos);
+        DoorStyle style = DoorStyle.of(stack);
+        for (Direction direction : new Direction[]{Direction.UP, Direction.DOWN, left(state), left(state).getOpposite()})
+            if (style == DoorStyle.ORIGINAL && joins(level, pos.relative(direction), state))
+                style = stateOf(level, pos.relative(direction)).style;
+        stateOf(level, pos).style = style;
         changed(level, pos, state);
+    }
+
+    /** The middle mouse button takes the look, too. */
+    @Override
+    public ItemStack getCloneItemStack(BlockState state, net.minecraft.world.phys.HitResult target, net.minecraft.world.level.LevelReader level, BlockPos pos, Player player) {
+        ItemStack stack = super.getCloneItemStack(state, target, level, pos, player);
+        return stack.is(asItem()) && level.getBlockEntity(pos) instanceof DoorBlockEntity be ? be.state.style.set(stack) : stack;
     }
 
     @Override
@@ -655,10 +697,12 @@ public class DoorBlock extends SimpleElectricalDeviceBlock<DoorDevice> implement
         List<ItemStack> drops = new ArrayList<>(super.getDrops(state, params));
         if (!(params.getOptionalParameter(LootContextParams.BLOCK_ENTITY) instanceof DoorBlockEntity be))
             return drops;
-        if (be.state.color != null)
-            for (ItemStack drop : drops)
-                if (drop.is(asItem()))
+        for (ItemStack drop : drops)
+            if (drop.is(asItem())) {
+                be.state.style.set(drop);
+                if (be.state.color != null)
                     drop.set(Switchgear.SETTINGS.get(), List.of(be.state.color.getId()));
+            }
         for (DoorButton button : new DoorButton[]{be.state.lower, be.state.upper})
             if (button != null)
                 drops.add(Switchgear.DOOR_BUTTONS.get(button).toStack());

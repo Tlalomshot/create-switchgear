@@ -1,143 +1,177 @@
 package com.switchgear.test;
 
+import com.george_vi.electroenergetics.content.electrical_panel.ElectricalPanelBlockEntity;
 import com.switchgear.Switchgear;
-import com.switchgear.device.PanelDevice;
-import com.switchgear.device.PowerSupplyDevice;
-import com.switchgear.door.DoorBlock;
-import com.switchgear.door.DoorDevice;
-import com.switchgear.door.DoorState;
-import com.switchgear.door.FanKind;
-import com.george_vi.electroenergetics.CEEBlocks;
-import com.george_vi.electroenergetics.content.creative_battery.CreativeBatteryDevice;
-import com.george_vi.electroenergetics.content.electrical_panel.ElectricalPanelBlock;
-import com.george_vi.electroenergetics.content.electrical_panel.ElectricalPanelDevice;
-import com.george_vi.electroenergetics.content.electrical_panel.ElectricalPanelSlot;
-import com.george_vi.electroenergetics.devices.device.DevicesSavedData;
-import com.george_vi.electroenergetics.foundation.device.ElectricalDeviceBlock;
-import com.george_vi.electroenergetics.foundation.nodes.InWorldNode;
-import com.simibubi.create.AllItems;
+import com.switchgear.client.HomePanelDoor;
+import com.switchgear.home.HomePanelBlock;
+import com.switchgear.home.HomePanelKind;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.RenderFrameEvent;
 
-/** A cabinet of three by two panels with a door, closed and open. */
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+
+/** Measures how smoothly the doors of the home panels move after a real click. With "door_world" in the save "pano_kapi". */
 @EventBusSubscriber(modid = TestMod.ID, value = Dist.CLIENT)
 public class DoorShots {
-    private static final String[] DEVICES = {"smps_24v", "contactor", "transformer_3p_400_690_dry", "smps_48v", "cable_entry", "transformer_3p_400_690_oil"};
-    private static final BlockPos BATTERY = new BlockPos(3, -60, 0);
+    private static final int CLICKS = 6, PAUSE = 30;
+    private static final String MODE = System.getProperty("switchgear.shots", "");
+    /** So close that some of the pieces are not on the screen */
+    private static final boolean CLOSE = MODE.equals("door_close");
+    private static boolean opening;
     private static int ticks = -1;
+    private static BlockPos base, watched;
+    private static String name;
+    private static boolean target;
+    private static long clicked, last, changed, moved, done;
+    private static float before;
+    private static float jump;
+    private static int picture;
+    private static final List<Double> FRAMES = new ArrayList<>();
+
+    private static boolean ready() {
+        Minecraft mc = Minecraft.getInstance();
+        if (!MODE.equals("door_world"))
+            return Shots.ready();
+        if (mc.level != null)
+            return mc.player != null && mc.getSingleplayerServer() != null;
+        if (!opening && mc.screen instanceof TitleScreen) {
+            opening = true;
+            mc.createWorldOpenFlows().openWorld("pano_kapi", () -> { });
+        }
+        return false;
+    }
+
+    private static void click(int i) {
+        Minecraft mc = Minecraft.getInstance();
+        watched = base.offset(i % 3 * 3, 0, 0);
+        var state = mc.level.getBlockState(watched);
+        if (!(state.getBlock() instanceof HomePanelBlock)) {
+            System.out.println("DOOR nothing at " + watched + " " + state);
+            watched = null;
+            return;
+        }
+        target = !state.getValue(HomePanelBlock.OPEN);
+        name = (target ? "open  " : "close ") + state.getBlock().getDescriptionId();
+        FRAMES.clear();
+        jump = 0;
+        changed = moved = done = 0;
+        before = target ? 0 : 1;
+        clicked = last = System.nanoTime();
+        // On the edge of the case, which also works while it is open
+        mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atLowerCornerOf(watched).add(0.03, 0.5, 0.375), Direction.NORTH, watched, false));
+    }
+
+    private static double since(long time) {
+        return time == 0 ? -1 : (time - clicked) / 1e6;
+    }
+
+    private static void report() {
+        if (watched == null)
+            return;
+        List<Double> sorted = new ArrayList<>(FRAMES);
+        Collections.sort(sorted);
+        double tick = Minecraft.getInstance().getSingleplayerServer().getAverageTickTimeNanos() / 1e6;
+        System.out.printf(Locale.ROOT, "DOOR %-38s block %4.0f ms, moves %4.0f, done %4.0f | frames: median %.0f worst %.0f ms, biggest jump %.0f%% | server tick %.0f ms%n", name,
+                since(changed), since(moved), since(done), sorted.get(sorted.size() / 2), sorted.getLast(), jump * 100, tick);
+        watched = null;
+    }
+
+    @SubscribeEvent
+    @SuppressWarnings("unchecked")
+    public static void frame(RenderFrameEvent.Post event) throws ReflectiveOperationException {
+        if (watched == null)
+            return;
+        Minecraft mc = Minecraft.getInstance();
+        long now = System.nanoTime();
+        var field = HomePanelDoor.class.getDeclaredField("MOVING");
+        field.setAccessible(true);
+        // The case keeps it at its lower left panel, as one looks at the front.
+        float[] state = ((Map<ElectricalPanelBlockEntity, float[]>) field.get(null)).get(mc.level.getBlockEntity(watched.east()));
+        if (done == 0)
+            FRAMES.add((now - last) / 1e6);
+        last = now;
+        if (changed == 0 && mc.level.getBlockState(watched).getValue(HomePanelBlock.OPEN) == target)
+            changed = now;
+        if (state == null)
+            return;
+        if (CLOSE && FRAMES.size() % 8 == 1 && done == 0 && picture < 24)
+            Shots.shot("kapi_" + (char) (97 + picture / 26) + (char) (97 + picture++ % 26));
+        jump = Math.max(jump, Math.abs(state[0] - before));
+        if (moved == 0 && state[0] != before)
+            moved = now;
+        if (done == 0 && state[0] == (target ? 1 : 0))
+            done = now;
+        before = state[0];
+    }
 
     @SubscribeEvent
     public static void tick(ClientTickEvent.Post event) {
-        if (!"doors".equals(System.getProperty("switchgear.shots")) || !Shots.ready())
+        if (!MODE.startsWith("door") || !ready())
             return;
         Minecraft mc = Minecraft.getInstance();
-        switch (++ticks) {
-            case 40 -> Shots.server(DoorShots::build);
-            case 60 -> Shots.server(DoorShots::wire);
-            case 70 -> { mc.options.hideGui = true; Shots.look(1.9, -59.9, -3.4, 25, 5); }
-            case 140 -> Shots.shot("1_kapali");
-            case 141 -> { mc.options.hideGui = false; Shots.look(panel(0).getX() + 0.4, -58.9, -2.0, 0, 0); }
-            case 170 -> Shots.shot("2_led");
-            case 171 -> Shots.server(level -> DoorBlock.toggle(level, panel(0).north(), level.getBlockState(panel(0).north())));
-            case 172 -> { mc.options.hideGui = true; Shots.look(0.5, -59.2, -4.5, 0, 5); }
-            case 176 -> Shots.shot("3_yarim");
-            case 220 -> Shots.shot("3_acik");
-            case 221 -> { mc.options.hideGui = false; Shots.look(panel(2).getX() + 0.5, -59.6, -1.8, 0, 0); }
-            case 250 -> Shots.shot("4_trafo");
-            case 251 -> Shots.server(level -> {
-                for (int i = 0; i < 8; i++)
-                    level.setBlockAndUpdate(new BlockPos(-6 - i % 4, -60 + i / 4, -1), Switchgear.DOOR.get().defaultBlockState().setValue(DoorBlock.FACING, Direction.NORTH));
-                for (int i = 0; i < 2; i++)
-                    level.setBlockAndUpdate(new BlockPos(-12, -60 + i, -1), Switchgear.DOOR.get().defaultBlockState().setValue(DoorBlock.FACING, Direction.NORTH));
+        ticks++;
+        if (ticks == 40) {
+            // Above everything that stands there
+            base = mc.player.blockPosition().offset(-4, 6, 3);
+            BlockPos at = base;
+            Shots.server(level -> {
+                int i = 0;
+                for (HomePanelKind kind : HomePanelKind.values()) {
+                    int x = i++ * 3;
+                    for (int turn = 0; turn < 3; turn++)
+                        for (int dx = 0; dx < 2; dx++)
+                            for (int y = 0; y < 2; y++) {
+                                BlockPos pos = at.offset(x + dx, y, 0);
+                                if (turn == 0)
+                                    level.setBlockAndUpdate(pos.south(), Blocks.WHITE_CONCRETE.defaultBlockState());
+                                else if (turn == 1)
+                                    level.setBlockAndUpdate(pos, Switchgear.HOME_PANELS.get(kind).get().defaultBlockState().setValue(HomePanelBlock.FACING, Direction.NORTH));
+                                else
+                                    level.setBlockAndUpdate(pos, Block.updateFromNeighbourShapes(level.getBlockState(pos), level, pos));
+                            }
+                    for (int dx = 0; dx < 2; dx++)
+                        for (int y = 0; y < 2; y++)
+                            for (double slot : new double[]{4, 8, 12})
+                                Shots.insert(level, level.players().getFirst(), at.offset(x + dx, y, 0), Switchgear.DEVICES.get("mcb_1p").toStack(), slot);
+                }
             });
-            case 252 -> { mc.options.hideGui = true; Shots.look(-8.5, -59.2, -6.0, 0, 5); }
-            case 275 -> Shots.shot("5_dortlu");
-            case 276 -> Shots.server(level -> { for (int x : new int[]{-6, -12}) DoorBlock.toggle(level, new BlockPos(x, -60, -1), level.getBlockState(new BlockPos(x, -60, -1))); });
-            case 300 -> Shots.shot("6_dortlu_acik");
-            case 306 -> mc.stop();
-            default -> { }
+            if (CLOSE)
+                Shots.look(at.getX() + 1, at.getY() - 0.6, at.getZ() - 1.3, 0, 10);
+            else
+                Shots.look(at.getX() + 4, at.getY() - 0.5, at.getZ() - 2.6, 0, 5);
+            // Panels that were already there
+            int radius = mc.options.getEffectiveRenderDistance();
+            for (int cx = -radius; cx <= radius; cx++)
+                for (int cz = -radius; cz <= radius; cz++)
+                    mc.level.getChunk(mc.player.chunkPosition().x + cx, mc.player.chunkPosition().z + cz).getBlockEntities().forEach((pos, entity) -> {
+                        if (entity.getBlockState().getBlock() instanceof HomePanelBlock)
+                            System.out.println("DOOR found " + pos.toShortString() + " " + entity.getBlockState());
+                    });
         }
-    }
-
-    private static BlockPos panel(int i) {
-        return new BlockPos(1 - i % 3, -58 - i / 3, 0);
-    }
-
-    private static PanelDevice device(ServerLevel level, int i) {
-        return (PanelDevice) java.util.Arrays.stream(DevicesSavedData.load(level).getDevice(panel(i), ElectricalPanelDevice.class).attachments).filter(java.util.Objects::nonNull).findFirst().orElseThrow();
-    }
-
-    private static void build(ServerLevel level) {
-        ServerPlayer player = level.players().getFirst();
-        level.setDayTime(6000);
-        player.setItemSlot(EquipmentSlot.HEAD, AllItems.GOGGLES.asStack());
-        for (int x = -2; x <= 2; x++)
-            for (int y = -60; y <= -57; y++)
-                level.setBlockAndUpdate(new BlockPos(x, y, 1), Blocks.SMOOTH_STONE.defaultBlockState());
-        for (int i = 0; i < DEVICES.length; i++) {
-            level.setBlockAndUpdate(panel(i), CEEBlocks.ELECTRICAL_PANEL.getDefaultState().setValue(ElectricalPanelBlock.FACING, Direction.NORTH));
-            Shots.insert(level, player, panel(i), DEVICES[i].equals("contactor") ? Switchgear.THERMAL_RELAY.toStack() : Switchgear.DEVICES.get(DEVICES[i]).toStack(), 7);
-            level.setBlockAndUpdate(panel(i).north(), Switchgear.DOOR.get().defaultBlockState().setValue(DoorBlock.FACING, Direction.NORTH));
+        int step = ticks - 140;
+        if (step >= 0 && step < CLICKS * PAUSE) {
+            if (step % PAUSE == 0)
+                click(CLOSE ? step / PAUSE * 3 : step / PAUSE);
+            if (step % PAUSE == PAUSE - 5)
+                report();
         }
-        for (int i = 0; i < 6; i++)
-            level.setBlockAndUpdate(panel(i).north(), level.getBlockState(panel(i).north()).updateShape(Direction.UP, Blocks.AIR.defaultBlockState(), level, panel(i).north(), panel(i).north().above()));
-        for (String id : new String[]{"transformer_3p_400_690_dry", "cable_entry"})
-            player.getInventory().add(Switchgear.DEVICES.get(id).toStack());
-        player.getInventory().add(Switchgear.FANS.get(FanKind.DC_24).toStack());
-        player.getInventory().add(Switchgear.FANS.get(FanKind.AC_230).toStack());
-        player.getInventory().add(Switchgear.CABLE_SPOOL.toStack());
-        for (var kind : com.switchgear.socket.SocketKind.values()) {
-            player.getInventory().add(Switchgear.PLUGS.get(kind).toStack());
-            player.getInventory().add(new net.minecraft.world.item.ItemStack(Switchgear.SOCKETS.get(kind).get()));
-        }
-        level.setBlockAndUpdate(BATTERY, CEEBlocks.CREATIVE_BATTERY.getDefaultState());
-    }
-
-    private static void wire(ServerLevel level) {
-        DevicesSavedData.load(level).getDevice(BATTERY, CreativeBatteryDevice.class).voltage = 230;
-        DyeColor[] colors = {DyeColor.GREEN, DyeColor.RED, DyeColor.YELLOW};
-        for (int i = 0; i < 3; i++) {
-            BlockPos pos = panel(i).north();
-            DoorState door = DevicesSavedData.load(level).getDevice(pos, DoorDevice.class).state;
-            door.hasLed = door.hasSwitch = true;
-            door.switchOn = i != 1;
-            door.ledColor = colors[i];
-            door.ledVoltage = 1;
-            ((ElectricalDeviceBlock<?>) level.getBlockState(pos).getBlock()).ensureNodesExist(level, pos, level.getBlockState(pos));
-            ((com.switchgear.door.DoorBlockEntity) level.getBlockEntity(pos)).sendData();
-        }
-        InWorldNode plus = new InWorldNode(1, BATTERY);
-        InWorldNode minus = new InWorldNode(0, BATTERY);
-        PanelDevice supply = device(level, 0);
-        PanelDevice big = device(level, 3);
-        for (PanelDevice d : new PanelDevice[]{supply, big}) {
-            Shots.connect(level, plus, d.node(1));
-            Shots.connect(level, minus, d.node(0));
-        }
-        FanKind[] fans = {FanKind.DC_24, FanKind.DC_48, FanKind.AC_230};
-        for (int i = 0; i < 3; i++) {
-            BlockPos pos = panel(3 + i).north();
-            DevicesSavedData.load(level).getDevice(pos, DoorDevice.class).state.fan = fans[i];
-            ((ElectricalDeviceBlock<?>) level.getBlockState(pos).getBlock()).ensureNodesExist(level, pos, level.getBlockState(pos));
-            ((com.switchgear.door.DoorBlockEntity) level.getBlockEntity(pos)).sendData();
-            Shots.connect(level, i == 0 ? supply.node(PowerSupplyDevice.PLUS) : i == 1 ? big.node(PowerSupplyDevice.PLUS) : plus, new InWorldNode(4, pos));
-            Shots.connect(level, i == 0 ? supply.node(PowerSupplyDevice.MINUS) : i == 1 ? big.node(PowerSupplyDevice.MINUS) : minus, new InWorldNode(5, pos));
-        }
-        for (int i = 0; i < 3; i++) {
-            BlockPos pos = panel(i).north();
-            Shots.connect(level, supply.node(PowerSupplyDevice.PLUS), new InWorldNode(0, pos));
-            Shots.connect(level, new InWorldNode(1, pos), new InWorldNode(2, pos));
-            Shots.connect(level, new InWorldNode(3, pos), supply.node(PowerSupplyDevice.MINUS));
-        }
+        if (step == CLICKS * PAUSE)
+            mc.stop();
     }
 }

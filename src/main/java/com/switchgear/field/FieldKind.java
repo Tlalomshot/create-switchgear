@@ -37,7 +37,9 @@ public enum FieldKind {
             4.6f, 1.8f, 9.6f, 2.6f, 1.8f, 9.6f),
             "mains_l1", "mains_l2", "mains_l3", "mains_n", "gen_l1", "gen_l2", "gen_l3", "gen_n", "t1", "t2", "t3", "n_out", "start_1", "start_2"),
     /** Calls an elevator of Create, and shows where it is. */
-    ELEVATOR_STATION("elevator_station", Block.box(4.6, 2, 13.8, 11.4, 14, 16), nodes(9.6f, 14.45f, 15.2f, 6.4f, 14.45f, 15.2f), "plus", "minus");
+    ELEVATOR_STATION("elevator_station", Block.box(4.6, 2, 13.8, 11.4, 14, 16), nodes(9.6f, 14.45f, 15.2f, 6.4f, 14.45f, 15.2f), "plus", "minus"),
+    /** A bag of soil that calls itself an earth. */
+    GROUND_BAG("ground_bag", Shapes.or(Block.box(5.6, 8.6, 13.4, 10.4, 14.4, 16), Block.box(4, 1, 13.8, 12, 9.6, 16)), nodes(8, 14.9f, 14.6f), "pe");
 
     public final String id;
     private final Map<Direction, VoxelShape> shapes = new EnumMap<>(Direction.class);

@@ -45,28 +45,29 @@ import java.util.Map;
 public class SocketBlock extends SimpleElectricalDeviceBlock<SocketDevice> implements IBE<SocketBlockEntity> {
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
     public static final BooleanProperty PLUGGED = BooleanProperty.create("plugged");
-    private static final String[] NODE_NAMES = {"l1", "l2", "l3", "n", "pe", "cable", "cable"};
+    private static final String[] NODE_NAMES = {"l1", "l2", "l3", "n", "pe", "cable", "cable", "l_out", "n_out"};
 
-    private static final VoxelShaper BIG = VoxelShaper.forHorizontal(box(3, 2, 10, 13, 14, 16), Direction.NORTH);
-    private static final VoxelShaper SMALL = VoxelShaper.forHorizontal(box(4, 4, 12, 12, 12, 16), Direction.NORTH);
+    private static final VoxelShaper BIG = VoxelShaper.forHorizontal(box(2, 2, 10, 14, 14, 16), Direction.NORTH);
+    private static final VoxelShaper SMALL = VoxelShaper.forHorizontal(box(4, 4, 11, 12, 13, 16), Direction.NORTH);
 
     public final SocketKind kind;
 
     public SocketBlock(Properties properties, SocketKind kind) {
         super(properties);
         this.kind = kind;
-        registerDefaultState(defaultBlockState().setValue(FACING, Direction.NORTH).setValue(PLUGGED, false));
+        registerDefaultState(defaultBlockState().setValue(FACING, Direction.NORTH).setValue(PLUGGED, false).setValue(SocketStyle.PROPERTY, SocketStyle.ZINC));
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        super.createBlockStateDefinition(builder.add(FACING, PLUGGED));
+        super.createBlockStateDefinition(builder.add(FACING, PLUGGED, SocketStyle.PROPERTY));
     }
 
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
         Direction face = context.getClickedFace();
-        return defaultBlockState().setValue(FACING, face.getAxis().isHorizontal() ? face : context.getHorizontalDirection().getOpposite());
+        return defaultBlockState().setValue(FACING, face.getAxis().isHorizontal() ? face : context.getHorizontalDirection().getOpposite())
+                .setValue(SocketStyle.PROPERTY, SocketStyle.of(context.getItemInHand()));
     }
 
     @Override
@@ -79,12 +80,37 @@ public class SocketBlock extends SimpleElectricalDeviceBlock<SocketDevice> imple
         return Shapes.empty();
     }
 
-    /** A plug goes in, an empty hand pulls it out. */
+    /** A plug that looks like its socket */
+    static ItemStack plug(BlockState socket, SocketKind kind) {
+        ItemStack plug = Switchgear.PLUGS.get(kind.plug()).toStack();
+        return socket.getBlock() instanceof SocketBlock ? socket.getValue(SocketStyle.PROPERTY).set(plug) : plug;
+    }
+
+    @Override
+    public void appendHoverText(ItemStack stack, net.minecraft.world.item.Item.TooltipContext context, List<Component> tooltip, net.minecraft.world.item.TooltipFlag flag) {
+        super.appendHoverText(stack, context, tooltip, flag);
+        tooltip.add(SocketStyle.of(stack).title().copy().withStyle(net.minecraft.ChatFormatting.GRAY));
+        tooltip.add(Component.translatable("switchgear.socket_style.change").withStyle(net.minecraft.ChatFormatting.DARK_GRAY));
+    }
+
+    @Override
+    public ItemStack getCloneItemStack(BlockState state, net.minecraft.world.phys.HitResult target, net.minecraft.world.level.LevelReader level, BlockPos pos, Player player) {
+        return state.getValue(SocketStyle.PROPERTY).set(new ItemStack(this));
+    }
+
+    /** A plug goes in, an empty hand pulls it out, a socket in another look changes this one. */
     @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
                                               Player player, InteractionHand hand, BlockHitResult hit) {
         if (ThreePoleAttachment.isPanelTool(stack))
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        if (stack.is(asItem()) && SocketStyle.of(stack) != state.getValue(SocketStyle.PROPERTY)) {
+            if (!level.isClientSide()) {
+                level.setBlock(pos, state.setValue(SocketStyle.PROPERTY, SocketStyle.of(stack)), Block.UPDATE_ALL);
+                com.simibubi.create.AllSoundEvents.WRENCH_ROTATE.playOnServer(level, pos, 0.6f, 1.1f);
+            }
+            return ItemInteractionResult.SUCCESS;
+        }
         boolean plug = stack.getItem() instanceof PlugItem;
         if (!plug && !(stack.isEmpty() && state.getValue(PLUGGED)))
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
@@ -99,7 +125,7 @@ public class SocketBlock extends SimpleElectricalDeviceBlock<SocketDevice> imple
         } else if (device.machine() != null) {
             device.pull();
             if (!player.isCreative())
-                player.getInventory().placeItemBackInInventory(Switchgear.PLUGS.get(kind).toStack());
+                player.getInventory().placeItemBackInInventory(plug(state, kind));
             CEESoundEvents.playOnServer(level, pos, CEESoundEvents.CONTACT_OPEN.get(), 0.7f, 0.8f);
         }
         return ItemInteractionResult.SUCCESS;
@@ -108,15 +134,18 @@ public class SocketBlock extends SimpleElectricalDeviceBlock<SocketDevice> imple
     @Override
     protected List<ItemStack> getDrops(BlockState state, LootParams.Builder params) {
         List<ItemStack> drops = new ArrayList<>(super.getDrops(state, params));
+        for (ItemStack drop : drops)
+            if (drop.is(asItem()))
+                state.getValue(SocketStyle.PROPERTY).set(drop);
         if (state.getValue(PLUGGED))
-            drops.add(Switchgear.PLUGS.get(kind).toStack());
+            drops.add(plug(state, kind));
         return drops;
     }
 
     @Override
     public Map<Integer, Vec3> getNodePositions(Level level, BlockPos pos, BlockState state) {
         Map<Integer, Vec3> nodes = new HashMap<>();
-        for (int id = 0; id <= SocketDevice.PLUG; id++)
+        for (int id = 0; id <= kind.lastNode(); id++)
             if (id >= SocketDevice.CABLE || kind.hasCore(id))
                 nodes.put(id, getNodePosition(level, pos, state, id));
         return nodes;
@@ -139,7 +168,7 @@ public class SocketBlock extends SimpleElectricalDeviceBlock<SocketDevice> imple
 
     @Override
     public MutableComponent getNodeLabel(Level level, BlockPos pos, BlockState state, int id) {
-        String name = kind == SocketKind.SINGLE_PHASE && id == 0 ? "l" : NODE_NAMES[Math.min(id, SocketDevice.PLUG)];
+        String name = kind != SocketKind.THREE_PHASE && id == 0 ? "l" : NODE_NAMES[id];
         return Component.translatable("switchgear.node." + name);
     }
 

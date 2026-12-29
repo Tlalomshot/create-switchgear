@@ -116,6 +116,9 @@ public class FieldBlockEntity extends SmartBlockEntity implements IHaveGoggleInf
             return false;
         int signal = getBlockState().getValue(FieldBlock.SIGNAL);
         CEELang.builder().add(block.getName()).forGoggles(tooltip);
+        if ((block.kind == FieldKind.SIREN || block.kind == FieldKind.SIGNAL_TOWER || block.kind == FieldKind.ELEVATOR_STATION)
+                && com.switchgear.device.ControlVoltage.isTooHigh(Math.max(shown[0], block.kind == FieldKind.SIGNAL_TOWER ? Math.max(shown[1], shown[2]) : 0)))
+            line(tooltip, "supply", com.switchgear.device.ControlVoltage.warning());
         switch (block.kind) {
             case FLOAT_SWITCH, LIGHT_SENSOR -> {
                 boolean liquid = block.kind == FieldKind.FLOAT_SWITCH;
@@ -137,11 +140,16 @@ public class FieldBlockEntity extends SmartBlockEntity implements IHaveGoggleInf
                 CEELang.builder().add(Component.translatable("switchgear.goggles.field_hint")).style(ChatFormatting.DARK_GRAY).forGoggles(tooltip);
             }
             case ELEVATOR_STATION -> {
-                String state = shown[0] < 18 ? "no_power" : shown[1] < 0.5 ? "no_floor" : shown[1] < 1.5 ? "no_controller" : "ready";
+                String state = !com.switchgear.device.ControlVoltage.isOn(shown[0]) ? "no_power" : shown[1] < 0.5 ? "no_floor" : shown[1] < 1.5 ? "no_controller" : "ready";
                 line(tooltip, "state", Component.translatable("switchgear." + (state.equals("no_floor") || state.equals("no_controller") ? "elevator." : "state.") + state)
                         .withStyle(state.equals("ready") ? ChatFormatting.GREEN : ChatFormatting.GOLD));
                 if (state.equals("ready"))
                     value(tooltip, "elevator_floor", com.switchgear.elevator.ElevatorControllerDevice.display(floor, arrow));
+            }
+            case GROUND_BAG -> {
+                value(tooltip, "ground_resistance", Math.round(FieldDevice.BAG) + " \u03a9");
+                value(tooltip, "current", Math.round(shown[0]) + " mA");
+                CEELang.builder().add(Component.translatable("switchgear.goggles.ground_bag_hint")).style(ChatFormatting.DARK_GRAY).forGoggles(tooltip);
             }
             case SIREN -> value(tooltip, "voltage", Math.round(shown[0]) + "V");
             case SIGNAL_TOWER -> {

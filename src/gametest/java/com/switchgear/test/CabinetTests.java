@@ -209,7 +209,11 @@ public class CabinetTests {
         Kit kit = new Kit(helper);
         FanKind last = null;
         for (FanKind kind : FanKind.values()) {
-            if (last != null && last.dc == kind.dc)
+            for (FanKind weak : FanKind.values())
+                if (kind.strong && !weak.strong && weak.volts == kind.volts)
+                    helper.assertTrue(kind.cooling() >= 5 * weak.cooling() && kind.dc == weak.dc, kind + " is not stronger than " + weak);
+            helper.assertTrue(kind.retired() || List.of(24, 120, 230, 400).contains(kind.volts), kind + " should be gone");
+            if (last != null && last.dc == kind.dc && last.strong == kind.strong)
                 helper.assertTrue(kind.watts > last.watts && kind.volts > last.volts && kind.cooling() > last.cooling(), kind + " after " + last);
             last = kind;
             helper.assertTrue(Kit.craftable(helper, kind.id), kind + " has no recipe");
@@ -228,7 +232,7 @@ public class CabinetTests {
         Switchgear.DOOR.get().onWrenched(helper.getBlockState(door), new UseOnContext(kit.player, InteractionHand.MAIN_HAND, frontHit(helper, door, 6, 9)));
         helper.assertTrue(state.fan == null, "wrench does not take the fan off");
         touch(kit, door, Switchgear.DOOR_SWITCH.toStack(), 8, 5);
-        touch(kit, door, Switchgear.FANS.get(FanKind.DC_12).toStack(), 8, 8);
+        touch(kit, door, Switchgear.FANS.get(FanKind.STRONG_DC_24).toStack(), 8, 8);
         helper.assertTrue(state.hasSwitch && state.fan == null, "a fan over the switch");
         helper.succeed();
     }
@@ -274,13 +278,13 @@ public class CabinetTests {
         helper.startSequence()
                 .thenExecuteAfter(8, () -> {
                     fans[0] = mountFan(kit, a, FanKind.AC_230);
-                    fans[1] = mountFan(kit, b, FanKind.DC_48);
+                    fans[1] = mountFan(kit, b, FanKind.STRONG_DC_24);
                     kit.wire(kit.plus(S1), kit.node(a, 4));
                     kit.wire(kit.minus(S1), kit.node(a, 5));
                     kit.wire(kit.plus(S2), kit.node(b, 4));
                     kit.wire(kit.minus(S2), kit.node(b, 5));
                     kit.ac(S1, 230, 0);
-                    kit.ac(S2, 48, 0);
+                    kit.ac(S2, 24, 0);
                 })
                 .thenExecuteAfter(60, () -> { kit.near(1, fans[0].fanSpeed, 0.05, "AC fan on AC"); kit.near(0, fans[1].fanSpeed, 0.01, "DC fan on AC"); })
                 .thenSucceed();
@@ -294,15 +298,15 @@ public class CabinetTests {
         DoorState[] fan = new DoorState[1];
         helper.startSequence()
                 .thenExecuteAfter(8, () -> {
-                    fan[0] = mountFan(kit, door, FanKind.DC_12);
+                    fan[0] = mountFan(kit, door, FanKind.STRONG_DC_24);
                     kit.wire(kit.plus(S1), kit.node(door, 4));
                     kit.wire(kit.minus(S1), kit.node(door, 5));
-                    kit.volts(S1, 24);
+                    kit.volts(S1, 48);
                 })
                 .thenExecuteAfter(70, () -> {
-                    helper.assertTrue(fan[0].fanBurnt, "12 V fan survived 24 V");
-                    kit.volts(S1, 12);
-                    mountFan(kit, door, FanKind.DC_12);
+                    helper.assertTrue(fan[0].fanBurnt, "24 V fan survived 48 V");
+                    kit.volts(S1, 24);
+                    mountFan(kit, door, FanKind.STRONG_DC_24);
                 })
                 .thenExecuteAfter(60, () -> { helper.assertFalse(fan[0].fanBurnt, "the new fan is burnt too"); kit.near(1, fan[0].fanSpeed, 0.05, "speed of the new fan"); })
                 .thenSucceed();

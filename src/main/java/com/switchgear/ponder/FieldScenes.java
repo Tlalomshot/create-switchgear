@@ -238,7 +238,7 @@ class FieldScenes {
         s.say(on(door, 8, 9), "The operator panel needs a whole door. It finds the PLC of its cabinet by itself, without a data cable",
                 "Operatör paneli kapağın tamamını kaplar. Aynı panodaki PLC'yi kendi bulur, veri kablosu istemez");
         open(s, door, true, false);
-        s.say(Vec3.atLowerCornerOf(door).add(0.5, 0.1, 0.96), "Only give it 24 to 230 V, at + and - on the sill", "Sadece alt eşikteki + ve - uçlarına 24-230 V ver");
+        s.say(Vec3.atLowerCornerOf(door).add(0.5, 0.1, 0.96), "Only give it 24 V, at + and - on the sill", "Sadece alt eşikteki + ve - uçlarına 24 V ver");
         open(s, door, false, false);
         change(s, door, d -> d.hmi = screen(0, 0));
         s.say(on(door, 8, 9), "Its four keys are H1 to H4 in the program. A comment like # H1: START gives a key its name", "Dört tuşu programda H1-H4'tür. # H1: BAŞLAT gibi bir açıklama tuşa ad verir");
@@ -280,13 +280,91 @@ class FieldScenes {
             signal(s, tower, 1 << i);
             s.idle(12);
         }
-        s.say(Vec3.atCenterOf(tower), "24 to 230 V light a lamp, AC or DC", "Lambalar 24-230 V ile yanar, AC de olur DC de");
+        s.say(Vec3.atCenterOf(tower), "24 V light a lamp, AC or DC", "Lambalar 24 V ile yanar, AC de olur DC de");
         s.block(wall, Blocks.SMOOTH_STONE.defaultBlockState());
         s.show(wall);
         BlockPos siren = wall.north();
         place(s, siren, FieldKind.SIREN, Direction.NORTH);
         signal(s, siren, 1);
         s.say(Vec3.atCenterOf(siren), "The siren wails as long as it gets the same voltage", "Siren de aynı voltajı aldığı sürece çalar");
+        s.end();
+    }
+
+    static void guide(SceneBuilder builder, SceneBuildingUtil util) {
+        Stage s = new Stage(builder, util, "guide", "Wiring with the guide", "Rehberle bağlantı yapmak");
+        BlockPos[] p = s.panels(3, 3);
+        ItemStack guide = Switchgear.WIRING_GUIDE.toStack();
+        s.device(p[0], "mccb");
+        s.device(p[1], FULL, Switchgear.CONTACTORS.values().iterator().next().toStack());
+        s.device(p[2], FULL, Switchgear.THERMAL_RELAY.toStack());
+        BlockPos motor = new BlockPos(3, 1, 1);
+        s.motor(motor, MotorKind.KW_10);
+        Vec3 box = Vec3.atLowerCornerOf(motor).add(0.5, 0.95, 0.5);
+        s.say(front(p[1]), "Right-click into the air with the guide, and choose a circuit. It lists what you need", "Rehberle havaya sağ tıkla ve bir şema seç. Hangi cihazların gerektiğini de yazar");
+        s.click(front(p[0]), guide);
+        s.click(front(p[1]), guide);
+        s.click(front(p[2]), guide);
+        s.click(box, guide);
+        s.say(front(p[1]), "Then click on the devices in the order that it asks for. Sneak and right-click to go back", "Sonra istediği sırayla cihazlara tıkla. Eğilip sağ tıklarsan bir adım geri alır");
+        s.say(front(p[0]), "Put it into the other hand and take wire. The two terminals that come next are blinking", "Rehberi öbür eline, kabloyu ana eline al. Sıradaki iki uç yanıp söner");
+        s.box(motor, true, 7);
+        s.say(box, "Wires where they do not belong are marked in red", "Yanlış yere bağlanan kabloları kırmızıyla gösterir");
+        s.turn(motor, 256);
+        s.end();
+    }
+
+    static void encoder(SceneBuilder builder, SceneBuildingUtil util) {
+        Stage s = new Stage(builder, util, "encoder", "Watching the speed of a motor", "Motorun devrini izlemek");
+        BlockPos[] p = s.panels(1);
+        s.device(p[0], "speed_relay");
+        s.change(p[0], tag -> tag.putDouble("Shown1", 1));
+        BlockPos motor = new BlockPos(1, 1, 1);
+        s.motor(motor, MotorKind.KW_15);
+        Vec3 top = Vec3.atLowerCornerOf(motor).add(0.5, 0.95, 0.5);
+        s.click(top, Switchgear.ENCODER.toStack());
+        s.scene.world().modifyBlock(motor, state -> state.setValue(com.switchgear.motor.MotorBlock.ENCODER, true), false);
+        s.say(top, "Right-click a motor with the encoder. It sits behind the fan, and has two terminals next to the terminal box", "Enkoderle motora sağ tıkla. Pervanenin arkasına takılır, klemens kutusunun yanında iki ucu olur");
+        s.say(front(p[0]), "Connect them to S1 and S2 of the speed relay, and 24 V to A1 and A2", "Bunları devir rölesinin S1 ve S2 uçlarına bağla, A1 ve A2'ye 24 V ver");
+        s.say(at(p[0], 8, 7), "Hold right-click to choose the speed", "Sağ tıkı basılı tutup devri seç");
+        s.turn(motor, 256);
+        s.change(p[0], tag -> { tag.putDouble("Shown0", 256); tag.putDouble("Shown2", 1); });
+        s.say(front(p[0]), "When the motor gets there, 15-18 and 15-28 close and 15-16 opens", "Motor o devre ulaşınca 15-18 ve 15-28 kapanır, 15-16 açılır");
+        s.say(front(p[0]), "With a slip ring motor, this joins the rings exactly when it is fast enough. A broken wire counts as a standing motor", "Bilezikli motorda dirençleri tam hızlandığı anda devreden çıkarır. Kablo koparsa motoru duruyor sayar");
+        s.end();
+    }
+
+    static void heater(SceneBuilder builder, SceneBuildingUtil util) {
+        Stage s = new Stage(builder, util, "heater", "Heating with electricity", "Elektrikle ısıtmak");
+        var levels = com.switchgear.heater.HeaterBlock.HEAT_LEVEL;
+        BlockPos single = new BlockPos(3, 1, 2), three = new BlockPos(1, 1, 2);
+        for (var kind : com.switchgear.heater.HeaterKind.values()) {
+            BlockPos pos = kind.threePhase() ? three : single;
+            s.block(pos, Switchgear.HEATERS.get(kind).get().defaultBlockState());
+            s.show(pos);
+        }
+        s.say(Vec3.atCenterOf(single), "The induction heater for one phase takes 230 V at L and N, and needs 3 kW", "Monofaze indüksiyon ısıtıcısı L ve N uçlarından 230 V alır, 3 kW çeker");
+        s.scene.world().modifyBlock(single, state -> state.setValue(levels, com.simibubi.create.content.processing.burner.BlazeBurnerBlock.HeatLevel.KINDLED), false);
+        s.say(Vec3.atCenterOf(single), "After a few seconds it is as hot as a blaze burner", "Birkaç saniyede blaze ocağı kadar ısınır");
+        s.scene.world().modifyBlock(three, state -> state.setValue(levels, com.simibubi.create.content.processing.burner.BlazeBurnerBlock.HeatLevel.SEETHING), false);
+        s.say(Vec3.atCenterOf(three), "The one for three phases takes 12 kW at U, V and W, and superheats", "Trifaze olan U, V, W uçlarından 12 kW çeker ve süper ısıtır");
+        for (BlockPos pos : new BlockPos[]{single, three}) {
+            s.block(pos.above(), com.simibubi.create.AllBlocks.BASIN.getDefaultState());
+            s.show(pos.above());
+        }
+        s.say(Vec3.atCenterOf(three.above()), "Put a basin or the tank of a boiler on it", "Üstüne karıştırma kabı ya da buhar kazanının tankını koy");
+        s.say(Vec3.atCenterOf(three), "With one phase missing it only gets half of its power, and does not superheat any more", "Bir faz eksikse gücü yarıya iner, süper ısıtamaz");
+        s.end();
+    }
+
+    static void groundBag(SceneBuilder builder, SceneBuildingUtil util) {
+        Stage s = new Stage(builder, util, "ground_bag", "Earthing with a bag of soil", "Poşetle topraklama").close();
+        BlockPos[] p = s.panels(1);
+        s.device(p[0], "inverter");
+        BlockPos bag = p[0].west();
+        place(s, bag, FieldKind.GROUND_BAG, Direction.WEST);
+        s.say(Vec3.atCenterOf(bag), "No soil near the panel? Hang some of it on its side, and connect PE", "Panonun yanında toprak mı yok? Poşetle yanına as, PE'yi bağla");
+        s.say(Vec3.atCenterOf(bag), "It has 2000 Ω, a real ground rod has 1 Ω. An RCD of 30 mA trips with it, a fuse does not notice anything", "Direnci 2000 Ω, gerçek toprak çubuğu ise 1 Ω. 30 mA'lik kaçak akım rölesi atar, sigortanın haberi bile olmaz");
+        s.say(Vec3.atCenterOf(bag), "The electrician was here, and it looked like this when they left", "Usta geldi, baktı, \"bu iş görür\" dedi");
         s.end();
     }
 
@@ -312,7 +390,7 @@ class FieldScenes {
         s.change(panel, tag -> { tag.putInt("State", 6); tag.putString("Floor", "1"); });
         s.say(at(panel, 8, 8), "The controller needs 24 V at L+ and M. It finds the closest elevator, or click on a contact with it first to choose one",
                 "Kart L+ ve M'ye 24 V ister. En yakın asansörü kendisi bulur, başkası için önce kartla onun kontağına tıkla");
-        s.say(Vec3.atCenterOf(low.east()), "Put a call station next to the contact of every floor, and give it 24 to 230 V", "Her katın kontağının yanına bir çağrı paneli koy ve 24-230 V ver");
+        s.say(Vec3.atCenterOf(low.east()), "Put a call station next to the contact of every floor, and give it 24 V", "Her katın kontağının yanına bir çağrı paneli koy ve 24 V ver");
         s.click(Vec3.atCenterOf(high.east()));
         signal(s, high.east(), 2);
         s.change(panel, tag -> { tag.putInt("State", 5); tag.putInt("Arrow", 1); });
@@ -358,6 +436,16 @@ class FieldScenes {
         s.end();
     }
 
+    static void rectifier(SceneBuilder builder, SceneBuildingUtil util) {
+        Stage s = new Stage(builder, util, "bridge_rectifier", "Bridge rectifier", "Köprü diyot").close();
+        BlockPos[] p = s.panels(1);
+        s.device(p[0], LEFT, item("bridge_rectifier"));
+        s.say(at(p[0], 11, 13), "Alternating voltage goes in at the top, for example from a transformer. The two sides are alike", "AC voltaj üstteki iki uçtan girer, mesela trafodan. Hangisinin hangisi olduğu fark etmez");
+        s.say(at(p[0], 11, 3), "Direct voltage comes out at the bottom, plus at the red side", "DC alttan çıkar, artı kırmızı taraftadır");
+        s.say(at(p[0], 11, 8), "It carries 25 A. When it gets too hot it stops until it has cooled down", "25 A taşır. Çok ısınırsa durur, soğuyunca devam eder");
+        s.end();
+    }
+
     static void compensation(SceneBuilder builder, SceneBuildingUtil util) {
         Stage s = new Stage(builder, util, "compensation", "Compensating reactive power", "Kompanzasyon").close();
         BlockPos[] p = s.panels(3);
@@ -377,6 +465,28 @@ class FieldScenes {
                 "Kontaktörler kondansatörleri devreye alır. L1 ve L2 üstte, L3 sol alttadır");
         s.change(p[0], tag -> { tag.putDouble("Shown0", 4000); tag.putDouble("Shown1", 500); });
         s.say(at(p[0], 8, 9.4), "The current in the line falls. A click changes the target", "Hattaki akım düşer. Tıklayarak hedefi değiştirebilirsin");
+        s.device(p[1], "shunt_reactor_5kvar");
+        s.say(front(p[1]), "Too many capacitors are not good either. A shunt reactor on the same line takes what is left over", "Kondansatör fazla gelirse o da iyi değildir. Aynı hatta takılan şönt reaktör fazlasını çeker");
+        s.end();
+    }
+
+    static void harmonics(SceneBuilder builder, SceneBuildingUtil util) {
+        Stage s = new Stage(builder, util, "harmonics", "Harmonics of frequency converters", "Sürücülerin harmonikleri").close();
+        BlockPos[] p = s.panels(3);
+        s.device(p[2], "inverter_big");
+        s.device(p[0], LEFT, item("capacitor_5kvar"));
+        s.change(p[2], tag -> tag.putDouble("Shown0", 256));
+        s.change(p[0], LEFT, tag -> { tag.putDouble("Shown0", 231); tag.putDouble("Shown1", 7.2); });
+        s.say(front(p[2]), "A converter does not draw a clean wave. The bigger its load, the more it distorts the voltage of its line", "Sürücü düzgün bir dalga çekmez. Yükü büyüdükçe hattın voltajını daha çok bozar");
+        s.say(at(p[0], 11, 7), "Everything on the same line gets it. Above 3 % a plain capacitor overheats, smokes and bursts, and transformers get hotter", "Bu, aynı hattaki her şeye gelir. %3'ün üstünde düz kondansatör ısınır, duman çıkarır ve patlar, trafolar da daha çok ısınır");
+        s.change(p[0], LEFT, tag -> tag.putBoolean("Burst", true));
+        s.say(at(p[0], 11, 7), "A copper sheet repairs it. Capacitors with a reactor of their own do not mind harmonics", "Bakır levhayla onarılır. Filtreli kondansatör ise harmonikten etkilenmez");
+        s.device(p[1], "line_reactor_500a");
+        s.say(front(p[1]), "A line reactor between the supply and the converter lets only half of it through", "Besleme ile sürücü arasına konan hat reaktörü harmoniğin yarısını geçirir");
+        s.device(p[1], "harmonic_filter");
+        s.change(p[1], tag -> { tag.putDouble("Shown0", 0.6); tag.putDouble("Shown1", 11.3); tag.putDouble("Shown2", 75); tag.putDouble("Shown3", 400); });
+        s.say(front(p[1]), "The harmonic filter cleans the whole line, up to 150 A of harmonics. The line goes on from its lower terminals", "Harmonik filtre bütün hattı temizler, 150 A harmoniğe kadar yeter. Hat alt uçlarından devam eder");
+        s.say(at(p[1], 10, 9), "The bars show what is left. The energy meter has a page for it too, called THD", "Çubuklar kalan kirliliği gösterir. Enerji analizöründe de THD sayfası vardır");
         s.end();
     }
 
@@ -460,6 +570,50 @@ class FieldScenes {
                 "Giriş kesilince yük bunu fark etmez. Batarya tam yükte iki dakika dayanır");
         s.say(terminal(p[0], BOTTOM[1]), "11-14 closes while it runs from the battery, for an alarm. With 400 V these are T2 and T3 instead",
                 "Bataryadan çalışırken 11-14 kapanır, alarm için kullan. 400 V seçiliyse bu uçlar T2 ve T3 olur");
+        s.end();
+    }
+
+    static void slipRing(SceneBuilder builder, SceneBuildingUtil util) {
+        Stage s = new Stage(builder, util, "slip_ring", "Starting a slip ring motor", "Bilezikli motora yol vermek");
+        BlockPos[] p = s.panels(3, 3);
+        ItemStack contactor = Switchgear.CONTACTORS.values().iterator().next().toStack();
+        s.device(p[0], "rotor_resistor");
+        s.device(p[1], "rotor_resistor");
+        s.device(p[2], FULL, contactor);
+        BlockPos motor = new BlockPos(3, 1, 1);
+        s.motor(motor, MotorKind.SLIP_RING_20);
+        Vec3 box = Vec3.atLowerCornerOf(motor).add(0.5, 0.95, 0.5);
+        s.click(box);
+        s.box(motor, true, 7);
+        s.say(box, "U, V and W get the supply. The rotor has terminals too: K, L and M. As long as they are open, the motor does not turn", "U, V, W şebekeye bağlanır. Rotorun da uçları vardır: K, L, M. Bunlar açıkken motor dönmez");
+        s.box(motor, true, 127);
+        s.say(front(p[0]), "Connect them to the rotor resistors, from K, L, M at the top. Join the three lower terminals of the last one", "Bunları direnç bankasının üstteki K, L, M uçlarına bağla. Son bankanın alttaki üç ucunu birleştir");
+        s.turn(motor, 128);
+        s.say(at(p[0], 8, 4.2), "With resistors it pulls hard with little current. Hold right-click on the button to choose them, the tooltip of the motor says how many ohms", "Dirençliyken az akımla güçlü kalkar. Değeri düğmeden seç, kaç ohm gerektiği motorun açıklamasında yazar");
+        s.say(front(p[2]), "Then contactors take the resistors out one after the other. The last one joins K, L and M", "Sonra kontaktörler dirençleri sırayla devreden çıkarır. Sonuncusu K, L, M'yi birleştirir");
+        s.turn(motor, 256);
+        s.change(p[0], tag -> tag.putDouble("Shown3", 480));
+        s.say(front(p[0]), "Do not leave the resistors in. They glow, and melt at 600 °C. An iron sheet repairs them", "Dirençleri devrede unutma. Kızarır, 600 °C'de erir. Demir levhayla onarılır");
+        s.end();
+    }
+
+    static void synchronous(SceneBuilder builder, SceneBuildingUtil util) {
+        Stage s = new Stage(builder, util, "synchronous", "The synchronous motor", "Senkron motor");
+        BlockPos[] p = s.panels(1);
+        s.device(p[0], LEFT, item("smps_24v"));
+        BlockPos motor = new BlockPos(1, 1, 1);
+        s.motor(motor, MotorKind.SYNCHRONOUS_50);
+        Vec3 box = Vec3.atLowerCornerOf(motor).add(0.5, 0.95, 0.5);
+        s.click(box);
+        s.box(motor, true, 7);
+        s.turn(motor, 243);
+        s.say(box, "Start it with U, V and W only, and with little load. It gets almost to full speed", "Önce yalnız U, V, W ile ve az yükle çalıştır. Tam hıza yaklaşır ama ulaşamaz");
+        s.box(motor, true, 63);
+        s.turn(motor, 256);
+        s.say(at(p[0], 11, 8), "Then give 24 V DC to F+ and F-. It is pulled into step, and does not slow down any more, whatever the load", "Sonra F+ ve F- uçlarına 24 V DC ver. Şebekeyle kilitlenir, yük artsa da artık yavaşlamaz");
+        s.say(box, "With the DC on from the beginning it cannot start", "DC baştan verilirse kalkamaz");
+        s.say(at(p[0], 11, 8), "The excitation chooses the power factor: 12 V takes reactive power, 36 or 48 V gives it to the line, like a capacitor bank", "Uyartım cos φ'yi belirler: 12 V'ta reaktif güç çeker, 36 ya da 48 V'ta kondansatör gibi hatta verir");
+        s.say(box, "Too much load or too little excitation, and it falls out of step", "Fazla yükte ya da az uyartımda kilidi kopar");
         s.end();
     }
 

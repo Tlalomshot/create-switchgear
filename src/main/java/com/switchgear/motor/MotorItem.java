@@ -24,10 +24,16 @@ public class MotorItem extends BlockItem {
         if (PanoConfig.SPEC.isLoaded())
             tooltip.add(Component.translatable("switchgear.tooltip.motor.stress", String.format("%,.0f", kind.stress()), kind.ratedRpm())
                     .withStyle(ChatFormatting.GRAY));
+        if (!kind.isSlipRing() && !kind.isSynchronous())
+            tooltip.add(Component.translatable("switchgear.tooltip.motor.slip", Math.round(kind.ratedRpm() - kind.slip())).withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable("switchgear.tooltip.motor.current", String.format("%.1f", kind.lineAmps()),
                 String.format("%.0f", kind.lineAmps() * 6.5)).withStyle(ChatFormatting.GRAY));
         if (kind.isHighVoltage())
             tooltip.add(Component.translatable("switchgear.tooltip.motor.690").withStyle(ChatFormatting.GRAY));
+        if (kind.isSlipRing())
+            tooltip.add(Component.translatable("switchgear.tooltip.motor.slip_ring", String.format("%.1f", 230 / kind.amps * 0.6)).withStyle(ChatFormatting.GRAY));
+        if (kind.isSynchronous())
+            tooltip.add(Component.translatable("switchgear.tooltip.motor.synchronous").withStyle(ChatFormatting.GRAY));
         if (kind.isTwoSpeed())
             tooltip.add(Component.translatable("switchgear.tooltip.motor.dahlander").withStyle(ChatFormatting.GRAY));
         if (kind.isBig())

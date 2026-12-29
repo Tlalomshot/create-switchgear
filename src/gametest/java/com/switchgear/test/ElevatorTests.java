@@ -6,6 +6,8 @@ import com.simibubi.create.content.contraptions.elevator.ElevatorContactBlock;
 import com.simibubi.create.content.contraptions.elevator.ElevatorPulleyBlock;
 import com.simibubi.create.content.contraptions.elevator.ElevatorPulleyBlockEntity;
 import com.switchgear.Switchgear;
+import com.switchgear.drive.HeavyPulleyBlock;
+import com.switchgear.drive.HeavyPulleyBlockEntity;
 import com.switchgear.elevator.ElevatorControllerDevice;
 import com.switchgear.elevator.ElevatorControllerDevice.State;
 import com.switchgear.elevator.ElevatorQueue;
@@ -45,6 +47,11 @@ public class ElevatorTests {
         boolean switched;
 
         Shaft(GameTestHelper helper) {
+            this(helper, AllBlocks.ELEVATOR_PULLEY.getDefaultState());
+        }
+
+        /** With the pulley of Create or the own one */
+        Shaft(GameTestHelper helper, BlockState pulley) {
             this.helper = helper;
             kit = new Kit(helper);
             kit.battery(BATTERY);
@@ -54,7 +61,6 @@ public class ElevatorTests {
                 for (int y = 1; y <= 13; y++)
                     for (int z = 3; z <= 5; z++)
                         helper.setBlock(new BlockPos(x, y, z), Blocks.AIR);
-            BlockState pulley = AllBlocks.ELEVATOR_PULLEY.getDefaultState();
             helper.setBlock(PULLEY, pulley);
             motor(true);
             helper.setBlock(new BlockPos(5, FLOORS[0], 4), AllBlocks.REDSTONE_CONTACT.getDefaultState().setValue(BlockStateProperties.FACING, Direction.EAST));
@@ -177,6 +183,168 @@ public class ElevatorTests {
                 .thenExecuteAfter(20, () -> {
                     helper.assertTrue(shaft.controller.state == State.NO_POWER, "without power it is " + shaft.controller.state);
                     helper.assertTrue(shaft.kit.device(Shaft.station(6), FieldDevice.class).pressCall(true) != null, "a station works without power");
+                })
+                .thenSucceed();
+    }
+
+    // ---- the own pulley
+
+    private static HeavyPulleyBlockEntity pulley(GameTestHelper helper, BlockPos pos) {
+        return (HeavyPulleyBlockEntity) helper.getLevel().getBlockEntity(helper.absolutePos(pos));
+    }
+
+    private static float height(GameTestHelper helper) {
+        return pulley(helper, PULLEY).offset;
+    }
+
+    /** It waits for a controller, stops when that loses its voltage, and goes on afterwards. */
+    @GameTest(template = "empty", timeoutTicks = 2500)
+    public static void ownPulleyNeedsAController(GameTestHelper helper) {
+        Shaft shaft = new Shaft(helper, Switchgear.PULLEY.get().defaultBlockState());
+        float[] at = new float[1];
+        helper.startSequence()
+                .thenExecuteAfter(10, shaft::assemble)
+                .thenExecuteAfter(30, () -> {
+                    helper.assertTrue(pulley(helper, PULLEY).running && pulley(helper, PULLEY).movedContraption != null, "no car");
+                    helper.assertFalse(pulley(helper, PULLEY).isDriven() || helper.getBlockState(PULLEY).getValue(HeavyPulleyBlock.LIT), "driven by nobody");
+                    at[0] = height(helper);
+                    // A call from Create itself
+                    BlockPos top = helper.absolutePos(Shaft.contact(10));
+                    BlockState state = helper.getLevel().getBlockState(top);
+                    ((ElevatorContactBlock) state.getBlock()).callToContactAndUpdate(shaft.column(), state, helper.getLevel(), top, false);
+                })
+                .thenExecuteAfter(60, () -> {
+                    helper.assertTrue(Math.abs(height(helper) - at[0]) < 0.01, "moves without a controller, from " + at[0] + " to " + height(helper));
+                    shaft.wire();
+                })
+                .thenWaitUntil(() -> helper.assertTrue(at[0] - height(helper) > 2, "does not start with a controller, at " + height(helper)))
+                .thenExecute(() -> {
+                    helper.assertTrue(helper.getBlockState(PULLEY).getValue(HeavyPulleyBlock.LIT), "the lamp is dark");
+                    shaft.kit.volts(BATTERY, 0);
+                })
+                .thenExecuteAfter(60, () -> {
+                    at[0] = height(helper);
+                    helper.assertTrue(at[0] > 2, "came to the top without power");
+                    helper.assertFalse(helper.getBlockState(PULLEY).getValue(HeavyPulleyBlock.LIT), "the lamp is still lit");
+                })
+                .thenExecuteAfter(40, () -> {
+                    helper.assertTrue(Math.abs(height(helper) - at[0]) < 0.01, "does not stand still without power");
+                    shaft.kit.volts(BATTERY, 24);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(!shaft.stops.isEmpty() && shaft.stops.getLast() == 10 && Math.abs(height(helper) - 1) < 0.1, "stops " + shaft.stops + " at " + height(helper)))
+                .thenExecute(() -> shaft.press(2, true))
+                .thenWaitUntil(() -> helper.assertTrue(shaft.stops.getLast() == 2, "stops " + shaft.stops))
+                .thenSucceed();
+    }
+
+    /** What a trip of eight blocks is like: its ticks, and the hardest jolt while it starts and stops. */
+    private static class Trip {
+        int ticks;
+        double jolt;
+        boolean done;
+        private double last = Double.NaN;
+        private double speed;
+
+        void tick(ElevatorPulleyBlockEntity pulley) {
+            if (done || pulley.movedContraption == null)
+                return;
+            double y = pulley.movedContraption.getY();
+            if (!Double.isNaN(last)) {
+                double now = y - last;
+                jolt = Math.max(jolt, Math.abs(now - speed));
+                speed = now;
+                ticks++;
+            }
+            last = y;
+            done = pulley.offset < 1.02 && Math.abs(speed) < 0.01;
+        }
+    }
+
+    private static void race(GameTestHelper helper, int rpm, double faster) {
+        Trip[] trips = {new Trip(), new Trip()};
+        Shaft shaft = new Shaft(helper, AllBlocks.ELEVATOR_PULLEY.getDefaultState());
+        int[] round = {-1};
+        helper.onEachTick(() -> {
+            if (round[0] >= 0)
+                trips[round[0]].tick((ElevatorPulleyBlockEntity) helper.getLevel().getBlockEntity(helper.absolutePos(PULLEY)));
+        });
+        Runnable speed = () -> helper.getLevel().getBlockEntity(helper.absolutePos(PULLEY.east()), com.simibubi.create.AllBlockEntityTypes.MOTOR.get()).orElseThrow()
+                .getBehaviour(com.simibubi.create.foundation.blockEntity.behaviour.scrollValue.ScrollValueBehaviour.TYPE).setValue(rpm);
+        Runnable go = () -> {
+            helper.assertTrue(shaft.controller.state == State.READY, "is " + shaft.controller.state);
+            round[0]++;
+            shaft.press(10, false);
+        };
+        helper.startSequence()
+                .thenExecuteAfter(10, () -> { speed.run(); shaft.wire(); })
+                .thenExecuteAfter(10, shaft::assemble)
+                .thenExecuteAfter(60, go)
+                .thenWaitUntil(() -> helper.assertTrue(trips[0].done, "the one of Create is on its way"))
+                .thenExecuteAfter(60, () -> shaft.press(2, true))
+                .thenWaitUntil(() -> helper.assertTrue(shaft.stops.getLast() == 2, "on its way back"))
+                .thenExecuteAfter(5, shaft::assemble)
+                .thenExecuteAfter(5, () -> helper.setBlock(PULLEY, Switchgear.PULLEY.get().defaultBlockState()))
+                .thenExecuteAfter(10, shaft::assemble)
+                .thenExecuteAfter(120, go)
+                .thenWaitUntil(() -> helper.assertTrue(trips[1].done, "the own one is on its way"))
+                .thenExecute(() -> {
+                    com.mojang.logging.LogUtils.getLogger().info("[yaris] {} RPM: Create {} tick, sarsinti {}; bizim {} tick, sarsinti {}", rpm, trips[0].ticks,
+                            String.format("%.3f", trips[0].jolt), trips[1].ticks, String.format("%.3f", trips[1].jolt));
+                    helper.assertTrue(trips[1].ticks * faster < trips[0].ticks, "takes " + trips[1].ticks + " ticks instead of " + trips[0].ticks);
+                    helper.assertTrue(trips[1].jolt < trips[0].jolt, "jolts by " + trips[1].jolt + ", Create by " + trips[0].jolt);
+                })
+                .thenSucceed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 2500)
+    public static void ownPulleyIsFasterWhenSlow(GameTestHelper helper) {
+        race(helper, 32, 1.2);
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 2500)
+    public static void ownPulleyIsFasterWhenFast(GameTestHelper helper) {
+        race(helper, 240, 1.1);
+    }
+
+    private static float stress(GameTestHelper helper, BlockPos pos) {
+        HeavyPulleyBlockEntity pulley = pulley(helper, pos);
+        return pulley.getOrCreateNetwork().members.get(pulley);
+    }
+
+    /** Twelve SU per RPM for every block, and two pulleys share them. */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void biggerCarsAreHeavier(GameTestHelper helper) {
+        Shaft shaft = new Shaft(helper, Switchgear.PULLEY.get().defaultBlockState());
+        BlockPos second = PULLEY.west();
+        helper.setBlock(second, Switchgear.PULLEY.get().defaultBlockState());
+        BlockPos car = new BlockPos(5, FLOORS[0], 4);
+        helper.startSequence()
+                .thenExecuteAfter(10, () -> {
+                    helper.assertTrue(Math.abs(stress(helper, PULLEY) - HeavyPulleyBlockEntity.EMPTY) < 0.01, "without a car " + stress(helper, PULLEY));
+                    shaft.assemble();
+                })
+                .thenExecuteAfter(20, () -> {
+                    helper.assertTrue(pulley(helper, PULLEY).load() == 1 && Math.abs(stress(helper, PULLEY) - 12) < 0.01, "one block takes " + stress(helper, PULLEY));
+                    shaft.assemble();
+                })
+                .thenExecuteAfter(20, () -> {
+                    helper.assertTrue(Math.abs(stress(helper, PULLEY) - HeavyPulleyBlockEntity.EMPTY) < 0.01, "still heavy after it was taken apart: " + stress(helper, PULLEY));
+                    // Slime holds the car together, and the second pulley hangs above it.
+                    for (BlockPos pos : List.of(car.west(), car.west().north(), car.west().south()))
+                        helper.setBlock(pos, Blocks.SLIME_BLOCK);
+                    shaft.assemble();
+                })
+                .thenExecuteAfter(20, () -> {
+                    int blocks = pulley(helper, PULLEY).movedContraption.getContraption().getBlocks().size();
+                    helper.assertTrue(blocks == 4, "the car has " + blocks + " blocks");
+                    for (BlockPos pos : List.of(PULLEY, second))
+                        helper.assertTrue(pulley(helper, pos).load() == 2 && Math.abs(stress(helper, pos) - 24) < 0.01, "takes " + stress(helper, pos) + " for " + pulley(helper, pos).load() + " blocks");
+                    // Saved and loaded
+                    var tag = pulley(helper, PULLEY).saveWithoutMetadata(helper.getLevel().registryAccess());
+                    var copy = new HeavyPulleyBlockEntity(Switchgear.PULLEY_BLOCK_ENTITY.get(), PULLEY, Switchgear.PULLEY.get().defaultBlockState());
+                    copy.loadWithComponents(tag, helper.getLevel().registryAccess());
+                    helper.assertTrue(copy.load() == 2, "forgets its load");
+                    helper.assertTrue(Kit.craftable(helper, "electric_elevator_pulley"), "no recipe");
                 })
                 .thenSucceed();
     }

@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shapeless","category":"misc","ingredients":[{"item":"electroenergetics:electrical_panel"},{"item":"switchgear:din_rail"},{"item":"minecraft:gray_dye"},{"item":"create:iron_sheet"}],"result":{"id":"switchgear:load_center","count":1}}

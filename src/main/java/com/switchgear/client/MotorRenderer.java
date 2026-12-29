@@ -61,15 +61,25 @@ public class MotorRenderer extends KineticBlockEntityRenderer<MotorBlockEntity> 
         if (!(state.getBlock() instanceof MotorBlock block))
             return;
         MotorKind kind = block.kind;
+        ms.pushPose();
+        MotorShake.move(be, partialTicks, ms);
+        MotorShake.body(be, ms, buffer);
+        box(be, kind, state, partialTicks, ms, buffer, light);
+        ms.popPose();
+    }
+
+    private static void box(MotorBlockEntity be, MotorKind kind, BlockState state, float partialTicks, PoseStack ms, MultiBufferSource buffer, int light) {
         VertexConsumer solid = buffer.getBuffer(RenderType.solid());
         float open = be.lid < 0 ? (be.boxOpen ? 1 : 0) : Mth.lerp(partialTicks, be.prevLid, be.lid);
         float hingeX = (8 + kind.boxHalf) / 16;
         float hingeY = kind.boxTop / 16;
-        part(PanoPartialModels.MOTOR_LID.get(kind), state)
+        part(PanoPartialModels.MOTOR_LID.get(kind)[state.getValue(com.switchgear.motor.MotorStyle.PROPERTY).ordinal()], state)
                 .translate(hingeX, hingeY, 0)
                 .rotateZDegrees(OPEN_ANGLE * open)
                 .translate(-hingeX, -hingeY, 0)
                 .light(light).renderInto(ms, solid);
+        if (com.switchgear.motor.Encoder.isOn(state))
+            encoder(kind, state, ms, solid, light);
         if (open == 0)
             return;
         int[] colors = kind.threePhase() ? THREE_PHASE : SINGLE_PHASE;
@@ -85,6 +95,25 @@ public class MotorRenderer extends KineticBlockEntityRenderer<MotorBlockEntity> 
                     .scale(1, 1, (float) way.length() * 16)
                     .color(colors[i])
                     .light(light).renderInto(ms, solid);
+        }
+    }
+
+    /** Behind the fan, with a cable along the housing to its two terminals. */
+    private static void encoder(MotorKind kind, BlockState state, PoseStack ms, VertexConsumer solid, int light) {
+        Vec3 plug = kind.encoder.getNodePos(Direction.NORTH, 0);
+        double x = plug.x, y = plug.y - 0.1 / 16, start = plug.z + 2.8 / 16, end = (kind.rear + 0.9) / 16;
+        // Along the widest part of the housing, or past the box, if that is wider.
+        double side = Math.min(x, 0.5 - (kind.width / 2 + 0.4) / 16);
+        part(PanoPartialModels.ENCODER, state).translate(0, 0, kind.rear / 16).light(light).renderInto(ms, solid);
+        part(PanoPartialModels.ENCODER_PLUG, state).translate((float) x, (float) y, (float) plug.z).light(light).renderInto(ms, solid);
+        Vec3[] way = {new Vec3(x, y, start), new Vec3(side, y, start), new Vec3(side, 0.5, start), new Vec3(side, 0.5, end), new Vec3(0.5, 0.5, end)};
+        for (int i = 0; i + 1 < way.length; i++) {
+            Vec3 from = way[i], to = way[i + 1].subtract(from);
+            if (to.length() < 0.01)
+                continue;
+            part(PanoPartialModels.MOTOR_CORE, state).translate((float) from.x, (float) from.y, (float) from.z)
+                    .rotateY((float) Math.atan2(to.x, to.z)).rotateX((float) -Math.atan2(to.y, Math.hypot(to.x, to.z)))
+                    .scale(1.2f, 1.2f, (float) to.length() * 16 + 0.5f).color(0xff2b2b2e).light(light).renderInto(ms, solid);
         }
     }
 

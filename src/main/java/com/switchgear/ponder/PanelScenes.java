@@ -245,7 +245,7 @@ class PanelScenes {
         Stage s = new Stage(builder, util, "panel_transformer", "Voltage for the control circuit", "Kumanda devresi için gerilim").close();
         BlockPos[] p = s.panels(1);
         s.device(p[0], LEFT, item("transformer_380_220"));
-        s.device(p[0], RIGHT, item("transformer_220_24"));
+        s.device(p[0], RIGHT, item("transformer_380_24"));
         s.say(at(p[0], 11, 8), "These transformers make smaller AC voltages for coils, relays and lamps",
                 "Bu trafolar bobin, röle ve lambalar için daha düşük AC gerilim üretir");
         s.say(terminal(p[0], 6), "The primary is at the top. 400 V goes between two phases, 230 V between a phase and N",
@@ -263,12 +263,9 @@ class PanelScenes {
         Stage s = new Stage(builder, util, "power_supply", "Steady DC from a power supply", "Güç kaynağından sabit DC").close();
         BlockPos[] p = s.panels(1);
         s.device(p[0], LEFT, item("smps_24v"));
-        s.device(p[0], RIGHT, item("smps_48v"));
         s.say(terminal(p[0], 6), "The mains go to L and N at the top, AC or DC from 85 to 280 V", "Şebeke üstteki L ve N uçlarına girer, 85-280 V AC ya da DC olabilir");
         s.change(p[0], LEFT, tag -> tag.putInt("State", 1));
-        s.change(p[0], RIGHT, tag -> tag.putInt("State", 1));
-        s.say(terminal(p[0], 19), "V+ and V- at the bottom give 12, 24, 36 or 48 V DC, however much the input varies",
-                "Alttaki V+ ve V- uçları, giriş oynasa bile 12, 24, 36 veya 48 V DC verir");
+        s.say(terminal(p[0], 19), "V+ and V- at the bottom give 24 V DC, however much the input varies. Relays, PLCs, valves and signal lamps run on it", "Alttaki V+ ve V- uçları, giriş oynasa bile 24 V DC verir. Röle, PLC, vana ve sinyal lambaları bununla çalışır");
         s.change(p[0], LEFT, tag -> tag.putInt("State", 2));
         s.say(at(p[0], 8.9, 7), "Red means overloaded or too hot. It tries again by itself", "Kırmızı, aşırı yük veya ısınma demektir. Kendiliğinden yeniden dener");
         s.end();
@@ -292,9 +289,8 @@ class PanelScenes {
         Stage s = new Stage(builder, util, "aux_relay", "Auxiliary relays", "Yardımcı röleler").close();
         BlockPos[] p = s.panels(2);
         s.device(p[0], "aux_relay_24v");
-        s.device(p[1], "aux_relay_220v");
-        s.say(terminal(p[0], TOP[3]), "A voltage between A1 and A2 pulls the relay in. There is one for 24 V and one for 230 V",
-                "A1 ve A2 arasına gerilim gelince röle çeker. 24 V ve 230 V olanı var");
+        s.device(p[1], "aux_relay_24v");
+        s.say(terminal(p[0], TOP[3]), "24 V between A1 and A2 pull the relay in. Relays and PLCs do not run on 230 V, so a cabinet needs a power supply", "A1 ve A2 arasına 24 V gelince röle çeker. Röle ve PLC'ler 230 V ile çalışmaz, panoya güç kaynağı gerekir");
         s.change(p[0], tag -> tag.putBoolean("Pulled", true));
         s.say(terminal(p[0], TOP[0]), "Then 13-14 and 23-24 close", "O zaman 13-14 ve 23-24 kapanır");
         s.say(terminal(p[0], TOP[2]), "And 31-32 opens. It is closed while the relay is at rest", "31-32 ise açılır. Röle boştayken kapalıdır");

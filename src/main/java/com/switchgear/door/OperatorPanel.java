@@ -20,7 +20,6 @@ public class OperatorPanel {
     public static final int PAGES = 3;
     /** What it shows besides the states of {@link PlcDevice#panel}. */
     public static final int NO_PLC = 0;
-    private static final double MIN_SUPPLY = 18;
     /** [ticks] between two searches */
     private static final int SEARCH = 20;
 
@@ -72,7 +71,7 @@ public class OperatorPanel {
     }
 
     boolean isOn() {
-        return supply.get() >= MIN_SUPPLY;
+        return com.switchgear.device.ControlVoltage.isOn(supply.get());
     }
 
     /** @return what the screen shows now */

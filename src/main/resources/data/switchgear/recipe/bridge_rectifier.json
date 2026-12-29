@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","pattern":[" D ","DSD"," D "],"key":{"D":{"item":"electroenergetics:diode"},"S":{"item":"create:iron_sheet"}},"result":{"id":"switchgear:bridge_rectifier","count":1}}

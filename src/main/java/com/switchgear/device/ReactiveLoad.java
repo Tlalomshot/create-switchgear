@@ -20,6 +20,13 @@ public class ReactiveLoad {
     /** A supply does not fade by itself. If the voltage does, there is none, and the branch must not keep it up. */
     private static final double FADING = 0.96;
     private static final int PAUSE = 10;
+    /** Of the active power that it should take. Below it nothing feeds the line: the branch only gets back what it gives. */
+    private static final double FED = 0.3;
+    private static final int UNFED_TICKS = 3;
+    private int unfed;
+    /** What was connected in this tick, 0 without the reactive part. */
+    private double lastSiemens;
+    private double lastConductance;
     private double lastSquare;
     private int fading;
     private int pause;
@@ -34,8 +41,26 @@ public class ReactiveLoad {
         return stiffness * (1 - hold);
     }
 
+    /**
+     * Behind an open switch the current of the branch is its own, so it could even grow. Capacitors are too stiff to see
+     * it like that, they fade by themselves.
+     */
+    private boolean isFed(double[][] volts) {
+        if (lastSiemens == 0 || stiffness > 5)
+            return true;
+        double strength = Math.abs(lastSiemens), power = 0, wanted = 0;
+        for (int i = 0; i < 3; i++)
+            for (int s = 0; s < Math.min(volts[i].length, expected[i].length); s++) {
+                double v = volts[i][s];
+                power += v * (v * (stiffness * strength + lastConductance) + lastSiemens * lagging[i][s] - hold * expected[i][s] * stiffness * strength);
+                wanted += v * v * (lastConductance + losses() * strength);
+            }
+        return power >= FED * wanted;
+    }
+
     /** To be called in every tick with the voltages of the three branches. */
     public void follow(double[] a, double[] b, double[] c, RotatingField field) {
+        unfed = isFed(new double[][]{a, b, c}) ? 0 : unfed + 1;
         samples = field.rotates() ? Math.min(a.length, Math.min(b.length, c.length)) : 0;
         if (samples == 0)
             return;
@@ -44,7 +69,7 @@ public class ReactiveLoad {
             square += (a[s] * a[s] + b[s] * b[s] + c[s] * c[s]) / samples;
         fading = square < lastSquare * FADING * FADING ? fading + 1 : 0;
         lastSquare = square;
-        if (fading >= 2)
+        if (fading >= 2 || unfed >= UNFED_TICKS)
             pause = PAUSE;
         if (pause > 0) {
             pause--;
@@ -83,6 +108,8 @@ public class ReactiveLoad {
      */
     public void bridge(BridgeCollector bridges, InWorldNode[] from, InWorldNode[] to, double siemens, double resistance) {
         boolean ready = samples > 0 && Math.abs(siemens) > 1e-7;
+        lastSiemens = ready ? siemens : 0;
+        lastConductance = 1 / resistance;
         for (int i = 0; i < 3; i++)
             bridges.bridge(from[i], to[i], ready ? new Branch(expected[i], lagging[i], siemens, resistance) : ElectricalProperties.resistor(resistance));
     }

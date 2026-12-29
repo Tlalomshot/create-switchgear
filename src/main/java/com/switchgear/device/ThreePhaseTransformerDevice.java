@@ -113,8 +113,14 @@ public class ThreePhaseTransformerDevice extends PanelDevice {
             squares += currents[phase].get() * currents[phase].get();
         }
         double share = Mth.clamp(1 - (temperature - 80) / 60, 0.4, 1);
-        core.tick(highest, ratedCurrent() * share);
-        loss = kind.loss * kind.watts * squares / (3 * ratedCurrent() * ratedCurrent());
+        // Harmonics heat its core and windings, by half at 10 %.
+        Harmonics harmonics = Harmonics.of(level);
+        if (!overheated)
+            for (int i = 0; i < POLES; i++)
+                harmonics.link(results, nodes[LINE[i]], nodes[LOAD[i]], Harmonics.TRANSFORMER);
+        double extra = 1 + 0.05 * Math.max(harmonics.watch(results, this, LINE).thd(), harmonics.watch(results, this, LOAD).thd());
+        core.tick(highest * Math.sqrt(extra), ratedCurrent() * share);
+        loss = extra * kind.loss * kind.watts * squares / (3 * ratedCurrent() * ratedCurrent());
         if (overheated ? core.heat() < RESTART_HEAT : core.heat() > CUT_OUT_HEAT) {
             overheated = !overheated;
             markChanged();

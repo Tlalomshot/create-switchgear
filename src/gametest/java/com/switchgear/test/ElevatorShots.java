@@ -35,12 +35,18 @@ public class ElevatorShots {
     private static final BlockPos PULLEY = new BlockPos(0, -50, 0);
     private static final int[] FLOORS = {-59, -55};
     private static int ticks = -1;
+    /** The own pulley instead of that of Create */
+    private static final boolean OWN = "pulley".equals(System.getProperty("switchgear.shots"));
 
     @SubscribeEvent
     public static void tick(ClientTickEvent.Post event) {
-        if (!"elevator".equals(System.getProperty("switchgear.shots")) || !Shots.ready())
+        if (!OWN && !"elevator".equals(System.getProperty("switchgear.shots")) || !Shots.ready())
             return;
         Minecraft mc = Minecraft.getInstance();
+        if (OWN) {
+            ownTick(mc);
+            return;
+        }
         switch (++ticks) {
             case 40 -> Shots.server(ElevatorShots::build);
             case 60 -> Shots.server(ElevatorShots::start);
@@ -59,13 +65,45 @@ public class ElevatorShots {
         }
     }
 
+    private static void ownTick(Minecraft mc) {
+        switch (++ticks) {
+            case 20 -> Shots.server(level -> {
+                build(level);
+                // Next to it for comparison
+                level.setBlockAndUpdate(PULLEY.west(2), AllBlocks.ELEVATOR_PULLEY.getDefaultState());
+                for (int x = -1; x <= 0; x++)
+                    for (int z = -1; z <= 0; z++)
+                        if (x == 0 && z < 0)
+                            level.setBlockAndUpdate(new BlockPos(x, FLOORS[0], z), Blocks.SLIME_BLOCK.defaultBlockState());
+                level.players().getFirst().setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, com.simibubi.create.AllItems.GOGGLES.asStack());
+                level.players().getFirst().getInventory().setItem(0, new net.minecraft.world.item.ItemStack(Switchgear.PULLEY.get()));
+                level.players().getFirst().getInventory().setItem(1, AllBlocks.ELEVATOR_PULLEY.asStack());
+            });
+            case 25 -> { mc.options.hideGui = true; Shots.look(-0.9, -51.2, -2.6, 0, 0); }
+            case 45 -> Shots.shot("makara_1_yan_yana");
+            case 46 -> Shots.server(ElevatorShots::start);
+            case 90 -> Shots.server(level -> {
+                BlockPos top = new BlockPos(-1, FLOORS[1], 0);
+                var state = level.getBlockState(top);
+                var block = (com.simibubi.create.content.contraptions.elevator.ElevatorContactBlock) state.getBlock();
+                block.callToContactAndUpdate(com.simibubi.create.content.contraptions.elevator.ElevatorColumn.get(level, com.simibubi.create.content.contraptions.elevator.ElevatorContactBlock.getColumnCoords(level, top)), state, level, top, false);
+            });
+            case 91 -> Shots.look(3.2, -52.6, -5.5, 35, 0);
+            case 110 -> Shots.shot("makara_2_calisirken");
+            case 111 -> { mc.options.hideGui = false; Shots.look(0.5, -51.3, -1.6, 0, 0); }
+            case 130 -> Shots.shot("makara_3_gozluk");
+            case 135 -> mc.stop();
+            default -> { }
+        }
+    }
+
     private static void build(ServerLevel level) {
         level.setDayTime(6000);
         var player = level.players().getFirst();
         for (int x = -3; x <= 5; x++)
             for (int y = -60; y <= -52; y++)
                 level.setBlockAndUpdate(new BlockPos(x, y, 1), Blocks.SMOOTH_STONE.defaultBlockState());
-        var pulley = AllBlocks.ELEVATOR_PULLEY.getDefaultState();
+        var pulley = OWN ? Switchgear.PULLEY.get().defaultBlockState() : AllBlocks.ELEVATOR_PULLEY.getDefaultState();
         level.setBlockAndUpdate(PULLEY, pulley);
         Direction side = Direction.fromAxisAndDirection(((ElevatorPulleyBlock) pulley.getBlock()).getRotationAxis(pulley), Direction.AxisDirection.POSITIVE);
         level.setBlockAndUpdate(PULLEY.relative(side), AllBlocks.CREATIVE_MOTOR.getDefaultState().setValue(BlockStateProperties.FACING, side.getOpposite()));

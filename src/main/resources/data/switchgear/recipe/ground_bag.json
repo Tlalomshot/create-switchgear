@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shapeless","category":"misc","ingredients":[{"item":"minecraft:dirt"},{"item":"minecraft:paper"},{"item":"electroenergetics:copper_wire_spool"},{"item":"minecraft:string"}],"result":{"id":"switchgear:ground_bag","count":1}}

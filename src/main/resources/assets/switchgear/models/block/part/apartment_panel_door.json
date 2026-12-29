@@ -1,0 +1,1 @@
+{"textures":{"apartment_panel_door":"switchgear:block/apartment_panel_door","particle":"switchgear:block/apartment_panel_door"},"elements":[{"from":[0.0,0.0,5.4],"to":[16.0,16.0,5.8],"faces":{"north":{"texture":"#apartment_panel_door","uv":[0.0,0.0,4.0,4.0]},"south":{"texture":"#apartment_panel_door","uv":[4.0,0.0,8.0,4.0]}}}]}

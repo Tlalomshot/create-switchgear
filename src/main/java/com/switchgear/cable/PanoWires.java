@@ -55,6 +55,40 @@ public class PanoWires {
             .thickness(2 / 16f)
             .build());
 
+    // ---- cables that end at single terminals, see SplitCables
+
+    private static final PartialModel NOTHING = PartialModel.of(Switchgear.rl("block/hidden_core"));
+
+    /** @param shown as thick as the whole cable. The client draws them all, because the sheath ends before the terminals. */
+    private static WireType.Builder core(boolean shown) {
+        return new WireType.Builder(NOTHING)
+                .resistance(() -> CableCores.RESISTANCE)
+                .maxLength(() -> 48)
+                .maxTemperature(() -> 34d * CableCores.RATED_CURRENT)
+                .insulationResistance(660_000)
+                .maxInsulationVoltage(() -> 1500)
+                .sag(0.7f)
+                .thickness(shown ? 3 / 16f : 1 / 16f);
+    }
+
+    /** In the order of {@link CableDraft#NAMES} */
+    public static final java.util.List<DeferredHolder<WireType, WireType>> CORES = java.util.stream.Stream.of("l1", "l2", "l3", "n", "pe")
+            .map(name -> TYPES.<WireType>register("cable_core_" + name, () -> core(false).droppedItem(() -> Items.AIR).spoolItem(() -> Items.AIR).build())).toList();
+    /** The one in the middle is the cable that can be cut. */
+    public static final java.util.List<DeferredHolder<WireType, WireType>> SHOWN_CORES = java.util.stream.Stream.of("l1", "l2", "l3", "n", "pe")
+            .map(name -> TYPES.<WireType>register("cable_middle_" + name, () -> core(true).droppedItem(Switchgear.CABLE_PIECE::get).spoolItem(Switchgear.CABLE_SPOOL::get).build())).toList();
+    /** To the cable terminal of an entry, where no current flows. */
+    public static final DeferredHolder<WireType, WireType> SHOWN_CABLE = TYPES.register("split_cable", () -> new WireType.Builder(NOTHING)
+            .resistance(() -> 1e+11d)
+            .droppedItem(Switchgear.CABLE_PIECE::get)
+            .spoolItem(Switchgear.CABLE_SPOOL::get)
+            .maxLength(() -> 48)
+            .maxInsulationVoltage(() -> 1500)
+            .decorative()
+            .sag(0.7f)
+            .thickness(3 / 16f)
+            .build());
+
     public static void init() {
     }
 }

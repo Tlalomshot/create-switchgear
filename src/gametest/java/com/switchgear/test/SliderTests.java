@@ -99,7 +99,7 @@ public class SliderTests {
             }
             helper.setBlock(PANEL, Blocks.AIR);
         }
-        TreeSet<String> expected = new TreeSet<>(List.of("breaker_3p", "mccb", "spring_breaker", "spring_breaker_motor", "mcb_1p", "mcb_2p", "mcb_4p", "inverter", "inverter_big", "servo_drive", "soft_starter", "soft_starter_big",
+        TreeSet<String> expected = new TreeSet<>(List.of("breaker_3p", "mccb", "spring_breaker", "spring_breaker_motor", "mcb_1p", "mcb_2p", "mcb_4p", "inverter", "inverter_big", "servo_drive", "soft_starter", "soft_starter_big", "speed_relay", "rotor_resistor",
                 "time_relay", "thermostat", "power_factor_relay", "ups", "thermal_relay", "surge_arrester", "elevator_controller", "phase_relay", "door_selector", "door_potentiometer"));
         helper.assertTrue(adjustable.equals(expected), "adjustable are " + adjustable);
         helper.succeed();

@@ -1,11 +1,9 @@
 package com.switchgear.motor;
 
 import com.switchgear.device.RotatingField;
-import com.george_vi.electroenergetics.content.ElectricHumSoundInstance;
 import com.george_vi.electroenergetics.foundation.CEELang;
 import com.simibubi.create.content.kinetics.base.GeneratingKineticBlockEntity;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -48,9 +46,24 @@ public class MotorBlockEntity extends GeneratingKineticBlockEntity {
     private int limit;
     private int windingSpeed;
     private boolean mixedSpeeds;
+    /** Of the special rotors: resistance at the rings, or DC of the excitation. */
+    private double rotorValue;
+    private double vars;
+    private boolean inStep;
+    private boolean tooEarly;
 
-    /** Client only sound instance. Kept as an Object, so that this class can be loaded on a server. */
-    private Object hum;
+    private boolean growling;
+    private double frequency = 1;
+
+    /** Client only sounds. Kept as Objects, so that this class can be loaded on a server. */
+    private final Object[] sounds = new Object[MotorWave.values().length];
+    /** Client only, see MotorSound. Compared with 256 RPM. */
+    public double heardSpeed;
+    /** Client only, see MotorShake. */
+    public float shake;
+    public float prevShake;
+    public int shakeTicks;
+    public boolean hidden;
 
     public MotorBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
@@ -63,6 +76,23 @@ public class MotorBlockEntity extends GeneratingKineticBlockEntity {
     /** Share of the capacity that is used. */
     public double load() {
         return Float.isFinite(load) ? Math.min(1.5, load) : 0;
+    }
+
+    /** How much it suffers: 1 while it starts at full voltage or cannot turn, 0 up to its rated current. */
+    public double strain() {
+        if (burnt || volts < 20)
+            return 0;
+        return Mth.clamp((current / kind().amps - 1.15) / 3 + (growling ? 0.6 : 0), 0, 1);
+    }
+
+    /** Current compared with the rated one, 0 without power. */
+    public double humming() {
+        return burnt || volts < 20 ? 0 : Math.max(0.05, current / kind().amps);
+    }
+
+    /** Of the supply, compared with 50 Hz */
+    public double frequency() {
+        return frequency;
     }
 
     /** Called by the device in every tick. */
@@ -81,16 +111,23 @@ public class MotorBlockEntity extends GeneratingKineticBlockEntity {
         float speed = Math.round(device.rpm);
         float wantedStrength = Math.round(torque * 20) / 20f;
         boolean kineticChange = speed != generated || wantedStrength != strength;
-        boolean reading = burnt != device.burnt || windingSpeed != device.speed || mixedSpeeds != device.mixedSpeeds || overvoltage != device.overvoltage || limit != (int) device.limit || Math.abs(volts - device.volts) > 2 || Math.abs(heat - device.heat()) > 0.02
+        double value = kind().isSlipRing() ? device.rotorOhms() : device.excitation();
+        boolean reading = growling != device.growling || Math.abs(frequency - device.frequency) > 0.03 || inStep != device.inStep() || tooEarly != device.excitedTooEarly() || Math.abs(rotorValue - value) > Math.max(0.05, rotorValue * 0.05) || Math.abs(vars - device.vars()) > Math.max(100, Math.abs(vars) * 0.05) || burnt != device.burnt || windingSpeed != device.speed || mixedSpeeds != device.mixedSpeeds || overvoltage != device.overvoltage || limit != (int) device.limit || Math.abs(volts - device.volts) > 2 || Math.abs(heat - device.heat()) > 0.02
                 || Math.abs(current - device.current) > Math.max(0.2, current * 0.03);
         if (!kineticChange && !reading)
             return;
         cooldown = UPDATE_INTERVAL;
         burnt = device.burnt;
+        growling = device.growling;
+        frequency = device.frequency;
         overvoltage = device.overvoltage;
         limit = (int) device.limit;
         windingSpeed = device.speed;
         mixedSpeeds = device.mixedSpeeds;
+        rotorValue = value;
+        vars = device.vars();
+        inStep = device.inStep();
+        tooEarly = device.excitedTooEarly();
         volts = device.volts;
         current = device.current;
         heat = device.heat();
@@ -115,6 +152,7 @@ public class MotorBlockEntity extends GeneratingKineticBlockEntity {
         }
         if (level == null || !level.isClientSide())
             return;
+        com.switchgear.client.MotorShake.tick(this);
         float target = boxOpen ? 1 : 0;
         if (lid < 0)
             lid = target;
@@ -122,6 +160,19 @@ public class MotorBlockEntity extends GeneratingKineticBlockEntity {
         lid = Mth.approach(lid, target, 0.15f);
         if (lid > 0 && level.getGameTime() % 5 == 0 || lid == 0 && target == 1)
             wired = com.switchgear.client.MotorRenderer.wiredTerminals(this);
+    }
+
+    @Override
+    public void invalidate() {
+        super.invalidate();
+        if (level != null && level.isClientSide())
+            com.switchgear.client.MotorShake.forget(this);
+    }
+
+    /** Also the blocks behind it, which it draws while it shakes. */
+    @Override
+    protected net.minecraft.world.phys.AABB createRenderBoundingBox() {
+        return super.createRenderBoundingBox().inflate(kind().length() - 1);
     }
 
     @Override
@@ -174,6 +225,12 @@ public class MotorBlockEntity extends GeneratingKineticBlockEntity {
         tag.putInt("VoltageLimit", limit);
         tag.putInt("WindingSpeed", windingSpeed);
         tag.putBoolean("MixedSpeeds", mixedSpeeds);
+        tag.putDouble("RotorValue", rotorValue);
+        tag.putDouble("Vars", vars);
+        tag.putBoolean("InStep", inStep);
+        tag.putBoolean("Growling", growling);
+        tag.putDouble("Frequency", frequency);
+        tag.putBoolean("TooEarly", tooEarly);
     }
 
     @Override
@@ -193,6 +250,12 @@ public class MotorBlockEntity extends GeneratingKineticBlockEntity {
         limit = tag.getInt("VoltageLimit");
         windingSpeed = tag.getInt("WindingSpeed");
         mixedSpeeds = tag.getBoolean("MixedSpeeds");
+        rotorValue = tag.getDouble("RotorValue");
+        vars = tag.getDouble("Vars");
+        inStep = tag.getBoolean("InStep");
+        growling = tag.getBoolean("Growling");
+        frequency = tag.contains("Frequency") ? tag.getDouble("Frequency") : 1;
+        tooEarly = tag.getBoolean("TooEarly");
     }
 
     @Override
@@ -211,6 +274,14 @@ public class MotorBlockEntity extends GeneratingKineticBlockEntity {
                 .withStyle(current > kind().amps * 1.1 ? ChatFormatting.RED : ChatFormatting.AQUA));
         double capacity = kind().stress() * strength * Math.abs(generated) / kind().ratedRpm();
         line(tooltip, "stress", value(String.format("%,.0f / %,.0f SU", load * capacity, capacity)));
+        if (kind().isSlipRing())
+            line(tooltip, "rotor", rotorValue > 50 ? Component.translatable("switchgear.state.rings_open").withStyle(ChatFormatting.GOLD)
+                    : rotorValue < 0.05 ? Component.translatable("switchgear.state.rings_joined").withStyle(ChatFormatting.GREEN) : value(String.format("%.2f \u03a9", rotorValue)));
+        if (kind().isSynchronous()) {
+            line(tooltip, "in_step", Component.translatable("switchgear.state." + (inStep ? "in_step" : "not_in_step")).withStyle(inStep ? ChatFormatting.GREEN : ChatFormatting.GOLD));
+            line(tooltip, "excitation", value(String.format("%.0f V DC", rotorValue)));
+            line(tooltip, "reactive_power", value(String.format("%.1f kVAr", vars / 1000)));
+        }
         if (windingSpeed == TwoSpeedWinding.LOW || windingSpeed == TwoSpeedWinding.HIGH)
             line(tooltip, "speed", Component.translatable("switchgear.state.speed_" + (windingSpeed == TwoSpeedWinding.LOW ? "low" : "high")).withStyle(ChatFormatting.AQUA));
         if (kind().hasBrake())
@@ -218,7 +289,8 @@ public class MotorBlockEntity extends GeneratingKineticBlockEntity {
                     .withStyle(braked ? ChatFormatting.GOLD : ChatFormatting.GREEN));
         line(tooltip, "heat", Component.literal("%" + Math.round(heat * 100))
                 .withStyle(heat > 0.6 ? ChatFormatting.RED : ChatFormatting.AQUA));
-        String hint = burnt ? "motor_burnt_hint" : mixedSpeeds ? "motor_mixed_hint" : overvoltage && kind().isTwoSpeed() ? "motor_limit_hint" : overvoltage ? limit != (int) MotorDevice.STAR_LIMIT ? "motor_limit_hint" : kind().isHighVoltage() ? "motor_690_hint" : "motor_overvoltage_hint" : blocked && kind().threePhase()
+        String hint = burnt ? "motor_burnt_hint" : kind().isSlipRing() && volts > 20 && rotorValue > 50 ? "rings_hint" : tooEarly ? "too_early_hint"
+                : kind().isSynchronous() && !inStep && generated != 0 && rotorValue < 8 ? "excitation_hint" : mixedSpeeds ? "motor_mixed_hint" : overvoltage && kind().isTwoSpeed() ? "motor_limit_hint" : overvoltage ? limit != (int) MotorDevice.STAR_LIMIT ? "motor_limit_hint" : kind().isHighVoltage() ? "motor_690_hint" : "motor_overvoltage_hint" : blocked && kind().threePhase()
                 ? lowSampling ? "real_ac_hint" : "motor_blocked_hint" : state.equals("no_power") && !boxOpen ? "motor_box_hint" : null;
         if (hint != null)
             CEELang.builder().add(Component.translatable("switchgear.goggles." + hint, limit)).style(overvoltage && !burnt ? ChatFormatting.RED : ChatFormatting.DARK_GRAY).forGoggles(tooltip);
@@ -238,16 +310,6 @@ public class MotorBlockEntity extends GeneratingKineticBlockEntity {
     @OnlyIn(Dist.CLIENT)
     public void tickAudio() {
         super.tickAudio();
-        if (burnt || volts < 20)
-            return;
-        ElectricHumSoundInstance sound = (ElectricHumSoundInstance) hum;
-        if (sound == null || sound.isStopped()) {
-            sound = new ElectricHumSoundInstance(worldPosition);
-            hum = sound;
-            Minecraft.getInstance().getSoundManager().play(sound);
-        }
-        sound.keepAlive();
-        sound.setPitch(0.6f + Math.abs(getSpeed()) / 256f);
-        sound.setVolume((float) Math.min(0.35, 0.1 + 0.04 * current / kind().amps));
+        com.switchgear.client.MotorSound.tick(this, sounds);
     }
 }

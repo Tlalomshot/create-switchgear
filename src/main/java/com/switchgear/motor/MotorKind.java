@@ -51,7 +51,17 @@ public enum MotorKind {
     /** Two speeds with one winding, see {@link TwoSpeedWinding}. The power is that of the higher one. */
     DAHLANDER_5("three_phase_dahlander_motor_5kw", 5000, 10, 4, 15),
     DAHLANDER_10("three_phase_dahlander_motor_10kw", 10_000, 11, 3, 16),
-    DAHLANDER_20("three_phase_dahlander_motor_20kw", 20_000, 12, 2, 20);
+    DAHLANDER_20("three_phase_dahlander_motor_20kw", 20_000, 12, 2, 20),
+
+    /** The ends of the rotor winding are at K, L and M, see {@link SlipRingRotor}. */
+    SLIP_RING_20("three_phase_slip_ring_motor_20kw", 20_000, 12, 2, 24),
+    SLIP_RING_50("three_phase_slip_ring_motor_50kw", 50_000, 13.5f, 2, 32),
+    SLIP_RING_110("three_phase_slip_ring_motor_110kw", 110_000, 14.2f, 1.4f, 32),
+
+    /** With DC for the rotor, see {@link SynchronousRotor}. */
+    SYNCHRONOUS_20("three_phase_synchronous_motor_20kw", 20_000, 12, 2, 24),
+    SYNCHRONOUS_50("three_phase_synchronous_motor_50kw", 50_000, 13.5f, 2, 32),
+    SYNCHRONOUS_110("three_phase_synchronous_motor_110kw", 110_000, 14.2f, 1.4f, 32);
 
     private static final double EFFICIENCY = 0.85;
 
@@ -72,6 +82,8 @@ public enum MotorKind {
     public final float boxTop;
     /** The studs inside of the box, which are what one clicks on. The node after them is the middle of the box. */
     public final NodeConfigurator studs;
+    /** The two terminals of an {@link Encoder}, on the left of the box. */
+    public final NodeConfigurator encoder;
     /** Where the cores leave the gland at the back of the box, which is where the wires begin. */
     public final NodeConfigurator exits;
     public final String[] nodeNames;
@@ -84,11 +96,13 @@ public enum MotorKind {
         this.rear = rear;
         boolean single = id.startsWith("single");
         this.amps = watts / (EFFICIENCY * 230 * (single ? 1 : 3));
-        this.nodeNames = single ? new String[]{"l", "n", "pe"} : isTwoSpeed() ? new String[]{"1u", "1v", "1w", "pe", "2u", "2v", "2w"} : new String[]{"u", "v", "w", "pe", "u2", "v2", "w2"};
+        this.nodeNames = single ? new String[]{"l", "n", "pe"} : isTwoSpeed() ? new String[]{"1u", "1v", "1w", "pe", "2u", "2v", "2w"}
+                : isSlipRing() ? new String[]{"u", "v", "w", "pe", "ring_k", "ring_l", "ring_m"} : isSynchronous() ? new String[]{"u", "v", "w", "pe", "field_plus", "field_minus"} : new String[]{"u", "v", "w", "pe", "u2", "v2", "w2"};
         float top = 8 + width / 2;
         this.boxHalf = single ? 3 : 4;
         this.boxLength = single ? 5 : 6;
-        this.boxFront = front + 1.5f;
+        // Slip rings and the generator for the excitation are in front of the housing.
+        this.boxFront = front + 1.5f + (isSlipRing() || isSynchronous() ? 5 : 0);
         // The box of the big motors is sunk into the body, so that they fit into one block.
         this.boxFloor = Math.min(top, 13.6f);
         this.boxTop = Math.min(15.5f, boxFloor + 2.4f);
@@ -102,7 +116,9 @@ public enum MotorKind {
         studs.add(8 - boxHalf + 1.4f, height, boxFront + boxLength - 1.5f);
         // The other ends of the windings, in the order of a real terminal board: W2, U2, V2 behind U, V, W.
         if (!single)
-            studs.add(8.9f, height, boxFront + 4.5f).add(10.6f, height, boxFront + 4.5f).add(7.2f, height, boxFront + 4.5f);
+            studs.add(8.9f, height, boxFront + 4.5f).add(10.6f, height, boxFront + 4.5f);
+        if (nodeNames.length > 6)
+            studs.add(7.2f, height, boxFront + 4.5f);
         studs.add(8, (boxFloor + boxTop) / 2, boxFront + boxLength / 2);
         this.studs = studs.simple(Direction.NORTH);
         float exit = Math.max(boxFloor + 1, top + 0.4f);
@@ -114,6 +130,8 @@ public enum MotorKind {
             exits.add(8 + (column - (count - 1) / 2f) * (single ? 0.8f : 0.55f), exit, boxFront + boxLength + 0.8f);
         }
         this.exits = exits.simple(Direction.NORTH);
+        float side = 8 - boxHalf - 1, above = Math.min(15.4f, 8 + width * 0.44f + 0.9f) - 0.6f;
+        this.encoder = new NodeConfigurator.Builder().add(side, above, boxFront + 1.6f).add(side, above, boxFront + 3.8f).simple(Direction.NORTH);
     }
 
     public boolean threePhase() {
@@ -137,11 +155,11 @@ public enum MotorKind {
 
     /** What their housing looks like, see motorColor in tools/Gorunum.java. */
     public enum Paint {
-        GRAY, BLUE, GREEN, RED, ORANGE
+        GRAY, BLUE, GREEN, RED, ORANGE, YELLOW, TEAL
     }
 
     public Paint paint() {
-        return !threePhase() ? Paint.ORANGE : isHighVoltage() ? Paint.RED : isGreen() ? Paint.GREEN : isBlue() ? Paint.BLUE : Paint.GRAY;
+        return isSlipRing() ? Paint.YELLOW : isSynchronous() ? Paint.TEAL : !threePhase() ? Paint.ORANGE : isHighVoltage() ? Paint.RED : isGreen() ? Paint.GREEN : isBlue() ? Paint.BLUE : Paint.GRAY;
     }
 
     /** By their paint: gray up to 5 kW, blue, and green from 20 kW. */
@@ -151,6 +169,14 @@ public enum MotorKind {
 
     public boolean isGreen() {
         return threePhase() && watts >= 20_000 && !isHighVoltage();
+    }
+
+    public boolean isSlipRing() {
+        return id.contains("slip_ring");
+    }
+
+    public boolean isSynchronous() {
+        return id.contains("synchronous");
     }
 
     public boolean isTwoSpeed() {
@@ -168,6 +194,11 @@ public enum MotorKind {
     /** At full voltage. Single phase motors run half as fast. */
     public int ratedRpm() {
         return threePhase() ? 256 : 128;
+    }
+
+    /** [RPM] that a motor with a cage loses at full load: 5 % at 1.5 kW, and less for the bigger ones. */
+    public double slip() {
+        return ratedRpm() * 0.05 * Math.pow(1500d / watts, 0.25);
     }
 
     /** Whether the motor needs more blocks behind the first one. */

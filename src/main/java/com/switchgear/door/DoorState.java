@@ -10,6 +10,7 @@ public class DoorState {
     public static final double LED_MINIMUM = 0.8;
     public static final int[] LED_VOLTAGES = {12, 24, 36, 48, 120, 230, 400};
 
+    public DoorStyle style = DoorStyle.ORIGINAL;
     /** Null for bare metal. */
     public DyeColor color;
     public boolean hasSwitch;
@@ -40,9 +41,9 @@ public class DoorState {
     public DoorButton upper;
     public boolean upperPressed;
     public int upperPosition;
-    /** An energy meter needs the whole door too. Its readings are three voltages, three currents, W, var, Hz and kWh. */
+    /** An energy meter needs the whole door too. Its readings are three voltages, three currents, W, var, Hz, kWh and the distortion in percent. */
     public boolean hasMeter;
-    public final double[] meter = new double[10];
+    public final double[] meter = new double[11];
     public int meterPage;
     /** So does an operator panel. What it shows comes from its PLC, see PlcDevice.panel. */
     public boolean hasHmi;
@@ -92,6 +93,8 @@ public class DoorState {
         CompoundTag tag = new CompoundTag();
         if (color != null)
             tag.putInt("Color", color.getId());
+        if (style != DoorStyle.ORIGINAL)
+            tag.putInt("Style", style.ordinal());
         tag.putBoolean("HasSwitch", hasSwitch);
         tag.putBoolean("SwitchOn", switchOn);
         tag.putBoolean("HasLed", hasLed);
@@ -137,6 +140,7 @@ public class DoorState {
         if (tag.isEmpty())
             return;
         color = tag.contains("Color") ? DyeColor.byId(tag.getInt("Color")) : null;
+        style = DoorStyle.byNumber(tag.getInt("Style"));
         hasSwitch = tag.getBoolean("HasSwitch");
         switchOn = tag.getBoolean("SwitchOn");
         hasLed = tag.getBoolean("HasLed");
@@ -159,7 +163,7 @@ public class DoorState {
         hasMeter = tag.getBoolean("HasMeter");
         for (int i = 0; i < meter.length; i++)
             meter[i] = tag.getDouble("Meter" + i);
-        meterPage = Mth.clamp(tag.getInt("MeterPage"), 0, 3);
+        meterPage = Mth.clamp(tag.getInt("MeterPage"), 0, 4);
         hasHmi = tag.getBoolean("HasHmi");
         hmi = tag.getCompound("Hmi").copy();
         hmiPage = Mth.clamp(tag.getInt("HmiPage"), 0, OperatorPanel.PAGES - 1);

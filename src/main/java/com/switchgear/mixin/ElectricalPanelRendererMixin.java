@@ -28,6 +28,8 @@ public class ElectricalPanelRendererMixin {
     private void switchgear$rail(ElectricalPanelBlockEntity panel, float partialTicks, PoseStack ms, MultiBufferSource buffer,
                                      int light, int overlay, CallbackInfo ci) {
         int open = JoinedPanelModel.refresh(panel);
+        if (panel.getBlockState().getBlock() instanceof com.switchgear.home.HomePanelBlock block)
+            com.switchgear.client.HomePanelDoor.render(panel, block, partialTicks, ms, buffer, light);
         if (!DinRail.isIn(panel))
             return;
         switchgear$part(PanoPartialModels.DIN_RAIL, panel, ms, buffer, light);

@@ -172,6 +172,137 @@ public class CableTests {
         stack.useOn(new UseOnContext(kit.player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atLowerCornerOf(abs).add(local), face, abs, false)));
     }
 
+    /** Clicks on one terminal of a block. The box of a motor is opened for that. */
+    private static void click(Bench kit, BlockPos pos, ItemStack stack, int id) {
+        var level = kit.helper.getLevel();
+        BlockPos abs = kit.helper.absolutePos(pos);
+        if (level.getBlockEntity(abs) instanceof com.switchgear.motor.MotorBlockEntity motor)
+            motor.boxOpen = true;
+        var state = level.getBlockState(abs);
+        useOn(kit, pos, stack, ((com.george_vi.electroenergetics.foundation.device.ElectricalDeviceBlock<?>) state.getBlock()).getNodePositions(level, abs, state).get(id), Direction.NORTH);
+    }
+
+    /** The first terminals of a machine, one after the other */
+    private static void choose(Bench kit, BlockPos pos, ItemStack stack, int count) {
+        for (int i = 0; i < count; i++)
+            click(kit, pos, stack, i);
+    }
+
+    // ---- cables to single terminals
+
+    private static List<com.switchgear.cable.SplitCables.Cable> cablesAt(GameTestHelper helper, BlockPos pos) {
+        BlockPos abs = helper.absolutePos(pos);
+        return com.switchgear.cable.SplitCables.get(helper.getLevel()).all().stream()
+                .filter(cable -> cable.cores().stream().anyMatch(core -> core.node1().sourcePos().equals(abs) || core.node2().sourcePos().equals(abs))).toList();
+    }
+
+    private static int pieces(GameTestHelper helper) {
+        return helper.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(helper.absolutePos(SOCKET)).inflate(6)).stream()
+                .filter(e -> e.getItem().is(Switchgear.CABLE_PIECE.get())).mapToInt(e -> e.getItem().getCount()).sum();
+    }
+
+    /** From the terminals of a socket to those of a motor. The order decides which way it turns, and all cores go together. */
+    @GameTest(template = "empty", templateNamespace = TestMod.MICRO, batch = "microticks", timeoutTicks = 500)
+    public static void cableCoreByCore(GameTestHelper helper) {
+        Kit kit = new Kit(helper);
+        kit.supply();
+        socket(kit, SOCKET, SocketKind.THREE_PHASE);
+        kit.motor(MACHINE, MotorKind.THREE_PHASE);
+        int earth = MotorKind.THREE_PHASE.earthNode();
+        var wires = com.george_vi.electroenergetics.simulation.infrastructure.InfrastructureSavedData.load(helper.getLevel());
+        helper.startSequence()
+                .thenExecuteAfter(8, () -> {
+                    kit.wireSupply();
+                    for (int i = 0; i < 3; i++)
+                        kit.wire(kit.plus(Rig.source(i)), kit.node(SOCKET, i));
+                    kit.wire(kit.minus(S1), kit.node(SOCKET, 3));
+                    kit.supplyAc(230, 1);
+                    ItemStack spool = Switchgear.CABLE_SPOOL.toStack();
+                    for (int id : new int[]{0, 1, 2, 4})
+                        click(kit, SOCKET, spool, id);
+                    var draft = spool.get(Switchgear.CABLE_DRAFT.get());
+                    helper.assertTrue(draft.ready() && draft.firstCores().equals(List.of(0, 1, 2, 4)), "the first end is " + draft);
+                    click(kit, MACHINE, spool, 0);
+                    click(kit, MACHINE, spool, 0);
+                    helper.assertTrue(spool.get(Switchgear.CABLE_DRAFT.get()).second().size() == 1, "the same terminal counts twice");
+                    for (int id : new int[]{1, 2, earth})
+                        click(kit, MACHINE, spool, id);
+                    helper.assertTrue(spool.isEmpty() && cablesAt(helper, MACHINE).size() == 1, "was not connected");
+                    for (int i = 0; i < 3; i++)
+                        helper.assertTrue(wires.isConnected(kit.node(SOCKET, i), kit.node(MACHINE, i)), "core " + i + " ends somewhere else");
+                    helper.assertTrue(wires.isConnected(kit.node(SOCKET, 4), kit.node(MACHINE, earth)), "no earth");
+                })
+                .thenExecuteAfter(60, () -> {
+                    kit.near(128, kit.motor(MACHINE).rpm, 2, "speed");
+                    // One core that nobody sees takes the others along.
+                    wires.removeConnection(new com.george_vi.electroenergetics.foundation.nodes.InWorldNodeConnection(kit.node(SOCKET, 0), kit.node(MACHINE, 0)));
+                })
+                .thenExecuteAfter(60, () -> {
+                    helper.assertTrue(cablesAt(helper, MACHINE).isEmpty() && wires.getConnections(kit.node(MACHINE, 1)).isEmpty() && wires.getConnections(kit.node(MACHINE, earth)).isEmpty(), "some cores stay");
+                    // One for every block, as with other wires.
+                    helper.assertTrue(pieces(helper) >= 3 && pieces(helper) <= 5, pieces(helper) + " pieces of the cable on the floor");
+                    kit.near(0, kit.motor(MACHINE).rpm, 0.1, "speed without the cable");
+                    // Two phases swapped, and without an earth: the last terminal once more ends it.
+                    ItemStack spool = Switchgear.CABLE_SPOOL.toStack();
+                    for (int id : new int[]{1, 0, 2, 2})
+                        click(kit, SOCKET, spool, id);
+                    helper.assertTrue(spool.get(Switchgear.CABLE_DRAFT.get()).ready(), "the first end goes on");
+                    choose(kit, MACHINE, spool, 3);
+                    helper.assertTrue(spool.isEmpty(), "three cores were not connected");
+                })
+                .thenExecuteAfter(80, () -> {
+                    kit.near(-128, kit.motor(MACHINE).rpm, 2, "speed with two phases swapped");
+                    helper.setBlock(MACHINE, Blocks.AIR);
+                })
+                .thenExecuteAfter(10, () -> {
+                    helper.assertTrue(cablesAt(helper, SOCKET).isEmpty() && wires.getConnections(kit.node(SOCKET, 1)).stream().noneMatch(c -> c.isAny(kit.node(MACHINE, 0))), "the cable outlives the motor");
+                    helper.assertTrue(pieces(helper) >= 6 && pieces(helper) <= 10, pieces(helper) + " pieces after the motor was broken");
+                })
+                .thenSucceed();
+    }
+
+    /** From the cable terminal of an entry to a machine. Neutral and earth find their cores by their names. */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void cableFromAnEntryToAMotor(GameTestHelper helper) {
+        Kit kit = new Kit(helper);
+        kit.battery(S1);
+        CableEntryDevice entry = kit.panel(LEFT, "cable_entry");
+        kit.motor(MACHINE, MotorKind.SINGLE_1_5);
+        BlockPos heater = new BlockPos(2, 1, 6);
+        kit.resistor(heater);
+        int earth = MotorKind.SINGLE_1_5.earthNode();
+        var wires = com.george_vi.electroenergetics.simulation.infrastructure.InfrastructureSavedData.load(helper.getLevel());
+        helper.startSequence()
+                .thenExecuteAfter(8, () -> {
+                    kit.wire(kit.plus(S1), entry.node(CableEntryDevice.CORE_NODES[0]));
+                    kit.wire(kit.minus(S1), entry.node(CableEntryDevice.CORE_NODES[3]));
+                    kit.volts(S1, 230);
+                    ItemStack spool = Switchgear.CABLE_SPOOL.toStack();
+                    useOn(kit, LEFT, spool, ENTRY, Direction.NORTH);
+                    choose(kit, MACHINE, spool, 2);
+                    helper.assertTrue(spool.get(Switchgear.CABLE_DRAFT.get()).secondCores().equals(List.of(0, 3)), "cores " + spool.get(Switchgear.CABLE_DRAFT.get()).secondCores());
+                    click(kit, MACHINE, spool, earth);
+                    helper.assertTrue(spool.isEmpty() && cablesAt(helper, MACHINE).size() == 1, "was not connected");
+                    helper.assertTrue(wires.isConnected(entry.cableNode(), kit.node(MACHINE, 1)) && wires.isConnected(entry.node(CableEntryDevice.CORE_NODES[3]), kit.node(MACHINE, 1)), "wrong ends");
+
+                    // Two cores to a heater, finished by a second click. One terminal alone is no cable.
+                    ItemStack other = Switchgear.CABLE_SPOOL.toStack();
+                    click(kit, heater, other, 0);
+                    click(kit, heater, other, 0);
+                    helper.assertFalse(other.get(Switchgear.CABLE_DRAFT.get()).ready(), "one core is enough");
+                    click(kit, heater, other, 1);
+                    click(kit, heater, other, 1);
+                    useOn(kit, LEFT, other, ENTRY, Direction.NORTH);
+                    helper.assertTrue(other.isEmpty() && cablesAt(helper, heater).size() == 1, "the heater was not connected");
+                    var copy = com.switchgear.cable.SplitCables.get(helper.getLevel()).save(new net.minecraft.nbt.CompoundTag(), helper.getLevel().registryAccess());
+                    helper.assertTrue(copy.getList("Cables", net.minecraft.nbt.Tag.TAG_COMPOUND).size() >= 2, "not saved");
+                })
+                .thenExecuteAfter(60, () -> {
+                    kit.near(128, kit.motor(MACHINE).rpm, 1, "speed");
+                    helper.assertTrue(cablesAt(helper, MACHINE).size() == 1 && cablesAt(helper, heater).size() == 1, "the cables did not stay");
+                })
+                .thenSucceed();
+    }
     private static void pullCable(Kit kit, BlockPos a, Vec3 atA, BlockPos b, Vec3 atB) {
         ItemStack spool = Switchgear.CABLE_SPOOL.toStack();
         useOn(kit, a, spool, atA, Direction.NORTH);
@@ -271,10 +402,17 @@ public class CableTests {
                     useSocket(kit, SOCKET, plug);
                     helper.assertTrue(socket.machine() == null && plug.getCount() == 1, "plugged in without a machine");
                     ItemStack wrong = Switchgear.PLUGS.get(SocketKind.SINGLE_PHASE).toStack();
-                    useOn(kit, MACHINE, wrong, new Vec3(0.5, 0.9, 0.5), Direction.UP);
-                    helper.assertFalse(wrong.has(Switchgear.PLUG_MACHINE.get()), "a single phase plug fits a three phase motor");
+                    choose(kit, MACHINE, wrong, 2);
+                    useSocket(kit, SOCKET, wrong);
+                    helper.assertTrue(socket.machine() == null && wrong.getCount() == 1, "a single phase plug fits a three phase socket");
+                    // Two of three terminals are not enough.
+                    choose(kit, MACHINE, plug, 2);
+                    useSocket(kit, SOCKET, plug);
+                    helper.assertTrue(socket.machine() == null && plug.getCount() == 1, "plugged in without L3");
+                    plug.remove(Switchgear.PLUG_MACHINE.get());
+                    plug.remove(Switchgear.PLUG_NODES.get());
 
-                    useOn(kit, MACHINE, plug, new Vec3(0.5, 0.9, 0.5), Direction.UP);
+                    choose(kit, MACHINE, plug, plug.is(Switchgear.PLUGS.get(SocketKind.THREE_PHASE).get()) ? 3 : 2);
                     helper.assertTrue(plug.has(Switchgear.PLUG_MACHINE.get()), "the plug does not fit the motor");
                     useSocket(kit, SOCKET, plug);
                     helper.assertTrue(socket.machine() != null && plug.isEmpty(), "was not plugged in");
@@ -293,7 +431,7 @@ public class CableTests {
                     helper.assertTrue(plugsOnTheFloor(helper, SocketKind.THREE_PHASE) == 0, "one plug too many");
                     // Breaking the machine leaves the plug.
                     ItemStack again = Switchgear.PLUGS.get(SocketKind.THREE_PHASE).toStack();
-                    useOn(kit, MACHINE, again, new Vec3(0.5, 0.9, 0.5), Direction.UP);
+                    choose(kit, MACHINE, again, 3);
                     useSocket(kit, SOCKET, again);
                     helper.assertTrue(socket.machine() != null, "was not plugged in again");
                     helper.setBlock(MACHINE, Blocks.AIR);
@@ -322,7 +460,7 @@ public class CableTests {
                     kit.volts(S1, 230);
                     pullCable(kit, LEFT, ENTRY, SOCKET, new Vec3(0.5, 3.8 / 16, 14 / 16d));
                     ItemStack plug = Switchgear.PLUGS.get(SocketKind.SINGLE_PHASE).toStack();
-                    useOn(kit, MACHINE, plug, new Vec3(0.5, 0.9, 0.5), Direction.UP);
+                    choose(kit, MACHINE, plug, plug.is(Switchgear.PLUGS.get(SocketKind.THREE_PHASE).get()) ? 3 : 2);
                     useSocket(kit, SOCKET, plug);
                     helper.assertTrue(socket.machine() != null, "was not plugged in");
                 })
@@ -332,7 +470,7 @@ public class CableTests {
                     // Any machine with two terminals will do.
                     kit.ohms(heater, 5);
                     ItemStack plug = Switchgear.PLUGS.get(SocketKind.SINGLE_PHASE).toStack();
-                    useOn(kit, heater, plug, new Vec3(0.5, 0.5, 0.5), Direction.UP);
+                    choose(kit, heater, plug, 2);
                     useSocket(kit, SOCKET, plug);
                     helper.assertTrue(socket.machine() != null, "the resistor was not plugged in");
                 })
@@ -349,7 +487,7 @@ public class CableTests {
             MotorBlock block = Switchgear.MOTORS.get(kind).get();
             BlockPos pos = helper.absolutePos(MACHINE);
             var nodes = block.getNodePositions(helper.getLevel(), pos, block.defaultBlockState());
-            helper.assertTrue(nodes.size() == (kind.threePhase() ? 7 : 3) && nodes.containsKey(kind.earthNode()), kind + " has the terminals " + nodes.keySet());
+            helper.assertTrue(nodes.size() == (kind.isSynchronous() ? 6 : kind.threePhase() ? 7 : 3) && nodes.containsKey(kind.earthNode()), kind + " has the terminals " + nodes.keySet());
             helper.assertTrue(kind.nodeNames[kind.earthNode()].equals("pe"), kind + ": wrong earth terminal");
         }
         helper.succeed();
@@ -380,7 +518,7 @@ public class CableTests {
                             rig.wire(rig.rcd.node(RcdAttachment.LOAD[i]), rig.node(socketPos, i));
                     rig.wire(rig.rcd.node(RcdAttachment.N_OUT), rig.node(socketPos, 3));
                     ItemStack plug = Switchgear.PLUGS.get(kind).toStack();
-                    useOn(rig, motorPos, plug, new Vec3(0.5, 0.9, 0.5), Direction.UP);
+                    choose(rig, motorPos, plug, kind.machineNodes);
                     useSocket(rig, socketPos, plug);
                     helper.assertTrue(socket.machine() != null, "was not plugged in");
                     rig.lever();
@@ -416,7 +554,7 @@ public class CableTests {
                 .thenExecuteAfter(8, () -> {
                     pullCable(kit, LEFT, ENTRY, SOCKET, new Vec3(0.5, 1.8 / 16, 13 / 16d));
                     ItemStack plug = Switchgear.PLUGS.get(SocketKind.THREE_PHASE).toStack();
-                    useOn(kit, MACHINE, plug, new Vec3(0.5, 0.9, 0.5), Direction.UP);
+                    choose(kit, MACHINE, plug, plug.is(Switchgear.PLUGS.get(SocketKind.THREE_PHASE).get()) ? 3 : 2);
                     useSocket(kit, SOCKET, plug);
                     helper.assertTrue(socket.machine() != null, "was not plugged in");
                 })

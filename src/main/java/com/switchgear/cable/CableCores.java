@@ -26,7 +26,7 @@ public class CableCores {
     /** [A] per core */
     public static final double RATED_CURRENT = 125;
     /** [Ohm] per block and core */
-    private static final double RESISTANCE = 0.002;
+    static final double RESISTANCE = 0.002;
     private static final double MELTING_HEAT = 1.3 * 1.3;
 
     private static class Cable {

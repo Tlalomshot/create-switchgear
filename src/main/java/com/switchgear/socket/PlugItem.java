@@ -7,6 +7,7 @@ import com.switchgear.motor.MotorRearBlock;
 import com.george_vi.electroenergetics.CEESoundEvents;
 import com.george_vi.electroenergetics.content.electrical_panel.ElectricalPanelBlock;
 import com.george_vi.electroenergetics.foundation.device.ElectricalDeviceBlock;
+import com.george_vi.electroenergetics.foundation.nodes.InWorldNode;
 import com.simibubi.create.AllSoundEvents;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -25,7 +26,7 @@ import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.List;
 
-/** First used on a machine, then on a socket. */
+/** First used on the terminals of a machine, L1, L2 and L3 or L and N, and then on a socket. */
 public class PlugItem extends Item {
     public static final int MAX_DISTANCE = 12;
 
@@ -52,6 +53,13 @@ public class PlugItem extends Item {
         return nodes.length == kind.machineNodes ? nodes : null;
     }
 
+    /** @return null if the machine is not there anymore, or another one */
+    private static int[] chosen(Level level, BlockPos pos, List<Integer> chosen) {
+        BlockState state = level.getBlockState(pos);
+        return state.getBlock() instanceof ElectricalDeviceBlock<?> block && block.getNodePositions(level, pos, state).keySet().containsAll(chosen)
+                ? chosen.stream().mapToInt(Integer::intValue).toArray() : null;
+    }
+
     private static void deny(Level level, BlockPos pos, Player player, String key) {
         AllSoundEvents.DENY.playOnServer(level, pos);
         player.displayClientMessage(Component.translatable("switchgear.plug." + key, MAX_DISTANCE).withStyle(ChatFormatting.RED), true);
@@ -62,11 +70,23 @@ public class PlugItem extends Item {
         ItemStack stack = player.getItemInHand(hand);
         if (!player.isShiftKeyDown() || !stack.has(Switchgear.PLUG_MACHINE.get()))
             return super.use(level, player, hand);
-        stack.remove(Switchgear.PLUG_MACHINE.get());
+        forget(stack);
+        if (!level.isClientSide())
+            player.displayClientMessage(Component.translatable("switchgear.cable.cancelled"), true);
         return InteractionResultHolder.success(stack);
     }
 
-    /** Remembers the machine. */
+    private static void forget(ItemStack stack) {
+        stack.remove(Switchgear.PLUG_MACHINE.get());
+        stack.remove(Switchgear.PLUG_NODES.get());
+    }
+
+    /** What the terminals are called, in the order in which they are clicked. */
+    public static String[] cores(SocketKind kind) {
+        return kind.machineNodes == 3 ? new String[]{"L1", "L2", "L3"} : new String[]{"L", "N"};
+    }
+
+    /** Remembers one terminal of the machine after the other. */
     @Override
     public InteractionResult useOn(UseOnContext context) {
         Level level = context.getLevel();
@@ -79,13 +99,30 @@ public class PlugItem extends Item {
             return InteractionResult.PASS;
         if (level.isClientSide())
             return InteractionResult.SUCCESS;
-        if (terminals(level, pos, kind) == null) {
-            deny(level, pos, player, "wrong_machine");
+        ItemStack stack = context.getItemInHand();
+        InWorldNode node = InWorldNode.closestNode(level, pos, level.getBlockState(pos), 1.5f, context.getClickLocation());
+        if (node == null) {
+            deny(level, pos, player, "no_terminal");
             return InteractionResult.FAIL;
         }
-        context.getItemInHand().set(Switchgear.PLUG_MACHINE.get(), pos.immutable());
+        if (level.getBlockState(pos).getBlock() instanceof MotorBlock motor && node.id() == motor.kind.earthNode()) {
+            deny(level, pos, player, "earth");
+            return InteractionResult.FAIL;
+        }
+        List<Integer> before = pos.equals(stack.get(Switchgear.PLUG_MACHINE.get())) ? stack.getOrDefault(Switchgear.PLUG_NODES.get(), List.of()) : List.of();
+        String[] cores = cores(kind);
+        // After the last one it starts again.
+        List<Integer> chosen = new java.util.ArrayList<>(before.size() < cores.length ? before : List.of());
+        if (chosen.contains(node.id())) {
+            deny(level, pos, player, "same_terminal");
+            return InteractionResult.FAIL;
+        }
+        chosen.add(node.id());
+        stack.set(Switchgear.PLUG_MACHINE.get(), pos.immutable());
+        stack.set(Switchgear.PLUG_NODES.get(), List.copyOf(chosen));
         AllSoundEvents.WRENCH_ROTATE.playOnServer(level, pos, 0.6f, 1.2f);
-        player.displayClientMessage(Component.translatable("switchgear.plug.now_socket"), true);
+        player.displayClientMessage(chosen.size() == cores.length ? Component.translatable("switchgear.plug.now_socket").withStyle(ChatFormatting.GREEN)
+                : Component.translatable("switchgear.cable.next", cores[chosen.size() - 1], cores[chosen.size()]).withStyle(ChatFormatting.GOLD), true);
         return InteractionResult.SUCCESS;
     }
 
@@ -93,7 +130,7 @@ public class PlugItem extends Item {
     static void plugIn(ItemStack stack, ServerLevel level, BlockPos socket, SocketDevice device, Player player) {
         PlugItem plug = (PlugItem) stack.getItem();
         BlockPos machine = stack.get(Switchgear.PLUG_MACHINE.get());
-        if (plug.kind != device.kind) {
+        if (plug.kind != device.kind.plug()) {
             deny(level, socket, player, "wrong_socket");
             return;
         }
@@ -109,9 +146,15 @@ public class PlugItem extends Item {
             deny(level, socket, player, "too_far");
             return;
         }
-        int[] nodes = terminals(level, machine, plug.kind);
+        List<Integer> chosen = stack.get(Switchgear.PLUG_NODES.get());
+        if (chosen != null && chosen.size() < plug.kind.machineNodes) {
+            AllSoundEvents.DENY.playOnServer(level, socket);
+            player.displayClientMessage(Component.translatable("switchgear.plug.missing", cores(plug.kind)[chosen.size()]).withStyle(ChatFormatting.RED), true);
+            return;
+        }
+        int[] nodes = chosen == null ? terminals(level, machine, plug.kind) : chosen(level, machine, chosen);
         if (nodes == null) {
-            stack.remove(Switchgear.PLUG_MACHINE.get());
+            forget(stack);
             deny(level, socket, player, "wrong_machine");
             return;
         }
@@ -120,7 +163,7 @@ public class PlugItem extends Item {
         ((ElectricalDeviceBlock<?>) socketState.getBlock()).ensureNodesExist(level, socket, socketState);
         ((ElectricalDeviceBlock<?>) machineState.getBlock()).ensureNodesExist(level, machine, machineState);
         device.plugIn(machine, nodes);
-        stack.remove(Switchgear.PLUG_MACHINE.get());
+        forget(stack);
         if (!player.isCreative())
             stack.shrink(1);
         CEESoundEvents.playOnServer(level, socket, CEESoundEvents.CONTACT_CLOSE.get(), 0.8f, 0.8f);
@@ -130,6 +173,7 @@ public class PlugItem extends Item {
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         super.appendHoverText(stack, context, tooltip, flag);
         tooltip.add(Component.translatable("switchgear.tooltip.plug", kind.amps).withStyle(ChatFormatting.GRAY));
-        tooltip.add(Component.translatable("switchgear.tooltip.plug.use").withStyle(ChatFormatting.DARK_GRAY));
+        tooltip.add(Component.translatable("switchgear.tooltip.plug.use", String.join(", ", cores(kind))).withStyle(ChatFormatting.DARK_GRAY));
+        tooltip.add(Component.translatable("switchgear.tooltip.cable.cancel").withStyle(ChatFormatting.DARK_GRAY));
     }
 }

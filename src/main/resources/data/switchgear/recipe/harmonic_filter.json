@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","pattern":["CBC","TIT","KRK"],"key":{"C":{"item":"create:copper_sheet"},"B":{"item":"create:brass_sheet"},"T":{"item":"create:electron_tube"},"I":{"item":"switchgear:inverter"},"K":{"tag":"switchgear:variants/capacitor"},"R":{"tag":"switchgear:variants/line_reactor"}},"result":{"id":"switchgear:harmonic_filter","count":1}}

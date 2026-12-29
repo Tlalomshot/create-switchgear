@@ -13,6 +13,7 @@ import java.util.function.Predicate;
 /** The order of the creative tab: what belongs together stays together. */
 public enum CreativeSection {
     CABINET(add -> {
+        Switchgear.HOME_PANELS.values().forEach(add);
         add.accept(Switchgear.CABINET_MODULE);
         add.accept(Switchgear.DOOR);
         add.accept(Switchgear.CABINET_KEY);
@@ -46,17 +47,20 @@ public enum CreativeSection {
     SWITCHING(add -> {
         Switchgear.CONTACTORS.values().forEach(add);
         devices(add, "aux_relay_.*|time_relay");
+        devices(add, "speed_relay");
+        add.accept(Switchgear.ENCODER);
     }),
     AUTOMATION(add -> {
         devices(add, "plc|plc_expansion");
         add.accept(Switchgear.DOOR_HMI);
-        devices(add, "soft_starter.*|inverter.*|servo_drive");
+        devices(add, "soft_starter.*|inverter.*|rotor_resistor|servo_drive");
         devices(add, "elevator_controller");
         devices(add, "thermostat|power_factor_relay|capacitor.*");
+        devices(add, "shunt_reactor.*|line_reactor.*|harmonic_filter");
     }),
     POWER(add -> {
         add.accept(Switchgear.SOURCE);
-        devices(add, "smps_.*");
+        devices(add, "smps_.*|bridge_rectifier");
         devices(add, "ups");
         devices(add, "transformer_(?!3p_).*");
         devices(add, "transformer_3p_.*");
@@ -66,6 +70,7 @@ public enum CreativeSection {
         add.accept(Switchgear.CABLE_SPOOL);
         add.accept(Switchgear.CABLE_PIECE);
         add.accept(Switchgear.PHASE_MARKER);
+        add.accept(Switchgear.WIRING_GUIDE);
         add.accept(Switchgear.TRAY);
         Switchgear.SOCKETS.values().forEach(add);
         Switchgear.PLUGS.values().forEach(add);
@@ -77,6 +82,8 @@ public enum CreativeSection {
     }),
     MACHINES(add -> {
         add.accept(Switchgear.REDUCER);
+        add.accept(Switchgear.PULLEY);
+        Switchgear.HEATERS.values().forEach(add);
         Switchgear.SERVOS.values().forEach(add);
         Switchgear.PUMPS.values().forEach(add);
         add.accept(Switchgear.VALVE);

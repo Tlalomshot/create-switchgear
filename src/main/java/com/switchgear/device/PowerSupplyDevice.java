@@ -99,6 +99,7 @@ public class PowerSupplyDevice extends PanelDevice {
         inputResistance = input.get() < MIN_INPUT || input.get() > MAX_INPUT ? 1_000_000 : Mth.clamp(inputSquare / wanted, 1, 100_000);
 
         updateState(amps);
+        Harmonics.of(level).emit(results, this, new int[]{L}, input.get() / inputResistance * Harmonics.POWER_SUPPLY);
         sync(input.get(), volts, current.get());
     }
 

@@ -113,7 +113,7 @@ class DriveScenes {
         s.turn(clutch, 128);
         s.turn(shaft, 128);
         s.turn(shaft.north(), 128);
-        s.say(middle.add(0, 0.45, 0), "24 to 230 V between A1 and A2 join the two shafts", "A1 ile A2 arasına 24-230 V gelince iki şaft birleşir");
+        s.say(middle.add(0, 0.45, 0), "24 V between A1 and A2 join the two shafts", "A1 ile A2 arasına 24 V gelince iki şaft birleşir");
         s.say(middle, "So one motor can drive several machines, one after the other", "Böylece tek motorla birkaç makineyi sırayla çalıştırabilirsin");
         s.end();
     }
@@ -128,7 +128,7 @@ class DriveScenes {
         Vec3 coil = Vec3.atCenterOf(valve).add(0, 0.35, 0);
         s.say(coil, "The valve is placed into a pipe and holds the fluid back", "Vana borunun arasına konur ve sıvıyı tutar");
         s.scene.world().modifyBlock(valve, state -> state.setValue(ElectricValveBlock.OPEN, true), false);
-        s.say(coil, "24 to 230 V between A1 and A2 open it, and the lamp turns green", "A1 ile A2 arasına 24-230 V gelince açılır, lambası yeşil yanar");
+        s.say(coil, "24 V between A1 and A2 open it, and the lamp turns green", "A1 ile A2 arasına 24 V gelince açılır, lambası yeşil yanar");
         s.click(coil, com.simibubi.create.AllItems.WRENCH.asStack());
         s.say(coil, "A wrench turns it around: then it is open, and voltage closes it", "Anahtarla tıklayınca tersine döner: normalde açık olur, voltaj gelince kapanır");
         s.say(coil, "With a float switch it fills a tank by itself", "Şamandırayla birlikte tankı kendiliğinden doldurur");
@@ -153,6 +153,23 @@ class DriveScenes {
         s.scene.world().setKineticSpeed(util.select().fromTo(shaft.north(), shaft), 16);
         s.say(Vec3.atCenterOf(reducer).add(-0.5, 0, 0), "Hold right click on one of its sides to set the ratio, from 1:2 to 1:32", "Oranı yan yüzlerinden birine sağ tıklayıp basılı tutarak ayarla: 1:2 ile 1:32 arası");
         s.say(Vec3.atCenterOf(reducer), "Turned from the slow side it speeds up instead, up to 256 RPM", "Yavaş tarafından çevirirsen tersine hızlandırır, en fazla 256 RPM'e kadar");
+        s.end();
+    }
+
+    static void pulley(SceneBuilder builder, SceneBuildingUtil util) {
+        Stage s = new Stage(builder, util, "electric_elevator_pulley", "A pulley for heavy elevators", "Ağır asansörler için makara");
+        BlockPos motor = new BlockPos(2, 3, 3), pulley = motor.north();
+        s.motor(motor, MotorKind.KW_15);
+        s.block(pulley, Switchgear.PULLEY.get().defaultBlockState().setValue(com.switchgear.drive.HeavyPulleyBlock.HORIZONTAL_FACING, Direction.WEST));
+        s.show(pulley);
+        s.say(Vec3.atCenterOf(pulley), "Build the elevator as with the pulley of Create: a car, a redstone contact, and an elevator contact at every floor", "Asansörü Create makarasındaki gibi kur: kabin, kızıltaş kontağı ve her katta bir asansör kontağı");
+        s.turn(motor, 128);
+        s.scene.world().setKineticSpeed(util.select().position(pulley), 128);
+        s.say(Vec3.atCenterOf(pulley), "Every block of the car takes 12 SU per RPM, so a bigger car needs a stronger motor", "Kabinin her bloğu RPM başına 12 SU ister, yani büyük kabine güçlü motor gerekir");
+        s.scene.world().modifyBlock(pulley, state -> state.setValue(com.switchgear.drive.HeavyPulleyBlock.LIT, true), false);
+        s.say(Vec3.atCenterOf(pulley).add(-0.4, 0.4, 0), "It only moves while an elevator controller in a panel drives it. Then the lamp is green", "Sadece panodaki asansör kumanda kartı yönetirken hareket eder. O zaman ışığı yeşil yanar");
+        s.scene.world().modifyBlock(pulley, state -> state.setValue(com.switchgear.drive.HeavyPulleyBlock.LIT, false), false);
+        s.say(Vec3.atCenterOf(pulley).add(-0.4, 0.4, 0), "If the controller loses its 24 V, the car stops gently and waits", "Kartın 24 V'u kesilirse kabin yumuşakça durur ve bekler");
         s.end();
     }
 

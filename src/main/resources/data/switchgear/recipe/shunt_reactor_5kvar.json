@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","pattern":["III","OOO","III"],"key":{"I":{"item":"create:iron_sheet"},"O":{"item":"electroenergetics:copper_wire_spool"}},"result":{"id":"switchgear:shunt_reactor_5kvar","count":1}}

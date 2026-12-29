@@ -131,6 +131,8 @@ class MachineScenes {
                 "Makarayla ikisinin de alttaki orta ucuna tıkla. Kablo 48 bloğa kadar uzanır");
         s.say(terminal(a, 5), "L1, L2 and L3 are at the top, N and PE at the bottom. They arrive at the same terminals on the other side",
                 "L1, L2, L3 üstte, N ve PE alttadır. Karşı tarafta aynı uçlardan çıkar");
+        s.say(terminal(b, 16), "It fits any other terminals too: click on L1, L2, L3, N and PE at one end, then in the same order at the other",
+                "Başka uçlara da bağlanır: bir tarafta L1, L2, L3, N, PE uçlarına sırayla tıkla, sonra öbür tarafta aynı sırayla");
         s.say(new Vec3(3.5, 2, 3.8), "Every core carries up to 125 A. A longer overload melts the cable", "Her damar en fazla 125 A taşır. Uzun süren aşırı yük kabloyu eritir");
         s.end();
     }
@@ -157,14 +159,14 @@ class MachineScenes {
         s.scene.world().modifyBlock(big, state -> state.setValue(SocketBlock.PLUGGED, true), false);
         s.wire(node(big, SocketDevice.PLUG), node(bigMotor, 1), PanoWires.CORD.get());
         s.turn(bigMotor, 128);
-        s.say(Vec3.atCenterOf(bigMotor).add(0, 0.4, 0), "Click with the plug on the machine first and then on the socket, up to 12 blocks away",
-                "Fişle önce makineye, sonra prize tıkla. Arada en fazla 12 blok olabilir");
-        s.say(Vec3.atLowerCornerOf(big).add(0.5, 0.45, 0.4), "The red one has three phases and 63 A", "Kırmızı olan üç fazlı ve 63 A'liktir");
+        s.say(Vec3.atCenterOf(bigMotor).add(0, 0.4, 0), "Click with the plug on the terminals of the machine, L1, L2 and L3, and then on the socket. It reaches 12 blocks",
+                "Fişle makinenin uçlarına sırayla tıkla: L1, L2, L3. Sonra prize tıkla. Arada en fazla 12 blok olabilir");
+        s.say(Vec3.atLowerCornerOf(big).add(0.5, 0.45, 0.4), "The big one has three phases and 63 A", "Büyük olan üç fazlı ve 63 A'liktir");
         s.scene.world().modifyBlock(small, state -> state.setValue(SocketBlock.PLUGGED, true), false);
         s.wire(node(small, SocketDevice.PLUG), node(smallMotor, 1), PanoWires.CORD.get());
         s.turn(smallMotor, 128);
-        s.say(Vec3.atLowerCornerOf(small).add(0.5, 0.5, 0.7), "The white one has one phase and 16 A. It also fits other machines with two terminals",
-                "Beyaz olan tek fazlı ve 16 A'liktir. İki uçlu diğer makinelere de uyar");
+        s.say(Vec3.atLowerCornerOf(small).add(0.5, 0.5, 0.7), "The small one has one phase and 16 A. It also fits other machines with two terminals",
+                "Küçük olan tek fazlı ve 16 A'liktir. İki uçlu diğer makinelere de uyar");
         s.click(Vec3.atLowerCornerOf(big).add(0.5, 0.45, 0.4));
         s.say(Vec3.atLowerCornerOf(big).add(0.5, 0.45, 0.4), "An empty hand pulls the plug. When overloaded it falls out by itself", "Boş elle tıklayınca fiş çıkar. Aşırı yükte kendiliğinden düşer");
         s.end();

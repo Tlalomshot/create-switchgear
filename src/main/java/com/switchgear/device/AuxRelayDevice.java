@@ -40,8 +40,9 @@ public class AuxRelayDevice extends PanelDevice {
     public void postTick(SimulationResults results) {
         measureCommon(results);
         coil.tick(results.getVoltageAt(nodes[A1], nodes[A2]));
-        if (coil.energized() != pulled) {
-            pulled = coil.energized();
+        boolean pull = coil.energized() && (coilVolts > 24 || !ControlVoltage.isTooHigh(coil.voltage()));
+        if (pull != pulled) {
+            pulled = pull;
             markChanged();
             play((pulled ? CEESoundEvents.CONTACT_CLOSE : CEESoundEvents.CONTACT_OPEN).get(), 0.4f, 1.5f);
         }
@@ -77,6 +78,8 @@ public class AuxRelayDevice extends PanelDevice {
     @Override
     protected void describe(List<Component> tooltip) {
         addState(tooltip, pulled ? "pulled" : "released", pulled ? ChatFormatting.GREEN : ChatFormatting.GOLD);
+        if (coilVolts == 24 && ControlVoltage.isTooHigh(shown[0]))
+            addLine(tooltip, "supply", ControlVoltage.warning());
         addValue(tooltip, "coil", number(Math.round(shown[0] * 10) / 10d) + "V");
         addContact(tooltip, "contact_13", pulled);
         addContact(tooltip, "contact_23", pulled);

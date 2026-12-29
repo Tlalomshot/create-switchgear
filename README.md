@@ -8,12 +8,14 @@ Control cabinets, protection, motors and automation for [Create: Electro Energet
 
 ## What is in it
 
-- **Cabinets:** standing cabinets with doors, DIN rails, fans, lamps, locks and labels. A cabinet that gets too hot explodes.
+- **Cabinets:** standing cabinets with doors in eight looks, DIN rails, fans, lamps, locks and labels. A cabinet that gets too hot explodes.
+- **Homes:** a consumer unit, an apartment panel, an American load center, sockets with plugs, and a GFCI outlet.
 - **Protection:** circuit breakers, moulded case breakers, a main breaker for 1600 A, fuses, residual current devices, thermal relays up to 500 A, surge arresters.
 - **Switching:** contactors up to 500 A, auxiliary and time relays, star-delta, soft starters, frequency converters, a transfer switch.
-- **Motors:** three phase from 1.5 to 160 kW, for 690 V up to 315 kW, single phase, with brakes, with two speeds, servos, and a reducer with an adjustable ratio.
-- **Automation:** a PLC with ready-made programs, expansion modules, a touch panel, sensors for items, metal, light, liquid and heat, and a controller for the elevator of Create.
-- **Power:** transformers, power supplies, UPS, capacitors and power factor correction.
+- **Motors:** three phase from 1.5 to 160 kW, for 690 V up to 315 kW, single phase, with brakes, with two speeds, slip ring and synchronous motors, servos, an encoder with a speed relay, and a reducer with an adjustable ratio.
+- **Automation:** a PLC with ready-made programs, expansion modules, a touch panel, sensors for items, metal, light, liquid and heat, a controller for the elevator of Create, and a pulley that feels the weight of the car.
+- **Power:** transformers, power supplies, a bridge rectifier, UPS, capacitors, power factor correction, and filters against harmonics.
+- **Wiring Guide:** choose a circuit, and it shows every wire.
 - Every item has a ponder scene. English and Turkish.
 
 ![A cabinet with an operator panel and an energy meter](docs/screenshot_1.png)
@@ -36,6 +38,8 @@ For three phase motors to turn, set `microTicks` in the server config of Electro
 - The goggles show a short text. Sneak to see all of it.
 - Hold Left Alt with a motor, contactor, breaker or another part in your hand to choose its size.
 - Hold right-click on a button of a device to change its value with a slider.
+- Relays, controllers and PLCs work with 24 V, AC or DC.
+- The five core cable and plugs are connected terminal by terminal: L1, L2, L3, N and PE, and then in the same order at the other end.
 - Copper wires melt at 170 A. Big motors need the thick copper bus.
 
 What is new is in the [changelog](CHANGELOG.md).
@@ -54,12 +58,14 @@ Licensed under the [MIT license](LICENSE). Not an official part of Create or of 
 
 > **Bu mod alpha sürümündedir.** Birçok model ve texture placeholder'dır (geçici), ileride değişecek. Eklemeden önce dünyanı yedekle, bozulan bir şey görürsen bize yaz.
 
-- **Pano:** kapaklı dikili pano, DIN rayı, fan, lamba, kilit ve etiket. Çok ısınan pano patlar.
+- **Ev:** daire ve apartman panosu, Amerikan tipi pano, fişli prizler ve GFCI priz.
+- **Pano:** sekiz görünüşlü kapaklı dikili pano, DIN rayı, fan, lamba, kilit ve etiket. Çok ısınan pano patlar.
 - **Koruma:** otomatik sigorta, kompakt şalter, 1600 A yaylı ana şalter, bıçaklı sigorta, kaçak akım ve 500 A'ya kadar termik röle, parafudr.
 - **Kumanda:** 500 A'ya kadar kontaktör, yardımcı ve zaman rölesi, yıldız-üçgen, yumuşak yol verici, frekans konvertörü, transfer şalteri.
-- **Motor:** 1,5-160 kW trifaze, 315 kW'a kadar 690 V, monofaze, frenli, çift devirli, servo ve oranı ayarlanan redüktör.
-- **Otomasyon:** hazır programlı PLC, genişletme modülü, dokunmatik operatör paneli, eşya, metal, ışık, sıvı ve sıcaklık sensörleri, Create asansörü için kumanda kartı.
-- **Güç:** trafo, SMPS, UPS, kondansatör ve kompanzasyon.
+- **Motor:** 1,5-160 kW trifaze, 315 kW'a kadar 690 V, monofaze, frenli, çift devirli, bilezikli, senkron, servo, enkoder ve devir rölesi ve oranı ayarlanan redüktör.
+- **Otomasyon:** hazır programlı PLC, genişletme modülü, dokunmatik operatör paneli, eşya, metal, ışık, sıvı ve sıcaklık sensörleri, Create asansörü için kumanda kartı ve kabinin ağırlığına göre güç isteyen makara.
+- **Güç:** trafo, SMPS, köprü diyot, UPS, kondansatör, kompanzasyon ve harmonik filtreleri.
+- **Bağlantı Rehberi:** devreyi seçersin, her kabloyu tek tek gösterir.
 
 Elindeki parçanın boyunu Sol Alt'ı basılı tutarak, takılı cihazın ayarını düğmesine sağ tıkı basılı tutarak değiştirirsin.
 

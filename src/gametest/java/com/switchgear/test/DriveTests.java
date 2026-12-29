@@ -70,7 +70,7 @@ public class DriveTests {
                 })
                 .thenExecuteAfter(15, () -> { kit.near(Math.abs(speed(helper, motor)), Math.abs(speed(helper, shaft)), 0.1, "shaft with voltage"); kit.volts(BATTERY, 0); })
                 .thenExecuteAfter(15, () -> { kit.near(0, speed(helper, shaft), 0.1, "shaft after switching off"); kit.volts(BATTERY, 230); })
-                .thenExecuteAfter(15, () -> helper.assertTrue(speed(helper, shaft) != 0, "does not engage again"))
+                .thenExecuteAfter(15, () -> kit.near(0, speed(helper, shaft), 0.1, "shaft with 230 V at the coil"))
                 .thenSucceed();
     }
 

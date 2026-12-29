@@ -3,8 +3,9 @@ package com.switchgear.variant;
 import com.switchgear.Switchgear;
 import com.switchgear.contactor.ContactorSize;
 import com.switchgear.device.CapacitorDevice;
+import com.switchgear.device.LineReactorDevice;
 import com.switchgear.device.PanelDevice;
-import com.switchgear.device.PowerSupplyDevice;
+import com.switchgear.device.ShuntReactorDevice;
 import com.switchgear.device.SpringBreakerDevice;
 import com.switchgear.device.ThreePhaseTransformerDevice;
 import com.switchgear.device.TransformerPanelDevice;
@@ -41,24 +42,10 @@ public enum Variants {
             contactors(true);
         }
     },
-    AUX_RELAY("aux_relay_24v") {
-        @Override
-        void fill() {
-            add(Switchgear.DEVICES.get("aux_relay_24v").get(), "24 V");
-            add(Switchgear.DEVICES.get("aux_relay_220v").get(), "230 V");
-        }
-    },
-    POWER_SUPPLY("smps_24v") {
-        @Override
-        void fill() {
-            for (PowerSupplyDevice.Kind kind : PowerSupplyDevice.Kind.values())
-                add(Switchgear.DEVICES.get(kind.id).get(), kind.volts + " V");
-        }
-    },
     TRANSFORMER("transformer_380_24") {
         @Override
         void fill() {
-            Stream.of(TransformerPanelDevice.Kind.values())
+            Stream.of(TransformerPanelDevice.Kind.values()).filter(kind -> !Switchgear.RETIRED.contains(kind.id))
                     .sorted(Comparator.<TransformerPanelDevice.Kind>comparingInt(kind -> kind.primary).thenComparingInt(kind -> kind.secondary))
                     .forEach(kind -> add(Switchgear.DEVICES.get(kind.id).get(), kind.primary + "/" + kind.secondary));
         }
@@ -100,6 +87,18 @@ public enum Variants {
             motors(MotorKind.Paint.ORANGE);
         }
     },
+    YELLOW_MOTOR("three_phase_slip_ring_motor_50kw") {
+        @Override
+        void fill() {
+            motors(MotorKind.Paint.YELLOW);
+        }
+    },
+    TEAL_MOTOR("three_phase_synchronous_motor_50kw") {
+        @Override
+        void fill() {
+            motors(MotorKind.Paint.TEAL);
+        }
+    },
     CIRCUIT_BREAKER("breaker_3p") {
         @Override
         void fill() {
@@ -132,14 +131,46 @@ public enum Variants {
         @Override
         void fill() {
             for (CapacitorDevice.Kind kind : CapacitorDevice.Kind.values())
+            {
                 add(Switchgear.DEVICES.get(kind.id).get(), kilo(kind.vars) + " kVAr");
+                if (kind.detuned())
+                    note("detuned");
+            }
+        }
+    },
+    SHUNT_REACTOR("shunt_reactor_5kvar") {
+        @Override
+        void fill() {
+            for (ShuntReactorDevice.Kind kind : ShuntReactorDevice.Kind.values())
+                add(Switchgear.DEVICES.get(kind.id).get(), kilo(kind.vars) + " kVAr");
+        }
+    },
+    LINE_REACTOR("line_reactor_120a") {
+        @Override
+        void fill() {
+            for (LineReactorDevice.Kind kind : LineReactorDevice.Kind.values())
+                add(Switchgear.DEVICES.get(kind.id).get(), kind.amps + " A");
+        }
+    },
+    INDUCTION_HEATER("induction_heater") {
+        @Override
+        void fill() {
+            for (com.switchgear.heater.HeaterKind kind : com.switchgear.heater.HeaterKind.values()) {
+                add(Switchgear.HEATERS.get(kind).get().asItem(), kind.threePhase() ? "400 V" : "230 V");
+                note(kind.threePhase() ? "superheated" : "heated");
+            }
         }
     },
     FAN("fan_dc_24v") {
         @Override
         void fill() {
-            for (FanKind kind : FanKind.values())
-                add(Switchgear.FANS.get(kind).get(), kind.volts + (kind.dc ? " V DC" : " V AC"));
+            fans(false);
+        }
+    },
+    STRONG_FAN("strong_fan_dc_24v") {
+        @Override
+        void fill() {
+            fans(true);
         }
     };
 
@@ -161,6 +192,12 @@ public enum Variants {
                 add(Switchgear.CONTACTORS.get(size).get(), size.amps + " A");
     }
 
+    void fans(boolean strong) {
+        for (FanKind kind : FanKind.values())
+            if (kind.strong == strong && !kind.retired())
+                add(Switchgear.FANS.get(kind).get(), kind.volts + (kind.dc ? " V DC" : " V AC"));
+    }
+
     /** By their color, because that is what one sees. Those with a brake or two speeds come last. */
     void motors(MotorKind.Paint paint) {
         Stream.of(MotorKind.values()).filter(kind -> kind.paint() == paint)
@@ -168,7 +205,7 @@ public enum Variants {
                 .forEach(kind -> {
                     add(Switchgear.MOTORS.get(kind).get().asItem(), kilo(kind.watts) + " kW");
                     if (kind.isTwoSpeed() || kind.hasBrake())
-                        notes.put(items.size() - 1, Component.translatable("switchgear.variant." + (kind.isTwoSpeed() ? "two_speeds" : "brake")));
+                        note(kind.isTwoSpeed() ? "two_speeds" : "brake");
                 });
     }
 
@@ -183,6 +220,11 @@ public enum Variants {
     void add(Item item, Component name) {
         items.add(item);
         names.add(name);
+    }
+
+    /** For the last one that was added. */
+    void note(String key) {
+        notes.put(items.size() - 1, Component.translatable("switchgear.variant." + key));
     }
 
     /** From the lowest to the highest rating. */
@@ -202,6 +244,8 @@ public enum Variants {
 
     /** @return whether an item is left out of the creative tab, because another one stands for it */
     public static boolean isHidden(Item item) {
+        if (Switchgear.isRetired(item))
+            return true;
         Variants family = of(item);
         return family != null && !net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(item).getPath().equals(family.shown);
     }

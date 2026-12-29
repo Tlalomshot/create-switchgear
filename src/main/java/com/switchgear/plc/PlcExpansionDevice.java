@@ -92,7 +92,7 @@ public class PlcExpansionDevice extends PanelDevice {
     public void postTick(SimulationResults results) {
         measureCommon(results);
         supply.add(results.getVoltageAt(nodes[PlcDevice.L], nodes[PlcDevice.M]));
-        boolean on = supply.get() >= PlcDevice.MIN_SUPPLY;
+        boolean on = com.switchgear.device.ControlVoltage.isOn(supply.get());
         if (on != powered) {
             powered = on;
             markChanged();
@@ -106,7 +106,7 @@ public class PlcExpansionDevice extends PanelDevice {
         }
         for (int i = 0; i < 3; i++) {
             meters[i].add(results.getVoltageAt(nodes[PlcDevice.INPUTS[i]], nodes[PlcDevice.M]));
-            boolean value = powered && meters[i].get() >= Math.max(10, supply.get() * 0.5);
+            boolean value = powered && com.switchgear.device.ControlVoltage.isOn(meters[i].get(), Math.max(10, supply.get() * 0.5));
             if (value != inputs[i]) {
                 inputs[i] = value;
                 markChanged();
@@ -161,6 +161,8 @@ public class PlcExpansionDevice extends PanelDevice {
     @Override
     protected void describe(List<Component> tooltip) {
         addState(tooltip, number == 0 ? "no_plc" : powered ? "running" : "no_power", number == 0 ? ChatFormatting.RED : powered ? ChatFormatting.GREEN : ChatFormatting.GOLD);
+        if (com.switchgear.device.ControlVoltage.isTooHigh(shown[0]))
+            addLine(tooltip, "supply", com.switchgear.device.ControlVoltage.warning());
         if (number == 0) {
             addHint(tooltip, "plc_expansion_hint");
             return;

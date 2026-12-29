@@ -84,17 +84,22 @@ public class SliderClient {
         if (mc.player == null || mc.screen != null || mc.player.isSpectator())
             return false;
         ItemStack stack = mc.player.getMainHandItem();
+        if (StyleScreen.fits(stack)) {
+            pickerTicks = PICKER_HOLD;
+            mc.setScreen(new StyleScreen(stack, held));
+            return true;
+        }
         Variants family = Variants.of(stack.getItem());
         if (family == null)
             return false;
         Item item = stack.getItem();
         pickerTicks = PICKER_HOLD;
-        mc.setScreen(new VariantScreen(family, stack, held, choice -> PacketDistributor.sendToServer(new VariantPayload(item, choice))));
+        mc.setScreen(new VariantScreen(family, stack, held, (choice, style) -> PacketDistributor.sendToServer(new VariantPayload(item, choice, style))));
         return true;
     }
 
     static void tooltip(ItemTooltipEvent event) {
-        if (Variants.of(event.getItemStack().getItem()) != null)
+        if (Variants.of(event.getItemStack().getItem()) != null || StyleScreen.fits(event.getItemStack()))
             event.getToolTip().add(Component.translatable("switchgear.variant.tooltip", PICKER.getTranslatedKeyMessage()).withStyle(ChatFormatting.GOLD));
     }
 

@@ -274,7 +274,7 @@ public class DiagShots {
             var player = level.players().getFirst();
             var stack = Switchgear.PLUGS.get(SocketKind.THREE_PHASE).toStack();
             var hand = net.minecraft.world.InteractionHand.MAIN_HAND;
-            stack.useOn(new net.minecraft.world.item.context.UseOnContext(level, player, hand, stack, new net.minecraft.world.phys.BlockHitResult(motor.getCenter(), Direction.UP, motor, false)));
+            stack.set(Switchgear.PLUG_MACHINE.get(), motor);
             level.getBlockState(socket).useItemOn(stack, level, player, hand, new net.minecraft.world.phys.BlockHitResult(socket.getCenter(), Direction.NORTH, socket, false));
         }
         for (var attachment : DevicesSavedData.load(level).getDevice(base().offset(2, 0, 0), ElectricalPanelDevice.class).attachments)

@@ -53,7 +53,7 @@ public class SocketDevice extends SimpleElectricalDevice implements CableEnd {
         this.kind = kind;
     }
 
-    private InWorldNode node(int id) {
+    protected InWorldNode node(int id) {
         return new InWorldNode(id, pos);
     }
 
@@ -88,6 +88,13 @@ public class SocketDevice extends SimpleElectricalDevice implements CableEnd {
         wires.connect(node(PLUG), cordEnd(), PanoWires.CORD.get());
     }
 
+    private boolean allThere(InfrastructureSavedData wires) {
+        for (int id : machineNodes)
+            if (!wires.hasNode(new InWorldNode(id, machine)))
+                return false;
+        return true;
+    }
+
     /** Removes the cord. The caller takes care of the plug. */
     void pull() {
         if (machine == null)
@@ -101,7 +108,7 @@ public class SocketDevice extends SimpleElectricalDevice implements CableEnd {
     private void fallOut() {
         pull();
         if (level.isLoaded(pos))
-            Block.popResource(level, pos, Switchgear.PLUGS.get(kind).toStack());
+            Block.popResource(level, pos, SocketBlock.plug(level.getBlockState(pos), kind));
     }
 
     @Override
@@ -111,7 +118,7 @@ public class SocketDevice extends SimpleElectricalDevice implements CableEnd {
             return;
         InfrastructureSavedData wires = bridges.getSD();
         // The machine is gone, or somebody has cut the cord.
-        if (deviceSD.getDevice(machine) == null || !wires.hasNode(node(PLUG)) || !wires.hasNode(cordEnd()) || !wires.isConnected(node(PLUG), cordEnd())) {
+        if (deviceSD.getDevice(machine) == null || !wires.hasNode(node(PLUG)) || !allThere(wires) || !wires.isConnected(node(PLUG), cordEnd())) {
             fallOut();
             return;
         }

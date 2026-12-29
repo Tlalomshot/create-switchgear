@@ -16,6 +16,10 @@ public class PanoClient {
         // Partial models must be created before the first resource reload.
         PanoPartialModels.init();
         NeoForge.EVENT_BUS.addListener(CableSweeper::tick);
+        NeoForge.EVENT_BUS.addListener(CableEnds::tick);
+        NeoForge.EVENT_BUS.addListener(CableEnds::render);
+        NeoForge.EVENT_BUS.addListener(GuideClient::tick);
+        NeoForge.EVENT_BUS.addListener(HomePanelDoor::onStage);
         NeoForge.EVENT_BUS.addListener(SliderClient::onKey);
         NeoForge.EVENT_BUS.addListener(SliderClient::tick);
         NeoForge.EVENT_BUS.addListener(SliderClient::tooltip);
@@ -25,12 +29,28 @@ public class PanoClient {
             event.registerBlockEntityRenderer(Switchgear.FIELD_BLOCK_ENTITY.get(), FieldRenderer::new);
             event.registerBlockEntityRenderer(Switchgear.CLUTCH_BLOCK_ENTITY.get(), ClutchRenderer::new);
             event.registerBlockEntityRenderer(Switchgear.REDUCER_BLOCK_ENTITY.get(), ClutchRenderer::new);
+            event.registerBlockEntityRenderer(Switchgear.PULLEY_BLOCK_ENTITY.get(), com.simibubi.create.content.contraptions.elevator.ElevatorPulleyRenderer::new);
             event.registerBlockEntityRenderer(Switchgear.SERVO_BLOCK_ENTITY.get(), ServoRenderer::new);
             event.registerBlockEntityRenderer(Switchgear.SOURCE_BLOCK_ENTITY.get(), com.simibubi.create.foundation.blockEntity.renderer.SmartBlockEntityRenderer::new);
         });
         bus.addListener(JoinedPanelModel::wrap);
+        bus.addListener(MotorShake::wrap);
         bus.addListener((net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent event) -> event.register(SliderClient.PICKER));
+        bus.addListener((FMLClientSetupEvent event) -> event.enqueueWork(() -> Switchgear.MOTORS.values().forEach(motor ->
+                net.minecraft.client.renderer.item.ItemProperties.register(motor.get().asItem(), Switchgear.rl("style"),
+                        (stack, level, entity, seed) -> com.switchgear.motor.MotorStyle.of(stack).ordinal()))));
+        bus.addListener((FMLClientSetupEvent event) -> event.enqueueWork(() -> net.minecraft.client.renderer.item.ItemProperties.register(Switchgear.DOOR.get().asItem(), Switchgear.rl("style"),
+                (stack, level, entity, seed) -> com.switchgear.door.DoorStyle.of(stack).ordinal())));
+        bus.addListener((FMLClientSetupEvent event) -> event.enqueueWork(() -> java.util.stream.Stream.concat(Switchgear.SOCKETS.values().stream().map(block -> block.get().asItem()), Switchgear.PLUGS.values().stream().map(plug -> plug.get()))
+                .forEach(item -> net.minecraft.client.renderer.item.ItemProperties.register(item, Switchgear.rl("style"),
+                        (stack, level, entity, seed) -> com.switchgear.socket.SocketStyle.of(stack).ordinal()))));
         bus.addListener((FMLClientSetupEvent event) -> PonderIndex.addPlugin(new PanoPonder()));
+        // The belt and its coil are those of Create.
+        bus.addListener((FMLClientSetupEvent event) ->
+                SimpleBlockEntityVisualizer.builder(Switchgear.PULLEY_BLOCK_ENTITY.get())
+                        .factory(com.simibubi.create.content.contraptions.elevator.ElevatorPulleyVisual::new)
+                        .skipVanillaRender(be -> true)
+                        .apply());
         bus.addListener((FMLClientSetupEvent event) ->
                 SimpleBlockEntityVisualizer.builder(Switchgear.MOTOR_BLOCK_ENTITY.get())
                         .factory(OrientedRotatingVisual.of(AllPartialModels.SHAFT_HALF))

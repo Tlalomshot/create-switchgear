@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","pattern":["IQI","IQI","CCC"],"key":{"I":{"item":"create:iron_sheet"},"Q":{"item":"minecraft:quartz"},"C":{"item":"create:copper_sheet"}},"result":{"id":"switchgear:rotor_resistor","count":1}}

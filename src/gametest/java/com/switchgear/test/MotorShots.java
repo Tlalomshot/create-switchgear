@@ -79,7 +79,19 @@ public class MotorShots {
             case 269 -> { mc.options.hideGui = false; Shots.server(level -> level.players().getFirst().getInventory().setItem(8, Switchgear.CONTACTORS.get(com.switchgear.contactor.ContactorSize.A185).toStack())); }
             case 276 -> com.switchgear.client.SliderClient.chooseVariant(mc, () -> true);
             case 282 -> Shots.shot("m15_secim");
-            case 288 -> mc.stop();
+            case 289 -> { mc.setScreen(null); mc.options.hideGui = true; Shots.look(-33.6, -58.0, -2.8, 0, 32); }
+            case 302 -> Shots.shot("m16_ozel");
+            case 303 -> Shots.look(-32.0, -57.8, 4.6, 145, 30);
+            case 314 -> Shots.shot("m17_ozel");
+            case 315 -> { Shots.server(level -> {
+                BlockPos at = new BlockPos(24, -59, 0);
+                level.setBlockAndUpdate(at.south(), Blocks.SMOOTH_STONE.defaultBlockState());
+                level.setBlockAndUpdate(at, CEEBlocks.ELECTRICAL_PANEL.getDefaultState().setValue(ElectricalPanelBlock.FACING, Direction.NORTH));
+                Shots.insert(level, level.players().getFirst(), at, Switchgear.DEVICES.get("rotor_resistor").toStack(), 8);
+                ((com.switchgear.device.RotorResistorDevice) DevicesSavedData.load(level).getDevice(at, ElectricalPanelDevice.class).attachments[ElectricalPanelSlot.FULL_SLOT.ordinal()]).heat = 480;
+            }); Shots.look(24.5, -60.1, -0.75, 0, 0); }
+            case 330 -> Shots.shot("m18_direnc");
+            case 336 -> mc.stop();
             default -> { }
         }
     }
@@ -96,7 +108,7 @@ public class MotorShots {
         player.onUpdateAbilities();
         player.getInventory().setItem(8, com.george_vi.electroenergetics.CEEItems.COPPER_WIRE_SPOOL.asStack());
         player.setItemSlot(EquipmentSlot.HEAD, AllItems.GOGGLES.asStack());
-        for (int x = -34; x <= 3; x++)
+        for (int x = -41; x <= 3; x++)
             for (int z = -4; z <= 7; z++)
                 level.setBlockAndUpdate(new BlockPos(x, -61, z), Blocks.SMOOTH_STONE.defaultBlockState());
         for (MotorKind kind : MotorKind.values()) {

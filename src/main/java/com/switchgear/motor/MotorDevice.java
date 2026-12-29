@@ -65,6 +65,8 @@ public class MotorDevice extends SimpleElectricalDevice {
     /** The field of the windings. */
     private final ReactiveLoad magnetizing = new ReactiveLoad(2, 0.9);
     private double siemens;
+    /** Null for the motors with a cage. */
+    private final SpecialRotor rotor;
     /** Null for the motors with one speed. */
     private final TwoSpeedWinding twoSpeed;
     /** See {@link TwoSpeedWinding}. */
@@ -80,6 +82,12 @@ public class MotorDevice extends SimpleElectricalDevice {
     public boolean overvoltage;
     /** [V] that it can stand the way it is connected now. */
     public double limit = STAR_LIMIT;
+    /** [RPM] of the field at 50 Hz. The motors turn at 256 with 40 Hz already, and not faster. */
+    private static final double GRID_RPM = 320;
+    /** Whether it gets power on two lines only, which makes it growl. */
+    public boolean growling;
+    /** Of the supply, compared with 50 Hz */
+    public double frequency = 1;
     /** [V] that open the brake. The converter gives a bit more at its lowest speed. */
     private static final double BRAKE_VOLTS = 10;
     /** Whether the brake holds the shaft. */
@@ -89,6 +97,7 @@ public class MotorDevice extends SimpleElectricalDevice {
         super(level, pos, deviceSD, type);
         this.kind = kind;
         this.twoSpeed = kind.isTwoSpeed() ? new TwoSpeedWinding() : null;
+        this.rotor = kind.isSlipRing() ? new SlipRingRotor(kind) : kind.isSynchronous() ? new SynchronousRotor(kind) : null;
         this.resistance = ratedVolts() / (ratedAmps() * (1 + STARTING_CURRENT));
     }
 
@@ -100,8 +109,17 @@ public class MotorDevice extends SimpleElectricalDevice {
         return node(1_000);
     }
 
+    /** Whether it has an {@link Encoder}. The block knows it, but it may not be loaded. */
+    private boolean encoder;
+
     @Override
     public void preTick(BridgeCollector bridges) {
+        if (encoder && bridges.getSD().hasNode(node(Encoder.S1)) && bridges.getSD().hasNode(node(Encoder.S2))) {
+            // Something else may turn the shaft.
+            double speed = Math.abs(rpm) > 1 || be == null ? rpm : be.getSpeed();
+            bridges.defaultZeroPotential(node(Encoder.S2), 100);
+            bridges.bridge(node(Encoder.S1), node(Encoder.S2), new com.switchgear.device.PhaseSource(speed * Encoder.VOLTS, 90, 0, Encoder.RESISTANCE));
+        }
         if (burnt) {
             bridges.bridge(node(0), node(kind.earthNode()), ElectricalProperties.resistor(EARTH_FAULT));
             return;
@@ -117,6 +135,15 @@ public class MotorDevice extends SimpleElectricalDevice {
             twoSpeed.bridge(bridges, nodes(0), nodes(4), siemens, resistance);
             return;
         }
+        if (rotor != null) {
+            for (int i = 0; i < kind.nodeNames.length; i++)
+                if (!bridges.getSD().hasNode(node(i)))
+                    return;
+            rotor.bridge(bridges, rotorNodes(), node(1_001));
+            bridges.addInternalNode(star());
+            magnetizing.bridge(bridges, nodes(0), new InWorldNode[]{star(), star(), star()}, siemens, resistance);
+            return;
+        }
         boolean wired = false;
         for (int i = 4; i < 7; i++)
             wired |= bridges.getSD().hasNode(node(i)) && !bridges.getSD().getConnections(node(i)).isEmpty();
@@ -130,6 +157,34 @@ public class MotorDevice extends SimpleElectricalDevice {
         if (!sixWires)
             bridges.addInternalNode(star());
         magnetizing.bridge(bridges, from, to, siemens, resistance);
+    }
+
+    private InWorldNode[] rotorNodes() {
+        return kind.isSlipRing() ? nodes(4) : new InWorldNode[]{node(4), node(5)};
+    }
+
+    /** [Ohm] between a ring and the star point behind it, above 50 for open rings. 0 for other motors. */
+    public double rotorOhms() {
+        return rotor instanceof SlipRingRotor rings ? rings.external >= SlipRingRotor.OPEN ? 1000 : rings.external * rings.base() : 0;
+    }
+
+    /** [V] of DC for the rotor */
+    public double excitation() {
+        return rotor instanceof SynchronousRotor magnet ? magnet.excitation : 0;
+    }
+
+    /** Whether a synchronous motor turns as fast as the field. */
+    public boolean inStep() {
+        return rotor instanceof SynchronousRotor magnet && magnet.locked;
+    }
+
+    public boolean excitedTooEarly() {
+        return rotor instanceof SynchronousRotor magnet && magnet.tooEarly;
+    }
+
+    /** Positive if it needs reactive power, negative if it gives some. [var] */
+    public double vars() {
+        return rotor == null ? 0 : 3 * volts * volts * siemens;
     }
 
     private InWorldNode[] nodes(int first) {
@@ -156,6 +211,8 @@ public class MotorDevice extends SimpleElectricalDevice {
             be = loaded;
         if (be != null && be.isRemoved())
             be = null;
+        if (be != null)
+            encoder = Encoder.isOn(be.getBlockState());
 
         double load = be == null ? 0 : be.load();
         boolean stalled = be != null && be.isOverStressed();
@@ -200,6 +257,35 @@ public class MotorDevice extends SimpleElectricalDevice {
             }
         }
 
+        growling = onePhaseMissing;
+        frequency = kind.threePhase() && field.rotates() ? Mth.clamp(Math.abs(field.rpm()) / GRID_RPM, 0, 2) : 1;
+
+        if (rotor != null) {
+            if (!burnt)
+                rotor.measure(results, rotorNodes(), node(1_001));
+            double share = volts / 230;
+            rpm = rotor.turn(rpm, burnt || onePhaseMissing || volts < 5 ? 0 : wanted, share, load, stalled);
+            double flowing = burnt ? 0 : Math.hypot(volts / resistance + magnetizing.losses() * Math.abs(siemens) * volts, siemens * volts);
+            current = flowing;
+            boolean magnetized = !burnt && field.rotates();
+            // Without a field that rotates the windings are just copper.
+            double active = onePhaseMissing ? 4 : rotor.active;
+            siemens = magnetized ? rotor.reactive / rotor.base() : 0;
+            resistance = rotor.base() / Math.max(0.02, active - magnetizing.losses() * Math.abs(magnetized ? rotor.reactive : 0));
+            limit = STAR_LIMIT;
+            // Too much DC burns the winding of the rotor.
+            double over = burnt ? 0 : Math.max(volts * SQRT3 / limit, excitation() / SynchronousRotor.MAX_VOLTS);
+            overvoltage = over > 1;
+            warm(flowing, over, kind.amps);
+            if (be != null)
+                be.update(this, rotor.strength);
+            return;
+        }
+
+        // The rotor falls behind the field by as much as it takes for the torque. With a converter it is the same at every speed.
+        if (wanted != 0 && !onePhaseMissing)
+            wanted -= Math.signum(wanted) * Math.min(Math.abs(wanted) / 2, kind.slip() * load * (speed == TwoSpeedWinding.LOW ? 0.5 : 1));
+
         double torque = volts < 5 ? 0 : Math.min(1, volts * volts / (needed * needed));
         if (stalled)
             rpm = 0;
@@ -235,18 +321,22 @@ public class MotorDevice extends SimpleElectricalDevice {
         limit = !kind.threePhase() ? SINGLE_LIMIT : kind.isHighVoltage() != delta ? DELTA_LIMIT : STAR_LIMIT;
         double over = burnt ? 0 : volts * (kind.threePhase() && !delta && !slow ? SQRT3 : 1) / limit;
         overvoltage = over > 1;
+        warm(winding, over, ratedAmps());
+        if (be != null)
+            be.update(this, torque);
+    }
+
+    /** @param amps in a winding. @param over its voltage compared with the limit */
+    private void warm(double amps, double over, double rated) {
         // Nothing is made for more than the higher limit, so it does not take long there.
-        double heating = overvoltage ? ratedAmps() * Math.sqrt(OVERVOLTAGE * (limit == STAR_LIMIT ? 1 : 2) + OVERVOLTAGE_GAIN * (over - 1)) : 0;
-        this.winding.tick(Math.max(winding, heating), ratedAmps());
-        if (!burnt && this.winding.heat() > BURNING_HEAT * 0.6)
+        double heating = overvoltage ? rated * Math.sqrt(OVERVOLTAGE * (limit == STAR_LIMIT ? 1 : 2) + OVERVOLTAGE_GAIN * (over - 1)) : 0;
+        winding.tick(Math.max(amps, heating), rated);
+        if (!burnt && winding.heat() > BURNING_HEAT * 0.6)
             ElectricalDevice.showOverheatingParticles(level, pos);
-        if (!burnt && this.winding.heat() > BURNING_HEAT && CEEConfigs.server().componentDamage.get()) {
+        if (!burnt && winding.heat() > BURNING_HEAT && CEEConfigs.server().componentDamage.get()) {
             burnt = true;
             CEESoundEvents.playOnServer(level, pos, CEESoundEvents.SHORT_ARC.get(), 1, 0.6f);
         }
-
-        if (be != null)
-            be.update(this, torque);
     }
 
     private static double rms(SimulationResults results, InWorldNode a, InWorldNode b) {
@@ -288,10 +378,13 @@ public class MotorDevice extends SimpleElectricalDevice {
     public void read(CompoundTag tag) {
         rpm = tag.getDouble("Rpm");
         reversed = tag.getBoolean("Reversed");
+        encoder = tag.getBoolean("Encoder");
         sixWires = tag.getBoolean("SixWires");
         speed = tag.getInt("Speed");
         burnt = tag.getBoolean("Burnt");
         winding.read(tag, "Heat");
+        if (rotor != null)
+            rotor.read(tag);
         meter.read(tag.getCompound("Meter"));
     }
 
@@ -299,10 +392,13 @@ public class MotorDevice extends SimpleElectricalDevice {
     public void write(CompoundTag tag) {
         tag.putDouble("Rpm", rpm);
         tag.putBoolean("Reversed", reversed);
+        tag.putBoolean("Encoder", encoder);
         tag.putBoolean("SixWires", sixWires);
         tag.putInt("Speed", speed);
         tag.putBoolean("Burnt", burnt);
         winding.write(tag, "Heat");
+        if (rotor != null)
+            rotor.write(tag);
         tag.put("Meter", meter.write());
     }
 

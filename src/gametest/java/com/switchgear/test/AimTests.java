@@ -54,7 +54,7 @@ public class AimTests {
                             helper.setBlock(PANEL.relative(facing.getClockWise(), side).above(up), CEEBlocks.ELECTRICAL_PANEL.getDefaultState().setValue(ElectricalPanelBlock.FACING, facing));
                 helper.setBlock(PANEL.relative(facing), Switchgear.DOOR.get().defaultBlockState().setValue(DoorBlock.FACING, facing).setValue(DoorBlock.OPEN, true));
                 BreakerDevice breaker = (BreakerDevice) ((ElectricalPanelDevice) kit.device(PANEL, ElectricalPanelDevice.class)).attachments[0];
-                for (double distance : new double[]{13, 18, 26, 40})
+                for (double distance : new double[]{13, 18, 22, 26, 32, 40, 48})
                     for (double side : new double[]{-24, -16, -8, 0, 8, 16, 24, 32})
                         for (double height : new double[]{-14, 0, 12, 24})
                             for (double[] target : new double[][]{GRAY, YELLOW, LEVER}) {
@@ -66,6 +66,9 @@ public class AimTests {
                                 // The leaf of the door hides it from there.
                                 BlockPos clicked = hit.getBlockPos();
                                 if (!(helper.getLevel().getBlockState(clicked).getBlock() instanceof ElectricalPanelBlock))
+                                    continue;
+                                // So does the wall of its frame.
+                                if (com.switchgear.door.DoorFrame.isHit(helper.getLevel(), hit))
                                     continue;
                                 tried++;
                                 breaker.settings[0] = 3;

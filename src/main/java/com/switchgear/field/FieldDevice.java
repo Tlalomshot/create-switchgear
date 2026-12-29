@@ -20,9 +20,10 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /** Electrical side of the sensors, signals and the transfer switch. */
 public class FieldDevice extends SimpleElectricalDevice {
-    private static final double ON_VOLTAGE = 18;
     private static final double OPEN_CIRCUIT = 1e+10d;
     private static final double CLOSED = 0.002;
+    /** [Ohm] Two thousand times as much as a rod in the ground. Enough for an RCD of 30 mA, and for nothing else. */
+    static final double BAG = 2_000;
     /** Part of 230 V that a supply needs. */
     private static final double GOOD = 0.85;
     private static final double TOO_MUCH = 1.15;
@@ -95,6 +96,8 @@ public class FieldDevice extends SimpleElectricalDevice {
                 contact(bridges, 1, 0, 2);
             }
             case SIREN, ELEVATOR_STATION -> bridges.bridge(node(0), node(1), ElectricalProperties.resistor(5_000));
+            // It wants siemens.
+            case GROUND_BAG -> bridges.ground(node(0), 1 / BAG);
             case SIGNAL_TOWER -> {
                 for (int i = 0; i < 3; i++)
                     bridges.bridge(node(i), node(3), ElectricalProperties.resistor(10_000));
@@ -135,14 +138,23 @@ public class FieldDevice extends SimpleElectricalDevice {
             case SIREN -> {
                 inputs[0].add(results.getVoltageAt(node(0), node(1)));
                 readings[0] = inputs[0].get();
-                signal = readings[0] > ON_VOLTAGE ? 1 : 0;
+                signal = com.switchgear.device.ControlVoltage.isOn(readings[0]) ? 1 : 0;
+            }
+            case GROUND_BAG -> {
+                double[] volts = results.getVoltages(node(0));
+                double square = 0;
+                for (double v : volts)
+                    square += v * v / volts.length;
+                phases[0].add(Math.sqrt(square));
+                // [mA]
+                readings[0] = phases[0].get() / BAG * 1000;
             }
             case SIGNAL_TOWER -> {
                 signal = 0;
                 for (int i = 0; i < 3; i++) {
                     inputs[i].add(results.getVoltageAt(node(i), node(3)));
                     readings[i] = inputs[i].get();
-                    if (readings[i] > ON_VOLTAGE)
+                    if (com.switchgear.device.ControlVoltage.isOn(readings[i]))
                         signal |= 1 << i;
                 }
             }
@@ -166,12 +178,12 @@ public class FieldDevice extends SimpleElectricalDevice {
 
     /** @return the running controller of the elevator, or null */
     private ElevatorControllerDevice controller() {
-        return floor == null || readings[0] < ON_VOLTAGE ? null : Elevators.controller(level, floor.column());
+        return floor == null || !com.switchgear.device.ControlVoltage.isOn(readings[0]) ? null : Elevators.controller(level, floor.column());
     }
 
     /** A button of a call station. @return what is wrong, or null */
     public String pressCall(boolean up) {
-        if (readings[0] < ON_VOLTAGE)
+        if (!com.switchgear.device.ControlVoltage.isOn(readings[0]))
             return "no_power";
         if (floor == null)
             return "no_floor";

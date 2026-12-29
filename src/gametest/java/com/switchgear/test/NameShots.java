@@ -10,6 +10,8 @@ import com.george_vi.electroenergetics.simulation.infrastructure.InfrastructureS
 import com.mojang.logging.LogUtils;
 import com.switchgear.Switchgear;
 import com.switchgear.contactor.ContactorSize;
+import com.switchgear.home.HomePanelBlock;
+import com.switchgear.home.HomePanelKind;
 import com.switchgear.rcd.RcdType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
@@ -68,7 +70,8 @@ public class NameShots {
                 for (int i = 0; i < count; i++) {
                     BlockPos pos = place(i);
                     level.setBlockAndUpdate(pos.south(), Blocks.SMOOTH_STONE.defaultBlockState());
-                    level.setBlockAndUpdate(pos, CEEBlocks.ELECTRICAL_PANEL.getDefaultState().setValue(ElectricalPanelBlock.FACING, Direction.NORTH));
+                    level.setBlockAndUpdate(pos, i == count - 1 ? Switchgear.HOME_PANELS.get(HomePanelKind.CONSUMER_UNIT).get().defaultBlockState().setValue(HomePanelBlock.FACING, Direction.NORTH)
+                            : CEEBlocks.ELECTRICAL_PANEL.getDefaultState().setValue(ElectricalPanelBlock.FACING, Direction.NORTH));
                 }
                 level.players().getFirst().setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(BuiltInRegistries.ITEM.stream().filter(WireSpoolItem.class::isInstance).findFirst().orElseThrow()));
             });

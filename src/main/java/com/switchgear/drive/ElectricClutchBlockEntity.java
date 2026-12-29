@@ -76,6 +76,8 @@ public class ElectricClutchBlockEntity extends SplitShaftBlockEntity implements 
         CEELang.builder().add(getBlockState().getBlock().getName()).forGoggles(tooltip);
         Tooltips.state(tooltip, closed ? "clutch_closed" : "clutch_open", closed);
         Tooltips.value(tooltip, "voltage", Math.round(shownVolts) + "V");
+        if (com.switchgear.device.ControlVoltage.isTooHigh(shownVolts))
+            Tooltips.line(tooltip, "supply", com.switchgear.device.ControlVoltage.warning());
         return true;
     }
 }

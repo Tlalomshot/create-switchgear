@@ -105,6 +105,8 @@ public class SoftStarterDevice extends PanelDevice {
         adjust(lineVoltage(results, LINE), lineVoltage(results, LOAD));
         for (Pole pole : poles)
             pole.set(this, progress > 0);
+        if (progress > 0 && progress < 1)
+            Harmonics.of(level).emit(results, this, LINE, poles[0].rms() * Harmonics.THYRISTORS);
         sync(poles[0].rms(), poles[1].rms(), poles[2].rms(), progress * 100);
     }
 

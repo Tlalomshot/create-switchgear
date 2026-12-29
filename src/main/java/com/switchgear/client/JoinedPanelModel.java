@@ -2,6 +2,7 @@ package com.switchgear.client;
 
 import com.george_vi.electroenergetics.content.electrical_panel.ElectricalPanelBlock;
 import com.george_vi.electroenergetics.content.electrical_panel.ElectricalPanelBlockEntity;
+import com.switchgear.home.HomePanelBlock;
 import com.switchgear.rail.DinRail;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderType;
@@ -48,7 +49,7 @@ public class JoinedPanelModel extends BakedModelWrapper<BakedModel> {
     }
 
     static void wrap(ModelEvent.ModifyBakingResult event) {
-        BuiltInRegistries.BLOCK.stream().filter(ElectricalPanelBlock.class::isInstance)
+        BuiltInRegistries.BLOCK.stream().filter(block -> block instanceof ElectricalPanelBlock && !(block instanceof HomePanelBlock))
                 .flatMap(block -> block.getStateDefinition().getPossibleStates().stream())
                 .forEach(state -> event.getModels().computeIfPresent(BlockModelShaper.stateToModelLocation(state), (id, model) -> new JoinedPanelModel(model)));
     }
@@ -57,6 +58,8 @@ public class JoinedPanelModel extends BakedModelWrapper<BakedModel> {
 
     /** @return the bits of the sides without a wall */
     public static int openSides(BlockGetter level, BlockPos pos, BlockState state) {
+        if (state.getBlock() instanceof HomePanelBlock)
+            return (state.getValue(HomePanelBlock.LEFT) ? 0 : LEFT) | (state.getValue(HomePanelBlock.RIGHT) ? 0 : RIGHT);
         if (!(state.getBlock() instanceof ElectricalPanelBlock) || !hasRail(level, pos))
             return 0;
         Direction facing = state.getValue(ElectricalPanelBlock.FACING);
@@ -65,7 +68,7 @@ public class JoinedPanelModel extends BakedModelWrapper<BakedModel> {
 
     private static boolean joins(BlockGetter level, BlockPos pos, Direction facing) {
         BlockState state = level.getBlockState(pos);
-        return state.getBlock() instanceof ElectricalPanelBlock && state.getValue(ElectricalPanelBlock.FACING) == facing && hasRail(level, pos);
+        return state.getBlock() instanceof ElectricalPanelBlock && !(state.getBlock() instanceof HomePanelBlock) && state.getValue(ElectricalPanelBlock.FACING) == facing && hasRail(level, pos);
     }
 
     private static boolean hasRail(BlockGetter level, BlockPos pos) {

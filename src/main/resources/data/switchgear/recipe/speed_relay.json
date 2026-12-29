@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","pattern":["SES","ATA"],"key":{"S":{"item":"electroenergetics:cut_off_switch"},"E":{"item":"create:speedometer"},"A":{"item":"create:andesite_alloy"},"T":{"item":"create:electron_tube"}},"result":{"id":"switchgear:speed_relay","count":1}}

@@ -1,7 +1,6 @@
 package com.switchgear.motor;
 
 import com.switchgear.Switchgear;
-import com.switchgear.cable.CableSpoolItem;
 import com.george_vi.electroenergetics.CEEItems;
 import com.george_vi.electroenergetics.devices.device.DevicesSavedData;
 import com.george_vi.electroenergetics.devices.device.SimulatedDeviceType;
@@ -38,9 +37,13 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
+import java.util.HashMap;
 import java.util.Map;
 
 public class MotorBlock extends DirectionalKineticElectricBlock<MotorDevice> implements IBE<MotorBlockEntity> {
+    /** Whether an {@link Encoder} sits behind it. */
+    public static final net.minecraft.world.level.block.state.properties.BooleanProperty ENCODER = net.minecraft.world.level.block.state.properties.BooleanProperty.create("encoder");
+
     public final MotorKind kind;
     private final Turned shape;
     final Turned rearShape;
@@ -50,6 +53,7 @@ public class MotorBlock extends DirectionalKineticElectricBlock<MotorDevice> imp
     public MotorBlock(Properties properties, MotorKind kind) {
         super(properties);
         this.kind = kind;
+        registerDefaultState(defaultBlockState().setValue(ENCODER, false).setValue(MotorStyle.PROPERTY, MotorStyle.ORIGINAL));
         double left = 8 - kind.width / 2;
         double right = 8 + kind.width / 2;
         double top = 8 + kind.width / 2;
@@ -57,6 +61,27 @@ public class MotorBlock extends DirectionalKineticElectricBlock<MotorDevice> imp
                 Block.box(8 - kind.boxHalf, 0, kind.boxFront, 8 + kind.boxHalf, kind.boxTop + 0.5, kind.boxFront + kind.boxLength)));
         rearShape = MotorRearBlock.shape(left, right, top, 0, Math.max(1, Math.min(16, kind.rear - 16)));
         tailShape = MotorRearBlock.shape(left, right, top, 0, Math.max(1, kind.rear - 32));
+    }
+
+    @Override
+    protected void createBlockStateDefinition(net.minecraft.world.level.block.state.StateDefinition.Builder<Block, BlockState> builder) {
+        super.createBlockStateDefinition(builder.add(ENCODER, MotorStyle.PROPERTY));
+    }
+
+    @Override
+    protected java.util.List<ItemStack> getDrops(BlockState state, net.minecraft.world.level.storage.loot.LootParams.Builder params) {
+        java.util.List<ItemStack> drops = new java.util.ArrayList<>(super.getDrops(state, params));
+        for (ItemStack drop : drops)
+            if (drop.is(asItem()))
+                state.getValue(MotorStyle.PROPERTY).set(drop);
+        if (state.getValue(ENCODER) && !drops.isEmpty())
+            drops.add(Switchgear.ENCODER.toStack());
+        return drops;
+    }
+
+    @Override
+    public ItemStack getCloneItemStack(BlockState state, net.minecraft.world.phys.HitResult target, LevelReader level, BlockPos pos, Player player) {
+        return MotorStyle.item(state);
     }
 
     // ---- the other blocks of long motors
@@ -69,6 +94,8 @@ public class MotorBlock extends DirectionalKineticElectricBlock<MotorDevice> imp
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
         BlockState state = super.getStateForPlacement(context);
+        if (state != null)
+            state = state.setValue(MotorStyle.PROPERTY, MotorStyle.of(context.getItemInHand()));
         if (state == null || !kind.isLong())
             return state;
         Level level = context.getLevel();
@@ -92,7 +119,7 @@ public class MotorBlock extends DirectionalKineticElectricBlock<MotorDevice> imp
             BlockPos rear = rearPos(pos, state, i);
             if (level.getBlockState(rear).canBeReplaced())
                 level.setBlockAndUpdate(rear, Switchgear.MOTOR_REAR.get().defaultBlockState().setValue(FACING, state.getValue(FACING))
-                        .setValue(MotorRearBlock.TAIL, i == 2 ? kind.tail() : 0));
+                        .setValue(MotorRearBlock.TAIL, i == 2 ? kind.tail() : 0).setValue(MotorStyle.PROPERTY, state.getValue(MotorStyle.PROPERTY)));
         }
     }
 
@@ -109,9 +136,14 @@ public class MotorBlock extends DirectionalKineticElectricBlock<MotorDevice> imp
         }
     }
 
-    /** Turning a long motor would leave its other blocks behind. */
+    /** Takes the encoder off first. Turning a long motor would leave its other blocks behind. */
     @Override
     public InteractionResult onWrenched(BlockState state, UseOnContext context) {
+        if (state.getValue(ENCODER)) {
+            if (context.getLevel() instanceof ServerLevel server)
+                Encoder.takeOff(server, context.getClickedPos(), state, context.getPlayer());
+            return InteractionResult.SUCCESS;
+        }
         return kind.isLong() ? InteractionResult.PASS : super.onWrenched(state, context);
     }
 
@@ -144,18 +176,22 @@ public class MotorBlock extends DirectionalKineticElectricBlock<MotorDevice> imp
     public Map<Integer, Vec3> getNodePositions(Level level, BlockPos pos, BlockState state) {
         Map<Integer, Vec3> nodes = Turned.nodes(kind.studs, state.getValue(FACING));
         nodes.remove(kind.nodeNames.length);
+        if (state.getValue(ENCODER))
+            Encoder.addNodes(kind, state.getValue(FACING), nodes);
         return nodes;
     }
 
     /** The end of the wire, at the gland behind the box. The cores inside of the box are drawn by the motor. */
     @Override
     public Vec3 getNodePosition(Level level, BlockPos pos, BlockState state, int id) {
+        if (Encoder.isTerminal(id))
+            return Turned.node(kind.encoder, state.getValue(FACING), id - Encoder.S1);
         return Turned.node(markingTerminals && level.isClientSide() ? kind.studs : kind.exits, state.getValue(FACING), id);
     }
 
     @Override
     public boolean isNodeAccessible(Level level, BlockPos pos, BlockState state, int id) {
-        return isBoxOpen(level, pos);
+        return Encoder.isTerminal(id) || isBoxOpen(level, pos);
     }
 
     private boolean isBox(BlockPos pos, BlockState state, BlockHitResult hit) {
@@ -176,6 +212,8 @@ public class MotorBlock extends DirectionalKineticElectricBlock<MotorDevice> imp
 
     @Override
     public MutableComponent getNodeLabel(Level level, BlockPos pos, BlockState state, int id) {
+        if (Encoder.isTerminal(id))
+            return Component.translatable("switchgear.node.encoder_" + (id - Encoder.S1 + 1));
         return Component.translatable("switchgear.node." + kind.nodeNames[Math.min(id, kind.nodeNames.length - 1)]);
     }
 
@@ -188,10 +226,17 @@ public class MotorBlock extends DirectionalKineticElectricBlock<MotorDevice> imp
     @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
                                               Player player, InteractionHand hand, BlockHitResult hit) {
+        if (stack.is(Switchgear.ENCODER.get())) {
+            if (state.getValue(ENCODER))
+                return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+            if (level instanceof ServerLevel server)
+                Encoder.putOn(server, pos, state, player, stack);
+            return ItemInteractionResult.SUCCESS;
+        }
         boolean rewind = CEEItems.COPPER_WIRE_SPOOL.isIn(stack)
                 && level.getBlockEntity(pos) instanceof MotorBlockEntity be && be.burnt;
-        boolean wiring = stack.getItem() instanceof WireSpoolItem && !(stack.getItem() instanceof CableSpoolItem) || stack.getItem() instanceof EmptySpoolItem;
-        if (!rewind && (stack.isEmpty() && isBox(pos, state, hit) || wiring && !isBoxOpen(level, pos))) {
+        boolean wiring = stack.getItem() instanceof WireSpoolItem || stack.getItem() instanceof com.switchgear.socket.PlugItem || stack.getItem() instanceof EmptySpoolItem;
+        if (!rewind && (stack.isEmpty() && isBox(pos, state, hit) || wiring && !isBoxOpen(level, pos) && !(state.getValue(ENCODER) && Encoder.isNear(kind, pos, state, hit)))) {
             toggleBox(level, pos, player, wiring);
             return ItemInteractionResult.SUCCESS;
         }

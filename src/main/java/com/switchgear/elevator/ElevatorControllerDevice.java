@@ -45,7 +45,6 @@ public class ElevatorControllerDevice extends PanelDevice {
     public static final int RECALL = 6;
     /** [s] with open doors */
     public static final int[] WAITS = {2, 3, 5, 8, 12, 20};
-    private static final double MIN_SUPPLY = 18;
     /** [blocks] that a moving car needs to stop */
     private static final int BRAKING = 3;
     private static final int GONG_TICKS = 20;
@@ -61,6 +60,7 @@ public class ElevatorControllerDevice extends PanelDevice {
     /** Where the car was sent. Something else as target of the elevator is a call that did not come from here. */
     private Integer commanded;
     private boolean travelling;
+    private int braking = BRAKING;
     private int wait;
     private int gong;
     /** [ticks] Game time at which it ran last. */
@@ -122,10 +122,16 @@ public class ElevatorControllerDevice extends PanelDevice {
         arrow = 0;
         floor = "";
         car = null;
+        braking = BRAKING;
+    }
+
+    /** The own pulley says how many blocks its car needs now, so that it does not stop too hard. */
+    public void needsToBrake(int blocks) {
+        braking = Math.max(BRAKING, blocks);
     }
 
     private void control() {
-        if (supply.get() < MIN_SUPPLY) {
+        if (!com.switchgear.device.ControlVoltage.isOn(supply.get())) {
             queue.clear();
             idle(State.NO_POWER);
             return;
@@ -161,8 +167,8 @@ public class ElevatorControllerDevice extends PanelDevice {
         }
         commanded = target;
 
-        boolean stop = stopInput.get() >= MIN_SUPPLY / 2;
-        boolean recall = !stop && recallInput.get() >= MIN_SUPPLY / 2;
+        boolean stop = com.switchgear.device.ControlVoltage.isOn(stopInput.get(), 9);
+        boolean recall = !stop && com.switchgear.device.ControlVoltage.isOn(recallInput.get(), 9);
         if (stop || recall)
             queue.clear();
         if (recall)
@@ -173,7 +179,7 @@ public class ElevatorControllerDevice extends PanelDevice {
         if (!standing) {
             travelling = true;
             if (!stop) {
-                int better = recall ? floors.getFirst() : queue.onTheWay(height, target, BRAKING);
+                int better = recall ? floors.getFirst() : queue.onTheWay(height, target, braking);
                 if (better != target)
                     send(shaft, better);
             }
@@ -310,6 +316,8 @@ public class ElevatorControllerDevice extends PanelDevice {
     protected void describe(List<Component> tooltip) {
         addState(tooltip, "elevator." + state.name().toLowerCase(Locale.ROOT), state == State.READY || state == State.MOVING ? ChatFormatting.GREEN
                 : state == State.NO_POWER || state == State.RECALL ? ChatFormatting.GOLD : ChatFormatting.RED);
+        if (com.switchgear.device.ControlVoltage.isTooHigh(shown[0]))
+            addLine(tooltip, "supply", com.switchgear.device.ControlVoltage.warning());
         if (state.ordinal() >= State.STOPPED.ordinal()) {
             addValue(tooltip, "elevator_floor", display(floor, arrow));
             addValue(tooltip, "elevator_calls", Integer.toString(waiting));

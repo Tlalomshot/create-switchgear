@@ -246,6 +246,7 @@ public class DoorDevice extends SimpleElectricalDevice {
         state.meter[6] = power.watts();
         state.meter[7] = power.vars();
         state.meter[8] = power.hertz();
+        state.meter[10] = com.switchgear.device.Harmonics.of(level).watch(results, node(6), node(7), node(8)).thd();
         state.meter[9] += Math.max(0, power.watts()) / 20 / 3_600_000;
         if (--meterCooldown > 0)
             return false;

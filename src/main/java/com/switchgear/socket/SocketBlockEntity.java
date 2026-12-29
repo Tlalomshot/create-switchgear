@@ -68,6 +68,10 @@ public class SocketBlockEntity extends SmartBlockEntity implements IHaveGoggleIn
         CEELang.builder().add(block.getName()).forGoggles(tooltip);
         line(tooltip, "state", Component.translatable("switchgear.state." + (plugged ? "plugged" : "empty"))
                 .withStyle(plugged ? ChatFormatting.GREEN : ChatFormatting.GOLD));
+        if (block instanceof GfciBlock) {
+            boolean tripped = getBlockState().getValue(GfciBlock.TRIPPED);
+            line(tooltip, "relay", Component.translatable("switchgear.goggles.rcd." + (tripped ? "tripped" : "on")).withStyle(tripped ? ChatFormatting.RED : ChatFormatting.GREEN));
+        }
         for (int i = 0; i < 3; i++)
             if (block.kind.hasCore(i))
                 line(tooltip, "voltage_" + (i + 1), Component.literal(Math.round(shown[i]) + "V").withStyle(ChatFormatting.AQUA));

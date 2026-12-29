@@ -1,5 +1,53 @@
 # Changelog
 
+## 0.30.0-alpha
+
+Elevators, special motors, panels for homes, new looks and easier wiring.
+
+**Back up your world first**, and check your control circuits: relays, controllers, PLCs, clutches and valves that ran on 12 V, or on more than 36 V, need 24 V now.
+
+### New: elevators
+- Electric Elevator Pulley. Every block of the car takes 12 SU per RPM, so a bigger car needs a stronger motor. It only moves while an elevator controller drives it, stops gently when the controller loses its power, is up to 1.5 times as fast as the pulley of Create, and starts and stops more smoothly.
+
+### New: motors
+- Slip ring motors (20, 50 and 110 kW) and a rotor resistor bank to start them with.
+- Synchronous motors (20, 50 and 110 kW) with a 24 V DC excitation.
+- Motor encoder and speed relay, which switches when a motor is fast enough.
+- Four more looks for motors: Cast, Windings, Classic and Heavy.
+- Motors have sounds that follow their speed and load, and shake while they strain.
+
+### New: panels for homes
+- Consumer Unit, Apartment Panel and American Load Center, with a built-in rail and a door. Panels next to each other become one case.
+- GFCI outlet, 20 A.
+
+### New: cabinets
+- Seven more looks for panel doors: Glass, Stainless, Louvred, Hazard, Rusty, Black and Blue. Right-click a closed door with another one to change the whole cabinet.
+- Strong panel fans for 24 V DC, 120 V, 230 V and 400 V AC.
+- Bridge rectifier, 25 A.
+
+### New: cables and plugs
+- The five core cable can be connected to any terminals: click on L1, L2, L3, N and PE at one end, then in the same order at the other. The colored cores can be seen at both ends.
+- A second look for sockets and plugs.
+
+### New: power quality
+- Frequency converters, soft starters and power supplies distort the voltage of their line. This can burst plain capacitors and heats transformers. It can be turned off in the config.
+- Line reactors, an active harmonic filter and detuned capacitor banks against it.
+- Shunt reactors for lines with too many capacitors.
+
+### New: other
+- Wiring Guide: choose a circuit, click on your devices, and it shows every wire and marks wrong ones.
+- Induction heaters (3 and 12 kW) that heat basins and boilers instead of a blaze burner.
+- Bag of Ground, for when there is no soil near the panel. Technically grounded.
+
+### Changed
+- Relays, controllers, PLCs, clutches and valves now work with 24 V only, AC or DC. Anything from 18 to 36 V is fine, more keeps them off but does not break them.
+- Panel transformers, power supplies and fans for 12, 36 and 48 V are marked as old, and so are the 230/24 V and 400/120 V transformers and the 230 V auxiliary relay. They stay in your world and keep working, but can no longer be crafted.
+- Plugs are connected to the terminals of a machine one by one, L1, L2 and L3 or L and N, and then to the socket. Swap two phases and the motor turns the other way.
+- New models for sockets and plugs that match Electro Energetics.
+
+### Fixed
+- The frame of a panel door could not be clicked from the sides.
+
 ## 0.29.1-alpha
 
 Bug fixes only.

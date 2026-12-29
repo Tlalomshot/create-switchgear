@@ -53,6 +53,73 @@ public class TrayTests {
                 .thenSucceed();
     }
 
+    /** In every state the box that is clicked covers everything that can be seen, and nothing else. */
+    @GameTest(template = "empty")
+    public static void theShapeIsThatOfTheModel(GameTestHelper helper) {
+        var parts = TerminalTests.json("blockstates/cable_tray.json").getAsJsonArray("multipart");
+        CableTrayBlock block = Switchgear.TRAY.get();
+        for (var state : block.getStateDefinition().getPossibleStates()) {
+            var shape = state.getShape(helper.getLevel(), BlockPos.ZERO);
+            double[] seen = {16, 16, 16, 0, 0, 0};
+            for (var element : parts) {
+                var part = element.getAsJsonObject();
+                boolean applies = true;
+                for (var when : part.getAsJsonObject("when").entrySet()) {
+                    var property = block.getStateDefinition().getProperty(when.getKey());
+                    applies &= value(state, property).equals(when.getValue().getAsString());
+                }
+                if (!applies)
+                    continue;
+                var apply = part.getAsJsonObject("apply");
+                var model = TerminalTests.json("models/" + apply.get("model").getAsString().replace("switchgear:", "") + ".json");
+                for (double[] box : TerminalTests.turned(TerminalTests.boxes(model), apply)) {
+                    for (int i = 0; i < 3; i++) {
+                        seen[i] = Math.min(seen[i], box[i]);
+                        seen[i + 3] = Math.max(seen[i + 3], box[i + 3]);
+                    }
+                    for (int corner = 0; corner < 8; corner++) {
+                        // Just inside of every corner of the part
+                        Vec3 at = new Vec3(inside(box, 0, corner & 1), inside(box, 1, corner >> 1 & 1), inside(box, 2, corner >> 2)).scale(1 / 16d);
+                        helper.assertTrue(shape.closestPointTo(at).map(p -> p.distanceTo(at) < 0.01).orElse(false), state + " cannot be clicked at " + at.scale(16));
+                    }
+                }
+            }
+            var bounds = shape.bounds();
+            double[] hit = {bounds.minX, bounds.minY, bounds.minZ, bounds.maxX, bounds.maxY, bounds.maxZ};
+            for (int i = 0; i < 6; i++)
+                // The metal does not quite touch the wall.
+                helper.assertTrue(Math.abs(hit[i] * 16 - seen[i]) < 0.5, state + " is hit where nothing is: " + java.util.Arrays.toString(hit) + ", seen " + java.util.Arrays.toString(seen));
+        }
+        helper.succeed();
+    }
+
+    private static double inside(double[] box, int axis, int high) {
+        double margin = Math.min(0.2, (box[axis + 3] - box[axis]) / 4);
+        return high == 1 ? box[axis + 3] - margin : box[axis] + margin;
+    }
+
+    private static <T extends Comparable<T>> String value(net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.level.block.state.properties.Property<T> property) {
+        return property.getName(state.getValue(property));
+    }
+
+    /** A click on the end of a tray makes it longer, at the floor as well as at a wall. */
+    @GameTest(template = "empty")
+    public static void clicksOnTheEndMakeItLonger(GameTestHelper helper) {
+        Kit kit = new Kit(helper);
+        BlockPos floor = place(kit, new BlockPos(2, 1, 2), Direction.UP), wall = place(kit, new BlockPos(2, 2, 6), Direction.NORTH);
+        for (BlockPos tray : new BlockPos[]{floor, wall}) {
+            Direction facing = helper.getBlockState(tray).getValue(CableTrayBlock.FACING);
+            ItemStack stack = new ItemStack(Switchgear.TRAY.get());
+            kit.player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+            BlockPos abs = helper.absolutePos(tray);
+            stack.useOn(new UseOnContext(kit.player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(abs).relative(Direction.EAST, 0.5), Direction.EAST, abs, false)));
+            var next = helper.getBlockState(tray.east());
+            helper.assertTrue(next.is(Switchgear.TRAY.get()) && next.getValue(CableTrayBlock.FACING) == facing, "next to " + facing + " there is " + next);
+            double end = helper.getBlockState(tray).getShape(helper.getLevel(), abs).bounds().maxX;
+            helper.assertTrue(end == 1, "the joined tray ends at " + end);
+        }
+        helper.succeed();
+    }
     /** Clicks on the side of a stone. */
     private static BlockPos place(Kit kit, BlockPos stone, Direction side) {
         kit.helper.setBlock(stone, Blocks.STONE);

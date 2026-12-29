@@ -39,7 +39,7 @@ public class TerminalTests {
     /** [pixels] */
     private static final double TOLERANCE = 0.1;
 
-    private static JsonObject json(String path) {
+    static JsonObject json(String path) {
         try (var in = Switchgear.class.getResourceAsStream("/assets/switchgear/" + path)) {
             return in == null ? null : JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
         } catch (java.io.IOException e) {
@@ -48,7 +48,7 @@ public class TerminalTests {
     }
 
     /** Boxes of a model as {x1, y1, z1, x2, y2, z2}. */
-    private static List<double[]> boxes(JsonObject model) {
+    static List<double[]> boxes(JsonObject model) {
         List<double[]> boxes = new ArrayList<>();
         for (var e : model.getAsJsonArray("elements")) {
             JsonArray a = e.getAsJsonObject().getAsJsonArray("from"), b = e.getAsJsonObject().getAsJsonArray("to");
@@ -167,7 +167,7 @@ public class TerminalTests {
     }
 
     /** Boxes in the world, in pixels, turned as the game turns them. */
-    private static List<double[]> turned(List<double[]> boxes, JsonObject variant) {
+    static List<double[]> turned(List<double[]> boxes, JsonObject variant) {
         var turn = new org.joml.Quaternionf().rotateYXZ((float) Math.toRadians(variant.has("y") ? -variant.get("y").getAsInt() : 0), (float) Math.toRadians(variant.has("x") ? -variant.get("x").getAsInt() : 0), 0);
         List<double[]> all = new ArrayList<>();
         for (double[] b : boxes) {

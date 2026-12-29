@@ -5,7 +5,6 @@ import com.george_vi.electroenergetics.devices.device.SimulatedDeviceType;
 import com.george_vi.electroenergetics.foundation.base.SimpleElectricalDeviceBlock;
 import com.george_vi.electroenergetics.foundation.nodes.NodeConfigurator;
 import com.simibubi.create.foundation.block.IBE;
-import net.createmod.catnip.math.VoxelShaper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -46,7 +45,8 @@ public class CableTrayBlock extends SimpleElectricalDeviceBlock<CableTrayDevice>
                 ARMS.put(direction, BooleanProperty.create("arm_" + direction.getSerializedName()));
     }
 
-    private static final VoxelShaper SHAPE = VoxelShaper.forDirectional(box(3, 3, 12, 13, 13, 16), Direction.NORTH);
+    /** For every state, because the arms count too. */
+    private final Map<BlockState, VoxelShape> shapes;
     private static final NodeConfigurator NODES = new NodeConfigurator.Builder()
             .add(8, 8, 13).add(8, 8, 13).add(8, 8, 13).add(8, 8, 13).add(8, 8, 13).add(8, 8, 12.4f).simple(Direction.NORTH);
 
@@ -56,6 +56,40 @@ public class CableTrayBlock extends SimpleElectricalDeviceBlock<CableTrayDevice>
         for (BooleanProperty arm : ARMS.values())
             state = state.setValue(arm, false);
         registerDefaultState(state);
+        shapes = getShapeForEachState(CableTrayBlock::shape);
+    }
+
+    /** @param low and high for the axes x, y and z. @return the box, reaching to the edge of the block in a direction */
+    private static VoxelShape reach(double[] low, double[] high, Direction to) {
+        double[] a = low.clone(), b = high.clone();
+        int axis = to.getAxis().ordinal();
+        if (to.getAxisDirection() == Direction.AxisDirection.POSITIVE)
+            b[axis] = 16;
+        else
+            a[axis] = 0;
+        return box(a[0], a[1], a[2], b[0], b[1], b[2]);
+    }
+
+    /** The tray in the middle, and where it goes on. The arm away from the wall is only the cable. */
+    private static VoxelShape shape(BlockState state) {
+        Direction facing = state.getValue(FACING);
+        int axis = facing.getAxis().ordinal();
+        boolean positive = facing.getAxisDirection() == Direction.AxisDirection.POSITIVE;
+        double[] low = {3, 3, 3}, high = {13, 13, 13};
+        low[axis] = positive ? 0 : 12;
+        high[axis] = positive ? 4 : 16;
+        VoxelShape shape = box(low[0], low[1], low[2], high[0], high[1], high[2]);
+        for (var arm : ARMS.entrySet()) {
+            if (!state.getValue(arm.getValue()))
+                continue;
+            if (arm.getKey() == Direction.NORTH) {
+                double[] a = {4, 4, 4}, b = {12, 12, 12};
+                shape = Shapes.or(shape, reach(a, b, facing));
+            } else {
+                shape = Shapes.or(shape, reach(low, high, toWorld(facing, arm.getKey())));
+            }
+        }
+        return shape;
     }
 
     @Override
@@ -103,9 +137,14 @@ public class CableTrayBlock extends SimpleElectricalDeviceBlock<CableTrayDevice>
         return state;
     }
 
+    /** At the end of another tray it goes on at the same wall, unless the player sneaks. */
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
-        return withArms(context.getLevel(), context.getClickedPos(), defaultBlockState().setValue(FACING, context.getClickedFace()));
+        Direction face = context.getClickedFace(), facing = face;
+        BlockState clicked = context.getLevel().getBlockState(context.getClickedPos().relative(face.getOpposite()));
+        if (!context.replacingClickedOnBlock() && !context.isSecondaryUseActive() && clicked.getBlock() instanceof CableTrayBlock && clicked.getValue(FACING).getAxis() != face.getAxis())
+            facing = clicked.getValue(FACING);
+        return withArms(context.getLevel(), context.getClickedPos(), defaultBlockState().setValue(FACING, facing));
     }
 
     @Override
@@ -121,7 +160,7 @@ public class CableTrayBlock extends SimpleElectricalDeviceBlock<CableTrayDevice>
 
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        return SHAPE.get(state.getValue(FACING));
+        return shapes.get(state);
     }
 
     @Override

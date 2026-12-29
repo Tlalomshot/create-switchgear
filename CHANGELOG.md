@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.30.1-alpha
+
+Bug fixes only.
+
+### Fixed
+
+- Cable trays could only be clicked in the middle. Now the parts that reach the next tray and the cable that leaves the wall can be clicked, too.
+- A click on the end of a cable tray makes it longer in the same direction, instead of putting the new piece on its side. Sneak to place it as before.
 ## 0.30.0-alpha
 
 Elevators, special motors, panels for homes, new looks and easier wiring.

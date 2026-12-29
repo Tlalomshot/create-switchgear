@@ -212,6 +212,63 @@ public class SpecialRotorTests {
                 .thenSucceed();
     }
 
+    /** Behind a frequency converter, with a power supply for the excitation. @param from the speed at which the DC comes, 0 for from the beginning */
+    private static void synchronousOnAConverter(GameTestHelper helper, double from, float start, float share, boolean works) {
+        Kit kit = new Kit(helper);
+        helper.setBlock(SOURCE, Switchgear.SOURCE.get());
+        kit.motor(MOTOR, MotorKind.SYNCHRONOUS_20);
+        com.switchgear.device.InverterDevice drive = kit.panel(BANK, "inverter");
+        com.switchgear.device.PowerSupplyDevice supply = kit.panel(SWITCH, "smps_24v");
+        drive.settings[0] = com.switchgear.device.InverterDevice.SPEEDS.length - 1;
+        boolean[] dc = {false};
+        double[] peak = {0};
+        helper.onEachTick(() -> {
+            MotorDevice motor = kit.motor(MOTOR);
+            load(helper, motor.inStep() && motor.rpm > 250 ? share : start);
+            peak[0] = Math.max(peak[0], motor.current);
+            if (!dc[0] && drive.started && motor.rpm >= from) {
+                dc[0] = true;
+                kit.wire(supply.node(com.switchgear.device.PowerSupplyDevice.PLUS), kit.node(MOTOR, 4));
+                kit.wire(supply.node(com.switchgear.device.PowerSupplyDevice.MINUS), kit.node(MOTOR, 5));
+            }
+        });
+        helper.startSequence()
+                .thenExecuteAfter(8, () -> {
+                    for (int i = 0; i < 3; i++) {
+                        kit.wire(kit.node(SOURCE, i), drive.node(PanelDevice.LINE[i]));
+                        kit.wire(drive.node(PanelDevice.LOAD[i]), kit.node(MOTOR, i));
+                    }
+                    kit.wire(kit.node(SOURCE, 0), supply.node(com.switchgear.device.PowerSupplyDevice.L));
+                    kit.wire(kit.node(SOURCE, 3), supply.node(com.switchgear.device.PowerSupplyDevice.N));
+                })
+                .thenExecuteAfter(80, () -> drive.started = true)
+                .thenExecuteAfter(500, () -> {
+                    MotorDevice motor = kit.motor(MOTOR);
+                    LogUtils.getLogger().info("[surucu] DC from {} rpm, start load {}, load {}: {} rpm, in step {}, {} A of {} A, peak {} A, heat {}, SMPS {} V {} A {}", from, start, share, motor.rpm, motor.inStep(), motor.current, motor.kind.amps, peak[0], motor.heat(), supply.shown[1], supply.shown[2], supply.state);
+                    if (!works) {
+                        // The current of a rotor that cannot follow makes the converter give up. The motor is not harmed.
+                        helper.assertTrue(!motor.inStep() && !motor.burnt && motor.rpm < 5, "starts although it should not: " + motor.rpm);
+                        return;
+                    }
+                    helper.assertTrue(motor.inStep() && Math.abs(motor.rpm - 256) < 1 && !motor.burnt, "DC from " + from + ": " + motor.rpm + " rpm, " + motor.current + " A, in step " + motor.inStep());
+                })
+                .thenSucceed();
+    }
+
+    @GameTest(template = "empty", batch = "microticks", timeoutTicks = 1000)
+    public static void converterThenExcitation(GameTestHelper helper) {
+        synchronousOnAConverter(helper, 236, 0.3f, 0.9f, true);
+    }
+
+    @GameTest(template = "empty", batch = "microticks", timeoutTicks = 1000)
+    public static void converterWithExcitationFromTheBeginning(GameTestHelper helper) {
+        synchronousOnAConverter(helper, 0, 0.3f, 0.9f, false);
+    }
+
+    @GameTest(template = "empty", batch = "microticks", timeoutTicks = 1000)
+    public static void converterWithAHeavyStart(GameTestHelper helper) {
+        synchronousOnAConverter(helper, 236, 0.9f, 0.9f, false);
+    }
     /** A speed relay gives the DC a bit early, and takes it away when the motor gets slower. It has to end in step, not in a loop at the current of a start. */
     private static void excitedEarly(GameTestHelper helper, double threshold, float load) {
         Kit kit = new Kit(helper);

@@ -199,6 +199,8 @@ public class MotorTests {
                     kit.near(128, motor.rpm, 3, "speed at 20 Hz");
                     kit.near(128, Math.abs(shaftSpeed(helper)), 3, "shaft speed");
                     kit.near(motor.current, inverter.shown[1], 0.5, "current reading");
+                    kit.near(ac ? 400 : 230, inverter.shown[4], 10, "input voltage that is shown");
+                    kit.near(1, inverter.shown[5], 0, "shows no power");
                     kit.step(Kit.A, 10.2, 6.8, 4);
                 })
                 .thenExecuteAfter(90, () -> {

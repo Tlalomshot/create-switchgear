@@ -117,6 +117,9 @@ public class HeavyPulleyBlockEntity extends ElevatorPulleyBlockEntity {
             movedAt = level.getGameTime();
             moveOn();
         }
+        // The target may have changed since then. A car that has arrived is pulled to its floor at once, however far that is.
+        ElevatorPulleyAccessor pulley = (ElevatorPulleyAccessor) this;
+        pulley.switchgear$setArrived(isThere(pulley.switchgear$targetOffset() - offset));
         // Where a car waits between two floors, both sides have to agree.
         return level.isClientSide() && !driven && Math.abs(carSpeed) < THERE ? clientOffsetDiff / 2 : carSpeed;
     }
@@ -130,11 +133,13 @@ public class HeavyPulleyBlockEntity extends ElevatorPulleyBlockEntity {
             sendData();
         }
         float way = target - offset;
-        boolean there = Math.abs(way) < THERE;
-        pulley.switchgear$setArrived(there);
-        carSpeed = there ? way : next(way, driven ? highest() : 0);
+        carSpeed = isThere(way) ? way : next(way, driven ? highest() : 0);
         if (carSpeed != 0 && !level.isClientSide())
             setChanged();
+    }
+
+    private static boolean isThere(float way) {
+        return Math.abs(way) < THERE;
     }
 
     /** What the shaft allows, also while the car waits for a controller. */

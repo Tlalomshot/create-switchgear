@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.30.2-alpha
+
+Bug fixes only.
+
+### Fixed
+
+- The car of the electric elevator pulley sometimes jumped a quarter of its way at once when it was called, flew past the pulley in tall shafts and snapped back at the floor. Only the picture was wrong, the car itself was where it should be.
+- With three phases, the frequency converters showed the voltage of their DC link as the input, about 550 V at 400 V. Now they show the voltage between two phases.
 ## 0.30.1-alpha
 
 Bug fixes only.

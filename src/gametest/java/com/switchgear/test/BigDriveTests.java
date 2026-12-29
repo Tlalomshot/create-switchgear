@@ -181,6 +181,7 @@ public class BigDriveTests {
                     MotorDevice motor = kit.motor(MOTOR);
                     float heat = Cabinets.of(helper.getLevel()).temperature(helper.absolutePos(PANEL));
                     LogUtils.getLogger().info("[drive] {} at full load: {} rpm, {} A, cabinet {}, input {} V, fault {}", kind, motor.rpm, motor.current, heat, inverter.shown[4], inverter.fault);
+                    kit.near(1, inverter.shown[5], 0, "shows no power");
                     helper.assertTrue(inverter.fault == InverterDevice.Fault.NONE, "fault at full load " + inverter.fault);
                     kit.near(256, motor.rpm, 6, "speed at full load");
                     kit.near(kind.lineAmps(), motor.current, kind.lineAmps() * 0.12, "current at full load");

@@ -84,6 +84,8 @@ public class InverterDevice extends PanelDevice {
     private final RmsMeter control = new RmsMeter();
     /** Mean square of the input voltages against their star point, added up. */
     private double inputSquare;
+    /** Whether all three inputs have a voltage, and not just two of them. */
+    private boolean threePhases;
     private double inputResistance = 1_000_000;
     private double buffer;
     private double outputPower;
@@ -97,7 +99,7 @@ public class InverterDevice extends PanelDevice {
 
     public InverterDevice(PanelAttachmentType type, Size size) {
         super(type, size.id, new String[]{"run", "l3_in", "l2_in", "l1_in", "com", "w", "v", "u"},
-                size == Size.BIG ? new int[]{SPEEDS.length, 2, OUTPUTS.length} : new int[]{SPEEDS.length, 2}, size == Size.BIG ? new int[]{7, 0, 0} : new int[]{7, 0}, 5);
+                size == Size.BIG ? new int[]{SPEEDS.length, 2, OUTPUTS.length} : new int[]{SPEEDS.length, 2}, size == Size.BIG ? new int[]{7, 0, 0} : new int[]{7, 0}, 6);
         this.size = size;
     }
 
@@ -160,11 +162,14 @@ public class InverterDevice extends PanelDevice {
     public void postTick(SimulationResults results) {
         measureCommon(results);
         control.add(results.getVoltageAt(nodes[RUN], nodes[COM]));
-        double square = 0;
+        double square = 0, lowest = Double.MAX_VALUE;
         for (int phase : LINE) {
             double volts = results.getVoltageAt(nodes[phase], inner(0));
             square += volts * volts;
+            lowest = Math.min(lowest, volts * volts);
         }
+        // An input without a wire is at the star point.
+        threePhases = lowest > square * 0.01;
         inputSquare += (square - inputSquare) * 0.2;
         buffer = Math.min(size.buffer * 1.2, buffer + square / inputResistance * EFFICIENCY * TICK);
 
@@ -179,7 +184,7 @@ public class InverterDevice extends PanelDevice {
         if (Math.abs(rpm) > 1)
             Harmonics.of(level).emit(results, this, LINE, Math.sqrt(inputSquare / 3) / inputResistance * Harmonics.CONVERTER);
         checkFaults();
-        sync(rpm, outputs[0].get(), outputs[1].get(), outputs[2].get(), inputVoltage());
+        sync(rpm, outputs[0].get(), outputs[1].get(), outputs[2].get(), lineVoltage(), inputVoltage() < size.minInput ? 0 : 1);
     }
 
     /** @return power given to the motor */
@@ -206,7 +211,12 @@ public class InverterDevice extends PanelDevice {
         return power;
     }
 
-    /** Between two inputs. Three phases give the voltage of the DC link, 1.4 times the line voltage. */
+    /** What a meter shows between two inputs. */
+    private double lineVoltage() {
+        return threePhases ? Math.sqrt(inputSquare) : inputVoltage();
+    }
+
+    /** Of the DC link. With two inputs it is their voltage, with three phases 1.4 times as much as between two of them. */
     private double inputVoltage() {
         return Math.sqrt(2 * inputSquare);
     }
@@ -344,7 +354,7 @@ public class InverterDevice extends PanelDevice {
         if (fault != Fault.NONE)
             addState(tooltip, "inverter." + fault.name().toLowerCase(Locale.ROOT), ChatFormatting.RED);
         else
-            addState(tooltip, running ? "running" : shown[4] < size.minInput ? "no_power" : "ready",
+            addState(tooltip, running ? "running" : shown[5] < 0.5 ? "no_power" : "ready",
                     running ? ChatFormatting.GREEN : ChatFormatting.GOLD);
         addValue(tooltip, "frequency", hertz(shown[0]) + "Hz (" + Math.round(Math.abs(shown[0])) + " RPM)");
         addValue(tooltip, "input", Math.round(shown[4]) + "V");

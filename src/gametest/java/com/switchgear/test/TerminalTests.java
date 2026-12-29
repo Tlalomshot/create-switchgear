@@ -147,6 +147,19 @@ public class TerminalTests {
     /** The model of a state and how it is turned, or null. */
     private static JsonObject variant(BlockState state, String id) {
         JsonObject file = json("blockstates/" + id + ".json");
+        if (file != null && file.has("multipart")) {
+            // The first part is the body.
+            for (var entry : file.getAsJsonArray("multipart")) {
+                JsonObject part = entry.getAsJsonObject();
+                boolean fits = true;
+                for (var when : part.has("when") ? part.getAsJsonObject("when").entrySet() : java.util.Set.<Map.Entry<String, com.google.gson.JsonElement>>of()) {
+                    var property = state.getBlock().getStateDefinition().getProperty(when.getKey());
+                    fits &= property != null && named(state, property).equals(when.getValue().getAsString());
+                }
+                if (fits)
+                    return part.getAsJsonObject("apply");
+            }
+        }
         if (file == null || !file.has("variants"))
             return null;
         for (var entry : file.getAsJsonObject("variants").entrySet()) {

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.30.3-alpha
+
+Bug fix only.
+
+### Fixed
+
+- The terminals of cable trays on floors and ceilings were in the air, away from the tray. Now they are at the cable, as they were on walls.
 ## 0.30.2-alpha
 
 Bug fixes only.

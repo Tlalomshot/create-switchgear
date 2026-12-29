@@ -1,6 +1,7 @@
 package com.switchgear.tray;
 
 import com.switchgear.Switchgear;
+import com.switchgear.Turned;
 import com.george_vi.electroenergetics.devices.device.SimulatedDeviceType;
 import com.george_vi.electroenergetics.foundation.base.SimpleElectricalDeviceBlock;
 import com.george_vi.electroenergetics.foundation.nodes.NodeConfigurator;
@@ -28,7 +29,6 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
-import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -48,7 +48,7 @@ public class CableTrayBlock extends SimpleElectricalDeviceBlock<CableTrayDevice>
     /** For every state, because the arms count too. */
     private final Map<BlockState, VoxelShape> shapes;
     private static final NodeConfigurator NODES = new NodeConfigurator.Builder()
-            .add(8, 8, 13).add(8, 8, 13).add(8, 8, 13).add(8, 8, 13).add(8, 8, 13).add(8, 8, 12.4f).simple(Direction.NORTH);
+            .add(8, 8, 13).add(8, 8, 13).add(8, 8, 13).add(8, 8, 13).add(8, 8, 13).add(8, 8, 12.9f).simple(Direction.NORTH);
 
     public CableTrayBlock(Properties properties) {
         super(properties);
@@ -170,12 +170,12 @@ public class CableTrayBlock extends SimpleElectricalDeviceBlock<CableTrayDevice>
 
     @Override
     public Map<Integer, Vec3> getNodePositions(Level level, BlockPos pos, BlockState state) {
-        return new HashMap<>(NODES.getNodes(state.getValue(FACING)));
+        return Turned.nodes(NODES, state.getValue(FACING));
     }
 
     @Override
     public Vec3 getNodePosition(Level level, BlockPos pos, BlockState state, int id) {
-        return NODES.getNodePos(state.getValue(FACING), id);
+        return Turned.node(NODES, state.getValue(FACING), id);
     }
 
     @Override

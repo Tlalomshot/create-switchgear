@@ -4,9 +4,26 @@
 
 Lamps for houses, ladder diagrams for the PLC, tidy wires, motor cooling and a pendant control.
 
-**Back up your world first, and check your motors with six wires.** Star and delta now work as on real motors, see "Changed". A motor that is joined the old way burns or is weak.
+**Back up your world first, and check your motors with six wires,** see right below.
 
 Works with Electro Energetics 1.1.5 and with its dev build 1.2.0-132. The same file fits both.
+
+### Important: star and delta of the motors changed
+
+Three phase motors with six wires are joined as on real motors now, and as their name plate says. **A motor that is still joined the old way burns or is weak.**
+
+| Motor | Before | Now |
+|---|---|---|
+| up to 3 kW | delta at 400 V | **star at 400 V**, delta at 230 V |
+| above 3 kW | delta at 400 V and at 690 V | **delta at 400 V, star at 690 V** |
+| red, 690 V | star at 690 V, delta at 400 V | **delta at 690 V**, star only for the start |
+
+- Small motors in delta at 400 V, and those above 3 kW in delta at 690 V, burn now. Change them to star.
+- Red motors in star at 690 V, or in delta at 400 V, are weak. Give them delta at 690 V. They can start with star-delta now, with a third of the current.
+- Star-delta starters for motors above 3 kW at 400 V stay as they are.
+- Motors with only U, V and W wired stay as they are.
+- Slip ring, synchronous, two speed and single phase motors stay as they are.
+- Click the plate of a motor with an empty hand to see how to wire it. The goggles warn when the voltage does not fit.
 
 ### New: lamps and light switches
 - Ceiling lamp (24 W), hanging lamp (15 W), wall lamp (10 W) and floor lamp (15 W) for 230 V, AC or DC. With less voltage they get darker, and they do not flicker with AC.
@@ -43,11 +60,7 @@ Works with Electro Energetics 1.1.5 and with its dev build 1.2.0-132. The same f
 - Scenes for everything above, and new ones for the wiring duct and for the name plates.
 
 ### Changed
-- Star and delta depend on the motor, as on its name plate:
-  - up to 3 kW: star at 400 V, delta at 230 V
-  - above 3 kW: delta at 400 V, star at 690 V
-  - the red 690 V motors: delta at 690 V. They can start in star now, with a third of the current
-  - motors with only three wires are as before
+- Star and delta of the motors, see the top.
 - The goggles and tooltips of motors tell which voltage is right for the way they are joined.
 - The 230/24 V transformer can be crafted again.
 - The Wiring Guide knows the slim terminal block and the slim busbar.

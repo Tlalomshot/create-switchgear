@@ -1,5 +1,5 @@
 # Makes the release for the version in gradle.properties, with the jar and its part of the changelog.
-# It runs when the changelog changes. A release that is already there is never touched.
+# It runs when the changelog changes. The jar of a release that is already there is never touched, only its text.
 name: Release
 
 on:
@@ -10,6 +10,8 @@ on:
 
 permissions:
   contents: write
+
+concurrency: release
 
 env:
   GH_TOKEN: ${{ github.token }}
@@ -45,4 +47,7 @@ jobs:
         if: steps.version.outputs.new == 'true'
         run: |
           gh release create "v${{ steps.version.outputs.name }}" build/libs/switchgear-*.jar \
-            --target "$GITHUB_SHA" --title "${{ steps.version.outputs.name }}" --notes-file "$RUNNER_TEMP/notes.md" --prerelease
+            --target "$GITHUB_SHA" --title "${{ steps.version.outputs.name }}" --notes-file "$RUNNER_TEMP/notes.md" --prerelease || gh release edit "v${{ steps.version.outputs.name }}" --notes-file "$RUNNER_TEMP/notes.md"
+      - name: Update the text
+        if: steps.version.outputs.new == 'false'
+        run: gh release edit "v${{ steps.version.outputs.name }}" --notes-file "$RUNNER_TEMP/notes.md"

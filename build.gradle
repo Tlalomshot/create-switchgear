@@ -62,7 +62,15 @@ dependencies {
     compileOnly("dev.engine-room.flywheel:flywheel-neoforge-api-${minecraft_version}:${flywheel_version}")
     runtimeOnly("dev.engine-room.flywheel:flywheel-neoforge-${minecraft_version}:${flywheel_version}")
     implementation("com.tterrag.registrate:Registrate:${registrate_version}")
-    implementation("maven.modrinth:create-electro-energetics:${cee_version}")
+    // -PceeJar=<file> runs what was compiled for the normal version with another one, such as a dev build.
+    def ceeJar = providers.gradleProperty('ceeJar').getOrNull()
+    if (ceeJar) {
+        compileOnly("maven.modrinth:create-electro-energetics:${cee_version}")
+        gametestCompileOnly("maven.modrinth:create-electro-energetics:${cee_version}")
+        runtimeOnly(files(ceeJar))
+    } else {
+        implementation("maven.modrinth:create-electro-energetics:${cee_version}")
+    }
 }
 
 tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }

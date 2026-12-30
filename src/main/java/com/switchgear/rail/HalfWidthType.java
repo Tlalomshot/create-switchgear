@@ -1,10 +1,10 @@
 package com.switchgear.rail;
 
 import com.george_vi.electroenergetics.content.electrical_panel.ElectricalPanelSlot;
-import com.george_vi.electroenergetics.content.electrical_panel.PanelAttachmentMode;
 import com.george_vi.electroenergetics.content.electrical_panel.attachments.PanelAttachment;
 import com.george_vi.electroenergetics.content.electrical_panel.attachments.PanelAttachmentType;
 import com.george_vi.electroenergetics.foundation.nodes.InWorldNode;
+import com.switchgear.compat.Cee;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -14,7 +14,7 @@ import net.minecraft.world.level.Level;
 /** Two of these fit next to each other on a rail, each with two terminals above and below. */
 public class HalfWidthType extends PanelAttachmentType {
     public HalfWidthType(PanelAttachmentFactory factory, ItemLike item) {
-        super(factory, item, PanelAttachmentMode.HALF_ONLY_VERTICAL);
+        super(factory, item, Cee.half(false));
     }
 
     /** Electro Energetics itself knows only two terminals in half a panel. */

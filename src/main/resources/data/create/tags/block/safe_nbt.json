@@ -1,0 +1,7 @@
+{
+  "values": [
+    "switchgear:consumer_unit",
+    "switchgear:apartment_panel",
+    "switchgear:load_center"
+  ]
+}

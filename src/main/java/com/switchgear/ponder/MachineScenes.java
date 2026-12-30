@@ -134,6 +134,7 @@ class MachineScenes {
         s.say(terminal(b, 16), "It fits any other terminals too: click on L1, L2, L3, N and PE at one end, then in the same order at the other",
                 "Başka uçlara da bağlanır: bir tarafta L1, L2, L3, N, PE uçlarına sırayla tıkla, sonra öbür tarafta aynı sırayla");
         s.say(new Vec3(3.5, 2, 3.8), "Every core carries up to 125 A. A longer overload melts the cable", "Her damar en fazla 125 A taşır. Uzun süren aşırı yük kabloyu eritir");
+        s.say(terminal(b, 16), "Thinner ones have 2, 3 or 4 cores: L1 and N, the same with PE, or L1, L2, L3 and PE for motors", "İncelerinin 2, 3 ya da 4 damarı var: L1 ve N, bir de PE, ya da motorlar için L1, L2, L3 ve PE");
         s.end();
     }
 

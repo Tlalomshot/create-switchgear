@@ -66,7 +66,7 @@ public class SplitCables extends SavedData {
      * @param glandA the cable terminal at this end, if it has one
      * @return whether it could be connected
      */
-    public static boolean connect(ServerLevel level, List<Integer> cores, List<InWorldNode> a, List<InWorldNode> b, Optional<InWorldNode> glandA, Optional<InWorldNode> glandB) {
+    public static boolean connect(ServerLevel level, CableKind kind, List<Integer> cores, List<InWorldNode> a, List<InWorldNode> b, Optional<InWorldNode> glandA, Optional<InWorldNode> glandB) {
         InfrastructureSavedData wires = InfrastructureSavedData.load(level);
         int middle = a.size() / 2;
         InWorldNode from = glandA.orElse(a.get(middle)), to = glandB.orElse(b.get(middle));
@@ -83,11 +83,11 @@ public class SplitCables extends SavedData {
                 return false;
         List<InWorldNodeConnection> made = new ArrayList<>();
         for (int i = 0; i < a.size(); i++) {
-            wires.connect(a.get(i), b.get(i), (!own && i == middle ? PanoWires.SHOWN_CORES : PanoWires.CORES).get(cores.get(i)).get());
+            wires.connect(a.get(i), b.get(i), (!own && i == middle ? PanoWires.SHOWN_CORES.get(kind) : PanoWires.CORES).get(cores.get(i)).get());
             made.add(new InWorldNodeConnection(a.get(i), b.get(i)));
         }
         if (own)
-            wires.connect(from, to, PanoWires.SHOWN_CABLE.get());
+            wires.connect(from, to, PanoWires.SHOWN_CABLE.get(kind).get());
         SplitCables data = get(level);
         data.cables.add(new Cable(List.copyOf(made), new InWorldNodeConnection(from, to)));
         data.setDirty();

@@ -3,6 +3,7 @@ package com.switchgear.device;
 import com.george_vi.electroenergetics.foundation.nodes.InWorldNode;
 import com.george_vi.electroenergetics.simulation.BridgeCollector;
 import com.george_vi.electroenergetics.simulation.electrical_properties.MicroTickingElectricalProperties;
+import com.switchgear.compat.Cee;
 
 /**
  * Four diodes, of which two conduct at a time. The diode of Electro Energetics is made for some milliamperes.
@@ -31,7 +32,7 @@ class DiodeBridge {
             choose(microTick);
             boolean on = conducting == direction;
             resistance = on ? RESISTANCE : BLOCKING;
-            currentSource = on ? -DROP / RESISTANCE : 0;
+            currentSource = on ? Cee.source(-DROP / RESISTANCE) : 0;
         }
 
         @Override

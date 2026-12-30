@@ -43,7 +43,7 @@ public class CableEnds {
     private record Tail(Vec3 from, Vec3 to, int core) {
     }
 
-    private record Sheath(List<Vec3> points, Vec3 end) {
+    private record Sheath(List<Vec3> points, Vec3 end, WireType type) {
     }
 
     private static final List<Tail> tails = new ArrayList<>();
@@ -59,6 +59,11 @@ public class CableEnds {
         markChosen(mc.level, mc.player.getMainHandItem());
         if (mc.level.getGameTime() % INTERVAL == 0)
             findTails(mc.level);
+    }
+
+    /** @return the core that is also the visible cable, or -1 if that goes to the cable terminal of an entry */
+    private static int shownCore(WireType type) {
+        return core(type, PanoWires.SHOWN_CORES.get(PanoWires.shown(type)));
     }
 
     private static int core(WireType type, List<DeferredHolder<WireType, WireType>> types) {
@@ -79,7 +84,7 @@ public class CableEnds {
                 cores.add(wire);
                 terminals.add(wire.getFirst().node1());
                 terminals.add(wire.getFirst().node2());
-            } else if (core(type, PanoWires.SHOWN_CORES) >= 0 || type == PanoWires.SHOWN_CABLE.get()) {
+            } else if (PanoWires.shown(type) != null) {
                 shown.add(wire);
             }
         }
@@ -87,7 +92,7 @@ public class CableEnds {
             Vec3 p = cable.getFirst().node1().getPosition(level), q = cable.getFirst().node2().getPosition(level);
             if (p == null || q == null)
                 continue;
-            int own = core(cable.getSecond().wireType(), PanoWires.SHOWN_CORES);
+            int own = shownCore(cable.getSecond().wireType());
             double length = p.distanceTo(q);
             float sag = cable.getSecond().getSag(length), bare = bare(length);
             // At an entry the whole cable goes in.
@@ -98,7 +103,7 @@ public class CableEnds {
             for (int i = 0; i < parts; i++)
                 points.add(QuadraticWireHelper.posAt(p, q, from + (to - from) * i / parts, sag));
             Vec3 end = QuadraticWireHelper.posAt(p, q, to, sag);
-            sheaths.add(new Sheath(points, end));
+            sheaths.add(new Sheath(points, end, PanoWires.WHOLE.get(PanoWires.shown(cable.getSecond().wireType())).get()));
             if (own >= 0) {
                 tail(p, points.getFirst(), own);
                 tail(q, end, own);
@@ -124,7 +129,7 @@ public class CableEnds {
             }
             if (cable == null)
                 continue;
-            boolean single = core(cable.getSecond().wireType(), PanoWires.SHOWN_CORES) >= 0;
+            boolean single = shownCore(cable.getSecond().wireType()) >= 0;
             Vec3 p = cable.getFirst().node1().getPosition(level), q = cable.getFirst().node2().getPosition(level);
             double length = p.distanceTo(q);
             float bare = bare(length), sag = cable.getSecond().getSag(length);
@@ -156,7 +161,7 @@ public class CableEnds {
         pose.pushPose();
         pose.translate(-camera.x, -camera.y, -camera.z);
         for (Sheath sheath : sheaths)
-            WireRenderer.renderWire(sheath.points, sheath.points.getFirst(), sheath.end, pose, buffer, event.getLevelRenderer(), PanoWires.FIVE_CORE.get(), mc.level);
+            WireRenderer.renderWire(sheath.points, sheath.points.getFirst(), sheath.end, pose, buffer, event.getLevelRenderer(), sheath.type, mc.level);
         for (Tail tail : tails) {
             // They leave the terminal upright and bend towards the cable.
             Vec3 bend = tail.from.lerp(tail.to, 0.45).add(0, 0.03, 0);

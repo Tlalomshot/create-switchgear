@@ -103,7 +103,7 @@ public abstract class ThreePoleAttachment extends PanelAttachment {
 
     /** Wires and the wrench have to reach the panel itself. */
     public static boolean isPanelTool(ItemStack stack) {
-        return stack.getItem() instanceof WireSpoolItem || stack.getItem() instanceof EmptySpoolItem || AllItems.WRENCH.isIn(stack);
+        return stack.getItem() instanceof WireSpoolItem || stack.getItem() instanceof EmptySpoolItem || AllItems.WRENCH.isIn(stack) || stack.getItem() instanceof com.switchgear.wiretag.WireTagItem;
     }
 
     // ---- comb busbar: joins L1, L2, L3 and N of the devices next to each other, across panels

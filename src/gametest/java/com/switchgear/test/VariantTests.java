@@ -24,7 +24,7 @@ import java.util.Map;
 @GameTestHolder(TestMod.FIRST)
 @PrefixGameTestTemplate(false)
 public class VariantTests {
-    private static final Map<Variants, Integer> SIZES = new java.util.EnumMap<>(Map.of(Variants.CONTACTOR, 3, Variants.TRANSFORMER, 3, Variants.SPRING_BREAKER, 2,
+    private static final Map<Variants, Integer> SIZES = new java.util.EnumMap<>(Map.of(Variants.CONTACTOR, 3, Variants.TRANSFORMER, 4, Variants.SPRING_BREAKER, 2,
             Variants.GRAY_MOTOR, 6, Variants.BLUE_MOTOR, 5, Variants.GREEN_MOTOR, 9, Variants.RED_MOTOR, 6, Variants.CIRCUIT_BREAKER, 4));
     static {
         SIZES.putAll(Map.of(Variants.RESIDUAL_CURRENT, 2, Variants.FUSE_LINK, 3, Variants.THREE_PHASE_TRANSFORMER, 3, Variants.CAPACITOR, 6, Variants.FAN, 4, Variants.ORANGE_MOTOR, 6, Variants.BIG_CONTACTOR, 3, Variants.SHUNT_REACTOR, 3, Variants.LINE_REACTOR, 2));

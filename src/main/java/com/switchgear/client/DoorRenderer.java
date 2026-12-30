@@ -53,7 +53,7 @@ public class DoorRenderer extends SafeBlockEntityRenderer<DoorBlockEntity> {
         if (door.style == DoorStyle.BLACK && place.inner())
             leaf.part(PanoPartialModels.DOOR_BLACK_LINE).translate(place.right() ? 15 / 16d : 0, 0, 0).light(light).renderInto(ms, solid);
         if (door.style == DoorStyle.GLASS)
-            glass(be, leaf.part(PanoPartialModels.DOOR_GLASS[ends]), leaf, ends, ms, buffer, light);
+            glass(be, leaf, ends, ms, buffer, light);
         if (original && place.inner() && !place.single())
             leaf.part(PanoPartialModels.DOOR_EDGE).translate(place.right() ? 15.5 / 16 : 0, 0, 0).light(light).renderInto(ms, solid);
         if (place.inner() && state.getValue(DoorBlock.TOP))
@@ -179,10 +179,10 @@ public class DoorRenderer extends SafeBlockEntityRenderer<DoorBlockEntity> {
     }
 
     /** @param hinge where it turns, in blocks to the left of the right edge of this block */
-    /** What is behind the glass has to be there first. */
-    private static void glass(DoorBlockEntity be, SuperByteBuffer now, Leaf leaf, int ends, PoseStack ms, MultiBufferSource buffer, int light) {
+    /** What is behind the glass has to be there first. Its model is shared, and turns only once if it is asked for when it is drawn. */
+    private static void glass(DoorBlockEntity be, Leaf leaf, int ends, PoseStack ms, MultiBufferSource buffer, int light) {
         if (be.getLevel() != net.minecraft.client.Minecraft.getInstance().level) {
-            now.light(light).renderInto(ms, buffer.getBuffer(RenderType.translucent()));
+            leaf.part(PanoPartialModels.DOOR_GLASS[ends]).light(light).renderInto(ms, buffer.getBuffer(RenderType.translucent()));
             return;
         }
         PoseStack pose = new PoseStack();

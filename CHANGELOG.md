@@ -1,5 +1,48 @@
 # Changelog
 
+## 0.31.0-alpha
+
+Lamps for houses, ladder diagrams for the PLC, tidy wires and motor cooling.
+
+**Back up your world first, and check your motors with six wires.** Star and delta now work as on real motors, see "Changed". A motor that is joined the old way burns or is weak.
+
+Works with Electro Energetics 1.1.5 and with its dev build 1.2.0-132.
+
+### New: lamps and light switches
+- Ceiling lamp, hanging lamp, wall lamp and floor lamp for 230 V. With less voltage they get darker. The floor lamp also takes the plug of the single phase socket.
+- Light switch, double light switch and a dimmer. Two light switches can switch the same lamp from two places.
+- All of them come in three looks: Modern, Brass and Wood. Hold Left Alt to choose.
+
+### New: ladder diagrams
+- The PLC can be programmed with a ladder diagram: place contacts, branches, coils, timers and counters with clicks. It shows live what is on, has undo, and works on the same program as the text.
+
+### New: tidy wires
+- Slotted wire duct. It lies between the devices and takes no place from them, and wires go through it by themselves.
+- White and yellow wire numbers.
+- Cables with two, three and four cores.
+- Slim terminal block, busbar and cable entry, half as high as the others.
+
+### New: motors
+- Cooling fan for motors. With it, a motor stands more load and cools down sooner.
+- Temperature sensor (PTC) for the winding, and a thermistor relay that stops the motor before it burns.
+- Name plates that can be read. Click one with an empty hand to see its values and how to wire it.
+
+### New: pendant control
+- A control that hangs from the ceiling on its cable, and a 24 V card for the panel with a relay for each button. Take it into the hand and use the arrow keys.
+
+### Changed
+- Star and delta depend on the motor, as on its name plate:
+  - up to 3 kW: star at 400 V, delta at 230 V
+  - above 3 kW: delta at 400 V, star at 690 V
+  - the red 690 V motors: delta at 690 V, and star only for the start
+  - motors with only three wires are as before
+- The 230/24 V transformer can be crafted again.
+
+### Fixed
+- Schematics keep the buttons, switches, LEDs and settings of panel doors, and the settings of other devices.
+- The controller of a copied elevator finds the shaft next to it.
+- The glass of a glass door stood away from its frame.
+- With some renderers, thin parts of many models flickered in the color of the pixel next to them.
 ## 0.30.3-alpha
 
 Bug fix only.

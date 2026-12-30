@@ -82,6 +82,11 @@ public class PlcDevice extends PanelDevice {
         return state.outputs[index];
     }
 
+    /** For a player who has the window of the program open. */
+    List<Integer> live() {
+        return state.live();
+    }
+
     /** A key of an operator panel. @return whether the program uses it */
     public boolean press(int key) {
         if (!powered || program == null || (program.usedKeys >> key & 1) == 0)

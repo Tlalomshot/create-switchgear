@@ -4,6 +4,7 @@ import com.george_vi.electroenergetics.CEESoundEvents;
 import com.george_vi.electroenergetics.content.electrical_panel.attachments.PanelAttachmentType;
 import com.george_vi.electroenergetics.simulation.BridgeCollector;
 import com.george_vi.electroenergetics.simulation.SimulationResults;
+import com.george_vi.electroenergetics.simulation.electrical_properties.ElectricalProperties;
 import com.switchgear.thermal.ThermalModel;
 import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;
@@ -55,7 +56,7 @@ public class LineReactorDevice extends PanelDevice {
         bridgeComb(bridges);
         for (Pole pole : poles)
             pole.connect(this, bridges, resistance());
-        bridges.bridge(nodes[AUX_TOP], nodes[AUX_BOTTOM], 0.0005, 0, 0);
+        bridges.bridge(nodes[AUX_TOP], nodes[AUX_BOTTOM], ElectricalProperties.resistor(0.0005));
     }
 
     @Override

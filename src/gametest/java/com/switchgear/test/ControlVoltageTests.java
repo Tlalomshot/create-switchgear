@@ -27,7 +27,7 @@ import java.util.List;
 public class ControlVoltageTests {
     private static final BlockPos BATTERY = new BlockPos(1, 1, 1);
     private static final BlockPos SIREN = new BlockPos(7, 1, 7);
-    private static final String[] IDS = {"aux_relay_24v", "time_relay", "speed_relay", "plc", "plc_expansion"};
+    private static final String[] IDS = {"aux_relay_24v", "time_relay", "speed_relay", "plc", "plc_expansion", "thermistor_relay"};
 
     private static boolean isOn(PanelDevice device) {
         if (device instanceof AuxRelayDevice relay)

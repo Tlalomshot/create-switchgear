@@ -1201,7 +1201,138 @@ public class Gorunum {
         box(out, id, s -> 0xdcda36, 7.4, 7.4, z + 2.8, 8.6, 8.6, z + 2.95);
     }
 
+    /** The housing of a cooling fan in five looks, for a motor that is 12 pixels wide, from z = 0 on. */
+    static void motorFan(List<Part> out, int style) {
+        MotorStyles.tex = "motor_fan";
+        MotorStyles.round(out, MotorStyles.flat(0x151517), 10.6, 0, 0.35);
+        double z = 4.2;
+        switch (style) {
+            case 0 -> {
+                hollow(out, of(IRON), 11.8, 0.9, 1.6, 0, z);
+                for (int i = -2; i <= 2; i++) box(out, "motor_fan", of(MotorStyles.STEEL), 8 - 5.2 + Math.abs(i) * 0.5, 8 + i * 1.9 - 0.18, z - 0.3, 8 + 5.2 - Math.abs(i) * 0.5, 8 + i * 1.9 + 0.18, z);
+            }
+            case 1 -> {
+                hollow(out, MotorStyles.cast(MotorStyles.ANDESITE), 12, 1.1, 1, 0, z);
+                hollow(out, MotorStyles.cast(BRASS), 12.3, 0.5, 1, 0.5, 1.4);
+                MotorStyles.bolts(out, MotorStyles.cast(BRASS), 4.7, 0.5, z - 0.4, z + 0.3, false);
+                box(out, "motor_fan", MotorStyles.cast(BRASS), 7.7, 2.8, z - 0.3, 8.3, 13.2, z - 0.02);
+                box(out, "motor_fan", MotorStyles.cast(BRASS), 2.8, 7.7, z - 0.28, 13.2, 8.3, z);
+            }
+            case 2 -> {
+                // Open, like the motor
+                hollow(out, MotorStyles.cast(IRON), 12, 1, 1, 0, 0.8);
+                hollow(out, MotorStyles.cast(IRON), 12, 1, 1, z - 0.7, z);
+                hollow(out, MotorStyles.cast(BRASS), 12.2, 0.4, 1, z - 0.5, z - 0.2);
+                for (int x = -1; x <= 1; x += 2) for (int y = -1; y <= 1; y += 2)
+                    box(out, "motor_fan", MotorStyles.cast(MotorStyles.STEEL), 8 + x * 4.8 - 0.5, 8 + y * 4.8 - 0.5, 0.8, 8 + x * 4.8 + 0.5, 8 + y * 4.8 + 0.5, z - 0.7);
+                box(out, "motor_fan", MotorStyles.cast(MotorStyles.STEEL), 7.75, 2.8, z - 0.4, 8.25, 13.2, z - 0.15);
+            }
+            case 3 -> {
+                hollow(out, MotorStyles.cast(IRON), 11.7, 0.9, 1, 0, z - 0.7);
+                hollow(out, MotorStyles.cast(BRASS), 12.1, 1.2, 1, z - 0.7, z);
+                for (int i = -2; i <= 2; i++) box(out, "motor_fan", MotorStyles.cast(IRON), 8 + i * 1.9 - 0.2, 3, z - 0.6, 8 + i * 1.9 + 0.2, 13, z - 0.3);
+            }
+            default -> {
+                hollow(out, MotorStyles.cast(MotorStyles.DARK), 12.2, 1.4, 0.6, 0, z);
+                hollow(out, MotorStyles.cast(MotorStyles.STEEL), 12.4, 0.6, 0.6, z - 0.9, z - 0.3);
+                MotorStyles.bolts(out, MotorStyles.cast(MotorStyles.STEEL), 5, 0.6, z - 0.2, z + 0.4, true);
+                for (int i = -1; i <= 1; i++) box(out, "motor_fan", MotorStyles.cast(MotorStyles.DARK), 2.8, 8 + i * 2.8 - 0.4, z - 0.6, 13.2, 8 + i * 2.8 + 0.4, z - 0.1);
+            }
+        }
+    }
+
+    /** Four walls around a square with steps at its corners. @param t how thick they are @param c how far the corners are cut */
+    static void hollow(List<Part> out, Paint paint, double w, double t, double c, double z0, double z1) {
+        double a = 8 - w / 2, b = 8 + w / 2;
+        String id = "motor_fan";
+        box(out, id, paint, a, a + c, z0, a + t, b - c, z1);
+        box(out, id, paint, b - t, a + c, z0, b, b - c, z1);
+        box(out, id, paint, a + c, a, z0, b - c, a + t, z1);
+        box(out, id, paint, a + c, b - t, z0, b - c, b, z1);
+        double s = c * 0.5, e = c + t * 0.6;
+        for (int i = 0; i < 4; i++) {
+            double x0 = i % 2 == 0 ? a + s : b - e, y0 = i < 2 ? a + s : b - e;
+            box(out, id, paint, x0, y0, z0 + 0.01, x0 + e - s, y0 + e - s, z1 - 0.01);
+        }
+    }
+
+    static void motorBlades(List<Part> out, double z) {
+        String id = "motor_fan";
+        double[][] blades = {{7, 8.6, 8.6, 12.8}, {7.4, 3.2, 9, 7.4}, {8.6, 7.4, 12.8, 9}, {3.2, 7, 7.4, 8.6}};
+        for (int i = 0; i < 4; i++) {
+            double[] q = blades[i];
+            boolean upright = i < 2;
+            for (int half = 0; half < 2; half++) {
+                double lift = half * 0.35;
+                double x0 = upright ? q[0] + half * 0.8 : q[0], x1 = upright ? q[0] + 0.8 + half * 0.8 : q[2], y0 = upright ? q[1] : q[1] + half * 0.8, y1 = upright ? q[3] : q[1] + 0.8 + half * 0.8;
+                box(out, id, MotorStyles.cast(BRASS), x0, y0, z + lift, x1, y1, z + lift + 0.35);
+            }
+        }
+        box(out, id, MotorStyles.cast(COPPER), 6.8, 6.8, z - 0.2, 9.2, 9.2, z + 1);
+        box(out, id, MotorStyles.cast(BRASS), 7.4, 7.4, z + 1, 8.6, 8.6, z + 1.3);
+    }
+
+    /** The plug of the sensor in the winding, with its terminals to the front. */
+    static void sensorPlug(List<Part> out, double x, double y, double z) {
+        String id = "motor_sensor";
+        box(out, id, of(BAKELITE), x - 0.7, y - 0.7, z + 0.2, x + 2.5, y + 0.7, z + 1.3);
+        box(out, id, s -> 0xd06a24, x - 0.72, y + 0.25, z + 0.18, x + 2.52, y + 0.72, z + 0.9);
+        for (double at : new double[]{0, 1.8}) box(out, id, of(COPPER), x + at - 0.45, y - 0.45, z - 0.3, x + at + 0.45, y + 0.2, z + 0.2);
+    }
+
+    static void cooling(Map<Path, JsonObject> models, java.util.function.Supplier<JsonObject> show) {
+        for (int style = 0; style < MotorStyles.NAMES.length; style++) {
+            List<Part> housing = new ArrayList<>();
+            motorFan(housing, style);
+            put(models, "part/motor_fan" + MotorStyles.NAMES[style], housing);
+        }
+        List<Part> band = new ArrayList<>(), blades = new ArrayList<>(), plug = new ArrayList<>(), item = new ArrayList<>(), probe = new ArrayList<>();
+        MotorStyles.tex = "motor_fan";
+        hollow(band, s -> s.edge() ? 0xd0d0d0 : 0xf4f4f4, 12.35, 0.6, 1, 2, 2.8);
+        put(models, "part/motor_fan_band", band);
+        motorBlades(blades, 1.6);
+        put(models, "part/motor_fan_blades", blades);
+        motorFan(item, 3);
+        motorBlades(item, 1.6);
+        // Seen from behind the motor
+        for (Part p : item) {
+            JsonArray from = p.json.getAsJsonArray("from"), to = p.json.getAsJsonArray("to");
+            double a = from.get(2).getAsDouble(), b = to.get(2).getAsDouble();
+            from.set(2, new JsonPrimitive(10 - b));
+            to.set(2, new JsonPrimitive(10 - a));
+        }
+        icon(models, "motor_fan", item, 8, 8, 8, 1.15, show.get());
+
+        sensorPlug(plug, 0, 0, 0);
+        put(models, "part/motor_sensor", plug);
+        String id = "motor_sensor";
+        sensorPlug(probe, 7.1, 11, 7.4);
+        for (double x : new double[]{7.1, 8.9}) box(probe, id, s -> 0xb9bab8, x - 0.2, 5.4, 7.9, x + 0.2, 10.4, 8.3);
+        box(probe, id, s -> 0x9c3137, 6.7, 3.4, 7.4, 9.3, 5.6, 8.8);
+        box(probe, id, s -> 0xb9bab8, 7.3, 2.6, 7.7, 8.7, 3.4, 8.5);
+        icon(models, id, probe, 8, 7.4, 8, 1.5, show.get());
+
+        List<Part> relay = new ArrayList<>(), relayItem = new ArrayList<>();
+        id = "thermistor_relay";
+        for (List<Part> out : List.of(relay, relayItem)) {
+            seen(out, id, of(BAKELITE), 2, 4, 10, 14, 12, 14);
+            seen(out, id, of(BAKELITE), 2, 5, 8.3, 14, 11.6, 10);
+            for (double x : new double[]{2.1, 5.1, 8.1, 11.1})
+                for (double y : ROWS) seen(out, id, terminal(x > 10 ? BRASS : COPPER), x, y, 12, x + 2.8, y + 2, 14.4);
+            seen(out, id, DISPLAY, 2.6, 6.2, 8, 8, 11, 8.6);
+            seen(out, id, of(ORANGE), 2, 4.2, 8.2, 14, 5.2, 10);
+        }
+        foot(id, relay, 8);
+        put(models, id, relay);
+        // 82
+        String[] rows = {"111 111", "101 001", "111 111", "101 100", "111 111"};
+        for (int y = 0; y < 5; y++) for (int x = 0; x < 7; x++) if (rows[y].charAt(x) == '1') seen(relayItem, id, plain(0xffa040), 3 + x * 0.65, 9.6 - y * 0.6, 7.8, 3.65 + x * 0.65, 10.2 - y * 0.6, 8.05);
+        seen(relayItem, id, of(RED), 9.3, 5.9, 7.4, 11.7, 8.2, 8.4);
+        models.put(Path.of("item", id + ".json"), item(id, relayItem, 0, 0, show.get()));
+    }
+
     static void encoders(Map<Path, JsonObject> models, java.util.function.Supplier<JsonObject> show) {
+        cooling(models, show);
         List<Part> block = new ArrayList<>(), plug = new ArrayList<>(), item = new ArrayList<>(), relay = new ArrayList<>(), relayItem = new ArrayList<>();
         encoder(block, 0);
         put(models, "part/encoder", block);
@@ -1546,6 +1677,235 @@ public class Gorunum {
             for (String item : outlet ? new String[]{"socket_"} : new String[]{"socket_", "plug_"})
                 models.get(Path.of("item", item + kind + ".json")).add("overrides", JsonParser.parseString("[{\"predicate\":{\"switchgear:style\":1},\"model\":\"switchgear:item/" + item + kind + "_colored\"}]"));
         }
+    }
+
+    // ---- lamps and light switches for a house: modern, brass, wood
+
+    static final String[] HOME = {"modern", "brass", "wood"};
+    static final int[] H_BLACK = {0x141416, 0x202124, 0x2c2d31, 0x393b40, 0x4a4c52}, H_BRASS = {0x6a4526, 0x8f6233, 0xb88742, 0xd8ab57, 0xeccb78}, H_OAK = {0x5a3d22, 0x7a5531, 0x9a6f42, 0xb08453, 0xc49a68},
+            H_WHITE = {0x8b8b8b, 0xb4b4b0, 0xd8d8d2, 0xebebe6, 0xf8f8f4}, H_ZINC = {0x4a4f4c, 0x6d7470, 0x8a918d, 0xa3aaa6, 0xbcc3bf};
+    /** Dark, dimmed and bright */
+    static final int[][] SHINE = {{0x8f8a7e, 0xa39d90, 0xb3ad9f, 0xbdb7a9, 0xc7c1b3}, {0xc08a45, 0xcf9a53, 0xdba862, 0xe4b572, 0xecc285}, {0xffd98a, 0xffe3a4, 0xffecc0, 0xfff3d6, 0xfffaea}};
+
+    static int[] metal(int style) { return style == 0 ? H_BLACK : style == 1 ? H_BRASS : H_OAK; }
+
+    static void bulb(List<Part> o, int lit, double... c) {
+        List<Part> one = new ArrayList<>();
+        int[] r = SHINE[lit];
+        // Glass: no dark edges, only a little darker below
+        box(one, "home_lamps", s -> s.y == 0 && s.h > 2 ? r[4] : s.y == s.h - 1 && s.h > 2 ? r[1] : r[(s.x * 7 + s.y * 5) % 4 == 0 ? 2 : 3], c);
+        if (lit > 0) glow(one);
+        o.addAll(one);
+    }
+
+    static void solid(List<Part> o, int[] ramp, double... c) { box(o, "home_lamps", shaded(ramp), c); }
+
+    /** Round and upright. The three boxes differ a little in height, or their ends would flicker. @param lit -1 for something that never shines */
+    static void barrel(List<Part> o, int[] ramp, int lit, double cx, double cz, double r, double y0, double y1) {
+        double[][] s = {{1, 0.41}, {0.78, 0.78}, {0.41, 1}};
+        for (int i = 0; i < 3; i++) {
+            double d = 0.03 * i;
+            double[] c = {cx - r * s[i][0], y0 + d, cz - r * s[i][1], cx + r * s[i][0], y1 - d, cz + r * s[i][1]};
+            if (lit < 0) solid(o, ramp, c); else bulb(o, lit, c);
+        }
+    }
+
+    static void globe(List<Part> o, int lit, double cx, double cy, double cz, double r) {
+        barrel(o, null, lit, cx, cz, r * 0.7, cy - r, cy + r);
+        barrel(o, null, lit, cx, cz, r, cy - r * 0.6, cy + r * 0.6);
+    }
+
+    /** From hanging below a ceiling to being mounted on the south side */
+    static List<Part> onWall(List<Part> parts) {
+        for (Part p : parts)
+            for (String end : new String[]{"from", "to"}) {
+                JsonArray a = p.json.getAsJsonArray(end);
+                JsonElement y = a.get(1), z = a.get(2);
+                a.set(1, z);
+                a.set(2, y);
+            }
+        return parts;
+    }
+
+    static List<Part> lampParts(String kind, int s, int lit) {
+        List<Part> o = new ArrayList<>();
+        switch (kind) {
+            case "ceiling_lamp" -> {
+                if (s == 0) { barrel(o, H_WHITE, -1, 8, 8, 6, 14.6, 16); barrel(o, null, lit, 8, 8, 5.2, 14.2, 14.75); }
+                if (s == 1) { barrel(o, H_BRASS, -1, 8, 8, 5, 15, 16); barrel(o, H_BRASS, -1, 8, 8, 3.4, 14, 15.1); globe(o, lit, 8, 11.6, 8, 3.4); }
+                if (s == 2) {
+                    bulb(o, lit, 3, 13.2, 3, 13, 15.6, 13);
+                    for (double a : new double[]{2, 13}) { solid(o, H_OAK, a, 12.8, 2, a + 1, 16, 14); solid(o, H_OAK, 3, 12.8, a, 13, 16, a + 1); }
+                    solid(o, H_OAK, 7.6, 12.85, 3, 8.4, 13.2, 13);
+                    solid(o, H_OAK, 3, 12.8, 7.6, 13, 13.15, 8.4);
+                }
+                // The strap that carries it, with a terminal at each end
+                solid(o, H_ZINC, 1, 15.5, 7.4, 15, 15.95, 8.6);
+                for (double x : new double[]{1.6, 14.4}) solid(o, S_COPPER, x - 0.5, 14.8, 7.5, x + 0.5, 15.6, 8.5);
+                onWall(o);
+            }
+            case "hanging_lamp" -> {
+                barrel(o, metal(s), -1, 8, 8, 1.8, 15, 16);
+                solid(o, H_BLACK, 7.75, 7.6, 7.75, 8.25, 15.2, 8.25);
+                if (s == 0) { barrel(o, H_BLACK, -1, 8, 8, 1.4, 7.6, 9); barrel(o, H_BLACK, -1, 8, 8, 3.2, 6, 7.65); barrel(o, H_BLACK, -1, 8, 8, 5, 4.2, 6.05); barrel(o, null, lit, 8, 8, 4.2, 3.9, 4.4); }
+                if (s == 1) { barrel(o, H_BRASS, -1, 8, 8, 1.3, 7, 9.4); barrel(o, H_BRASS, -1, 8, 8, 1.7, 6.6, 7.25); barrel(o, null, lit, 8, 8, 1.2, 5.4, 6.7); globe(o, lit, 8, 3.6, 8, 2.3); }
+                if (s == 2) { barrel(o, H_OAK, -1, 8, 8, 1, 7.5, 8.6); barrel(o, null, lit, 8, 8, 3.2, 6.1, 7.6); barrel(o, null, lit, 8, 8, 4.3, 4.5, 6.2); barrel(o, null, lit, 8, 8, 5.4, 3, 4.6); barrel(o, H_OAK, -1, 8, 8, 5.7, 2.6, 3.1); barrel(o, null, lit, 8, 8, 4.8, 2.4, 2.75); }
+                solid(o, H_ZINC, 4, 15.45, 7.4, 12, 15.95, 8.6);
+                for (double x : new double[]{4.6, 11.4}) solid(o, S_COPPER, x - 0.5, 14.8, 7.5, x + 0.5, 15.55, 8.5);
+            }
+            case "wall_lamp" -> {
+                if (s == 0) { solid(o, H_BLACK, 6, 4.6, 11, 10, 11.4, 16); bulb(o, lit, 6.6, 11.3, 11.6, 9.4, 11.8, 15.4); bulb(o, lit, 6.6, 4.2, 11.6, 9.4, 4.7, 15.4); }
+                if (s == 1) { solid(o, H_BRASS, 6.4, 3.4, 15, 9.6, 9, 16); solid(o, H_BRASS, 7.5, 5.4, 11.6, 8.5, 6.4, 15.1); solid(o, H_BRASS, 7.5, 5.4, 10.6, 8.5, 7.6, 11.6); barrel(o, H_BRASS, -1, 8, 11.1, 1.8, 7.4, 8.2); globe(o, lit, 8, 10.9, 11.1, 2.8); }
+                if (s == 2) { solid(o, H_OAK, 5.6, 3, 15, 10.4, 12, 16); solid(o, H_OAK, 7.5, 4.6, 12.5, 8.5, 5.6, 15.1); solid(o, H_OAK, 7.5, 4.6, 11.5, 8.5, 7, 12.5); barrel(o, null, lit, 8, 11.4, 3.4, 7, 9.4); barrel(o, null, lit, 8, 11.4, 2.7, 9.3, 11.8); barrel(o, H_OAK, -1, 8, 11.4, 3.55, 6.7, 7.1); }
+                solid(o, H_ZINC, 4, 7.4, 15.45, 12, 8.6, 15.95);
+                for (double x : new double[]{4.6, 11.4}) solid(o, S_COPPER, x - 0.5, 7.5, 14.8, x + 0.5, 8.5, 15.55);
+            }
+            default -> {
+                // A small box behind the foot
+                solid(o, H_BLACK, 6.2, 0, 11.4, 9.8, 0.9, 13.2);
+                for (double x : new double[]{7, 9}) solid(o, S_COPPER, x - 0.5, 0.8, 11.9, x + 0.5, 1.5, 12.9);
+                if (s == 0) { barrel(o, H_BLACK, -1, 8, 8, 3.4, 0, 0.8); solid(o, H_BLACK, 7.6, 0.7, 7.6, 8.4, 21, 8.4); barrel(o, null, lit, 8, 8, 3.8, 20.1, 26.9); barrel(o, H_BLACK, -1, 8, 8, 4, 26.8, 27.3); barrel(o, H_BLACK, -1, 8, 8, 4, 19.7, 20.2); }
+                if (s == 1) { barrel(o, H_BRASS, -1, 8, 8, 3.6, 0, 0.9); barrel(o, H_BRASS, -1, 8, 8, 2.2, 0.8, 1.8); solid(o, H_BRASS, 7.5, 1.7, 7.5, 8.5, 20.1, 8.5); barrel(o, H_BRASS, -1, 8, 8, 1.1, 10, 11.4); barrel(o, H_BRASS, -1, 8, 8, 1.6, 20, 21); globe(o, lit, 8, 24.2, 8, 3.8); }
+                if (s == 2) {
+                    // Three legs that lean against each other, and the cord between them
+                    for (int i = 0; i < 8; i++) {
+                        double a = 4.6 - i * 0.55, y = i * 2.4;
+                        solid(o, H_OAK, 7.5 - a, y, 7.5 + a * 0.5, 8.5 - a, y + 2.5, 8.5 + a * 0.5);
+                        solid(o, H_OAK, 7.5 + a, y, 7.5 + a * 0.5, 8.5 + a, y + 2.5, 8.5 + a * 0.5);
+                        solid(o, H_OAK, 7.5, y, 7.5 - a, 8.5, y + 2.5, 8.5 - a);
+                    }
+                    solid(o, H_BLACK, 7.8, 0.4, 7.8, 8.2, 18.7, 8.2);
+                    solid(o, H_BLACK, 7.8, 0, 7.8, 8.2, 0.4, 11.5);
+                    barrel(o, H_OAK, -1, 8, 8, 1.4, 18.6, 19.8); barrel(o, null, lit, 8, 8, 5.2, 19.8, 22.4); barrel(o, null, lit, 8, 8, 4.3, 22.3, 25); barrel(o, null, lit, 8, 8, 3.4, 24.9, 27.4); barrel(o, H_OAK, -1, 8, 8, 5.4, 19.5, 19.9);
+                }
+            }
+        }
+        return o;
+    }
+
+    /** What is between two heights, moved down to the block that it is in */
+    static List<Part> storey(List<Part> parts, double from, double to) {
+        List<Part> out = new ArrayList<>();
+        for (Part p : parts) {
+            JsonArray a = p.json.getAsJsonArray("from"), b = p.json.getAsJsonArray("to");
+            double y0 = Math.max(from, a.get(1).getAsDouble()), y1 = Math.min(to, b.get(1).getAsDouble());
+            if (y1 - y0 < 0.01) continue;
+            List<Part> one = new ArrayList<>();
+            box(one, p.texture, p.paint, a.get(0).getAsDouble(), y0 - from, a.get(2).getAsDouble(), b.get(0).getAsDouble(), y1 - from, b.get(2).getAsDouble());
+            if (p.json.has("neoforge_data")) glow(one);
+            out.addAll(one);
+        }
+        return out;
+    }
+
+    static void plate(List<Part> o, int[] ramp, double... c) { box(o, "home_switches", shaded(ramp), c); }
+
+    /** @param position of the knob of a dimmer, 0 to 4 */
+    static List<Part> switchParts(String kind, int s, boolean on, boolean second, int position) {
+        List<Part> o = new ArrayList<>();
+        int[] key = s == 1 ? H_BLACK : H_WHITE;
+        plate(o, s == 0 ? H_WHITE : metal(s), 5, 5, 15.2, 11, 11, 16);
+        for (double[] p : new double[][]{{8, 11.4}, {9.8, 4.6}, {6.2, 4.6}}) plate(o, S_COPPER, p[0] - 0.5, p[1] - 0.6, 14.8, p[0] + 0.5, p[1] + 0.6, 15.7);
+        if (kind.equals("light_dimmer")) {
+            plate(o, s == 0 ? H_ZINC : H_BLACK, 6.2, 6.2, 14.9, 9.8, 9.8, 15.2);
+            plate(o, s == 1 ? H_BRASS : H_WHITE, 6.8, 6.8, 13.9, 9.2, 9.2, 14.9);
+            double a = Math.toRadians(-120 + 60 * position), x = 8 - 0.75 * Math.sin(a), y = 8 + 0.75 * Math.cos(a);
+            List<Part> mark = new ArrayList<>();
+            box(mark, "home_switches", one(on ? 0xffb347 : 0x5a2a20), x - 0.25, y - 0.25, 13.8, x + 0.25, y + 0.25, 13.9);
+            if (on) glow(mark);
+            o.addAll(mark);
+            return o;
+        }
+        boolean two = kind.startsWith("double");
+        for (int i = 0; i < (two ? 2 : 1); i++) {
+            double x = two ? 9.35 - 2.7 * i : 8, w = two ? 1.15 : 1.9;
+            boolean lit = i == 0 ? on : second;
+            if (s == 1) {
+                plate(o, key, x - 0.7, 6.2, 15, x + 0.7, 9.8, 15.2);
+                plate(o, H_WHITE, x - 0.4, lit ? 8 : 6.6, 13.8, x + 0.4, lit ? 9.4 : 8, 15);
+            } else {
+                plate(o, key, x - w, 5.9, 14.9, x + w, 10.1, 15.2);
+                plate(o, key, x - w, lit ? 5.9 : 8, 14.5, x + w, lit ? 8 : 10.1, 14.9);
+                box(o, "home_switches", one(lit ? 0x35a848 : 0x9a9a96), x - 0.25, 9.2, lit ? 14.85 : 14.45, x + 0.25, 9.6, lit ? 14.9 : 14.5);
+            }
+        }
+        return o;
+    }
+
+    /** Which model a lamp has for its light */
+    static int shine(int light) { return light == 0 ? 0 : light < 10 ? 1 : 2; }
+
+    static void variant(StringBuilder state, String when, String model, String turn) {
+        state.append(state.isEmpty() ? "" : ",").append("\"").append(when).append("\":{\"model\":\"switchgear:block/").append(model).append("\"").append(turn).append("}");
+    }
+
+    static void looks(Map<Path, JsonObject> models, String id) {
+        models.get(Path.of("item", id + ".json")).add("overrides", JsonParser.parseString("[{\"predicate\":{\"switchgear:style\":1},\"model\":\"switchgear:item/" + id + "_brass\"},{\"predicate\":{\"switchgear:style\":2},\"model\":\"switchgear:item/" + id + "_wood\"}]"));
+    }
+
+    static void home(Map<Path, JsonObject> models) throws Exception {
+        for (String kind : new String[]{"ceiling_lamp", "hanging_lamp", "wall_lamp", "floor_lamp"}) {
+            boolean tall = kind.startsWith("floor"), turns = kind.startsWith("ceiling") || kind.startsWith("wall");
+            StringBuilder state = new StringBuilder(), top = new StringBuilder();
+            for (int s = 0; s < 3; s++) {
+                for (int lit = 0; lit < 3; lit++) {
+                    String id = kind + "_" + HOME[s] + "_" + lit;
+                    List<Part> parts = lampParts(kind, s, lit);
+                    // One sees them from below, where the game makes everything dark. The others keep their shade, because Ponder shows faces without it dark.
+                    if (kind.startsWith("ceiling") || kind.startsWith("hanging"))
+                        for (Part p : parts) if (p.json.has("neoforge_data")) p.json.addProperty("shade", false);
+                    if (tall) {
+                        put(models, kind + "_top_" + HOME[s] + "_" + lit, storey(parts, 16, 32));
+                        // The foot never shines.
+                        if (lit == 0) put(models, kind + "_" + HOME[s], storey(parts, 0, 16));
+                    } else put(models, id, parts);
+                }
+                for (int light = 0; light < 16; light++) {
+                    if (tall) variant(top, "light=" + light + ",style=" + HOME[s], kind + "_top_" + HOME[s] + "_" + shine(light), "");
+                    else if (!turns) variant(state, "light=" + light + ",style=" + HOME[s], kind + "_" + HOME[s] + "_" + shine(light), "");
+                    else for (int side = 0; side < 6; side++) variant(state, "facing=" + SIDES[side] + ",light=" + light + ",style=" + HOME[s], kind + "_" + HOME[s] + "_" + shine(light), TURNS[side]);
+                }
+                if (tall) variant(state, "style=" + HOME[s], kind + "_" + HOME[s], "");
+                List<Part> shown = lampParts(kind, s, 2);
+                String item = kind + (s == 0 ? "" : "_" + HOME[s]);
+                if (tall) icon(models, item, shown, 8, 13.7, 8, 0.56, hand(205));
+                else if (kind.startsWith("ceiling")) {
+                    // As it hangs, so that one sees where the light comes from
+                    onWall(shown);
+                    icon(models, item, shown, 8, s == 1 ? 12 : 14.5, 8, s == 1 ? 1.25 : 1.05, lamp());
+                } else icon(models, item, shown, 8, kind.startsWith("hanging") ? 9 : 8, kind.startsWith("hanging") ? 8 : 12.5, kind.startsWith("hanging") ? 1.05 : 1.4, hand(205));
+            }
+            looks(models, kind);
+            state(kind, "{\"variants\":{" + state + "}}");
+            if (tall) state(kind + "_top", "{\"variants\":{" + top + "}}");
+        }
+        for (String kind : new String[]{"light_switch", "double_light_switch", "light_dimmer"}) {
+            boolean two = kind.startsWith("double"), dimmer = kind.endsWith("dimmer");
+            StringBuilder state = new StringBuilder();
+            for (int s = 0; s < 3; s++) {
+                for (int v = 0; v < (two ? 4 : 2); v++) {
+                    boolean on = v % 2 == 1, second = v > 1;
+                    for (int position = 0; position < (dimmer ? 5 : 1); position++)
+                        put(models, kind + "_" + HOME[s] + "_" + v + (dimmer ? "_" + position : ""), switchParts(kind, s, on, second, position));
+                    for (int side = 0; side < 4; side++)
+                        for (int level = 1; level <= (dimmer ? 10 : 1); level++)
+                            variant(state, "facing=" + SIDES[side] + (dimmer ? ",level=" + level : "") + ",on=" + on + (two ? ",second=" + second : "") + ",style=" + HOME[s],
+                                    kind + "_" + HOME[s] + "_" + v + (dimmer ? "_" + Math.round((level - 1) * 4 / 9f) : ""), TURNS[side]);
+                }
+                icon(models, kind + (s == 0 ? "" : "_" + HOME[s]), switchParts(kind, s, true, false, 3), 8, 8, 14.8, 1.8, hand(205));
+            }
+            looks(models, kind);
+            state(kind, "{\"variants\":{" + state + "}}");
+        }
+    }
+
+    /** Seen from below */
+    static JsonObject lamp() {
+        JsonObject display = hand(205);
+        display.getAsJsonObject("gui").add("rotation", JsonParser.parseString("[-30,205,0]"));
+        for (String hand : new String[]{"firstperson_righthand", "firstperson_lefthand"})
+            display.getAsJsonObject(hand).add("scale", JsonParser.parseString("[0.32,0.32,0.32]"));
+        return display;
     }
 
     // ---- the elevator pulley. Its belt, coil and foot come from Create while the game runs.
@@ -2765,6 +3125,214 @@ public class Gorunum {
         models.put(Path.of("item", id + ".json"), item(id, item, 0, 0, show.get()));
     }
 
+    static final int[] P_BLACK = {0x141416, 0x202124, 0x2c2d31, 0x393b40, 0x4a4c52}, P_YELLOW = {0x8a6212, 0xb5831a, 0xd9a321, 0xf0bd2e, 0xffd454}, P_RED = {0x5a1218, 0x851a22, 0xb0242e, 0xcf3440, 0xe65a62};
+
+    /** Lit from above, dark at its lower edge */
+    static Paint shaded(int[] r) {
+        return s -> s.y == 0 && s.h > 1 ? r[4] : s.y == s.h - 1 && s.h > 1 ? r[0] : s.x == s.w - 1 && s.w > 1 ? r[1] : r[(s.x * 7 + s.y * 5) % 4 == 0 ? 2 : 3];
+    }
+
+    /** @param way 0 up, 1 down, 2 left, 3 right, seen from the front, where x grows to the left */
+    static void pendantButton(List<Part> o, double x, double y, int way) {
+        String id = "pendant_control";
+        box(o, id, shaded(P_YELLOW), x - 1.25, y - 1.25, 5.5, x + 1.25, y + 1.25, 6);
+        box(o, id, s -> s.edge() && s.y == s.h - 1 ? 0xb4b4b0 : 0xebebe6, x - 0.9, y - 0.9, 5, x + 0.9, y + 0.9, 5.5);
+        for (int i = 0; i < 4; i++) {
+            double along = i < 3 ? 0.6 - 0.3 * i : -0.3, half = i < 3 ? 0.15 + 0.2 * i : 0.17, thick = i < 3 ? 0.3 : 0.6, sign = way == 0 || way == 2 ? 1 : -1;
+            double from = sign > 0 ? along - thick : -along, to = sign > 0 ? along : -along + thick;
+            if (way < 2)
+                box(o, id, plain(0x1c1c1e), x - half, y + from, 4.96, x + half, y + to, 5);
+            else
+                box(o, id, plain(0x1c1c1e), x + from, y - half, 4.96, x + to, y + half, 5);
+        }
+    }
+
+    static void pendantBody(List<Part> o) {
+        String id = "pendant_control";
+        box(o, id, shaded(P_BLACK), 4.6, 1, 6, 11.4, 13, 10);
+        box(o, id, shaded(P_BLACK), 5.2, 0, 6.4, 10.8, 1, 9.6);
+        for (double x : new double[]{4.1, 11.2})
+            box(o, id, shaded(P_YELLOW), x, 2, 5.8, x + 0.7, 12, 10.2);
+        box(o, id, shaded(P_BLACK), 7, 13, 7, 9, 15, 9);
+        box(o, id, shaded(P_YELLOW), 6.3, 9.7, 5.6, 9.7, 12.7, 6);
+        box(o, id, shaded(P_BLACK), 7.2, 10.4, 4.9, 8.8, 12, 5.6);
+        box(o, id, shaded(P_RED), 6.7, 9.9, 4, 9.3, 12.5, 4.9);
+        pendantButton(o, 8, 8.2, 0);
+        pendantButton(o, 8, 3.2, 1);
+        pendantButton(o, 9.75, 5.7, 2);
+        pendantButton(o, 6.25, 5.7, 3);
+    }
+
+    static void pendant(Map<Path, JsonObject> models, java.util.function.Supplier<JsonObject> show) throws Exception {
+        String id = "pendant_control";
+        for (boolean top : new boolean[]{false, true}) {
+            String end = top ? "_top" : "";
+            List<Part> body = new ArrayList<>(), hook = new ArrayList<>(), cable = new ArrayList<>();
+            pendantBody(body);
+            box(body, id, plain(0x1c1c1e), 7.5, 15, 7.5, 8.5, 16, 8.5);
+            box(hook, id, plain(0x1c1c1e), 7.5, 11.6, 7.5, 8.5, 16, 8.5);
+            box(hook, id, shaded(P_BLACK), 6.9, 10.6, 6.9, 9.1, 11.8, 9.1);
+            box(hook, id, of(ZINC), 7.6, 9.4, 7.8, 8.4, 10.6, 8.2);
+            box(cable, id, plain(0x1c1c1e), 7.5, 0, 7.5, 8.5, 16, 8.5);
+            for (List<Part> list : top ? List.of(body, hook, cable) : List.<List<Part>>of())
+                box(list, id, of(ZINC), 5, 15, 5, 11, 16, 11);
+            put(models, id + end, body);
+            put(models, "pendant_hook" + end, hook);
+            put(models, "pendant_cable" + end, cable);
+        }
+        StringBuilder states = new StringBuilder("{\"variants\":{");
+        String[] sides = {"north", "east", "south", "west"};
+        for (int i = 0; i < 4; i++)
+            for (boolean taken : new boolean[]{false, true})
+                for (boolean top : new boolean[]{false, true})
+                    states.append(states.charAt(states.length() - 1) == '{' ? "" : ",").append("\"facing=").append(sides[i]).append(",taken=").append(taken).append(",top=").append(top).append("\":{\"model\":\"switchgear:block/")
+                            .append(taken ? "pendant_hook" : id).append(top ? "_top" : "").append("\"").append(i == 0 ? "" : ",\"y\":" + 90 * i).append("}");
+        state(id, states + "}}");
+        state("pendant_cable", "{\"variants\":{\"top=false\":{\"model\":\"switchgear:block/pendant_cable\"},\"top=true\":{\"model\":\"switchgear:block/pendant_cable_top\"}}}");
+        List<Part> item = new ArrayList<>(), remote = new ArrayList<>();
+        pendantBody(item);
+        box(item, id, plain(0x1c1c1e), 7.5, 15, 7.5, 8.5, 17, 8.5);
+        icon(models, id, item, 8, 8.5, 7.5, 0.95, show.get());
+        pendantBody(remote);
+        JsonObject held = model("pendant_remote", remote, null, true);
+        held.addProperty("gui_light", "front");
+        held.add("display", JsonParser.parseString("{\"gui\":{\"rotation\":[10,200,0],\"scale\":[1.05,1.05,1.05]},\"ground\":{\"translation\":[0,3,0],\"scale\":[0.5,0.5,0.5]},"
+                + "\"fixed\":{\"rotation\":[0,180,0]},\"thirdperson_righthand\":{\"rotation\":[60,180,0],\"translation\":[0,3,1],\"scale\":[0.55,0.55,0.55]},\"thirdperson_lefthand\":{\"rotation\":[60,180,0],\"translation\":[0,3,1],\"scale\":[0.55,0.55,0.55]},"
+                + "\"firstperson_righthand\":{\"rotation\":[8,196,0],\"translation\":[-1.5,3.5,0],\"scale\":[0.36,0.36,0.36]},\"firstperson_lefthand\":{\"rotation\":[8,196,0],\"translation\":[-1.5,3.5,0],\"scale\":[0.36,0.36,0.36]}}"));
+        models.put(Path.of("item", "pendant_remote.json"), held);
+
+        String card = "pendant_card";
+        List<Part> block = new ArrayList<>(), cardItem = new ArrayList<>();
+        for (List<Part> list : List.of(block, cardItem)) {
+            box(list, card, shaded(P_BLACK), 2, 4, 10, 14, 12, 14);
+            box(list, card, shaded(P_BLACK), 2, 5, 8.6, 14, 11, 10);
+            box(list, card, shaded(P_YELLOW), 2, 10, 8.25, 14, 11.2, 9);
+            for (int i = 0; i < 4; i++)
+                box(list, card, of(ZINC), 11.2 - 2.86 * i, 5.4, 8.15, 13.4 - 2.86 * i, 8.2, 8.6);
+            for (double x : new double[]{2.1, 5.1, 8.1, 11.1})
+                for (double y : new double[]{2, 12})
+                    box(list, card, terminal(COPPER), x, y, 12, x + 2.8, y + 2, 14.4);
+            foot(card, list, 8);
+        }
+        put(models, card, block);
+        models.put(Path.of("item", card + ".json"), item(card, cardItem, 0, 0, show.get()));
+
+        for (String color : new String[]{"white", "yellow"}) {
+            String name = "wire_tag_" + color;
+            int[] ramp = color.equals("white") ? new int[]{0xa9a9a4, 0xc8c8c2, 0xe2e2dc, 0xf0f0ea, 0xfafaf6} : P_YELLOW;
+            List<Part> tag = new ArrayList<>(), tagItem = new ArrayList<>();
+            box(tag, name, s -> s.edge() && s.front() ? ramp[2] : ramp[3], 0, 0, 0, 16, 16, 16);
+            put(models, "part/" + name, tag);
+            for (int i = 0; i < 3; i++) {
+                double y = 11.5 - 4 * i;
+                box(tagItem, name, shaded(new int[]{0x3a1f10, 0x5a3219, 0x7a4a2a, 0x8f5a36, 0xa87048}), 1, y - 0.6, 7.6, 15, y + 0.6, 8.8);
+                box(tagItem, name, shaded(ramp), 3.5 + 1.5 * i, y - 1.5, 7, 8.5 + 1.5 * i, y + 1.5, 9.4);
+                for (int k = 0; k <= i; k++)
+                    box(tagItem, name, plain(0x18181a), 5.6 + 1.5 * i + 0.9 * (k - i / 2d), y - 0.8, 6.95, 6 + 1.5 * i + 0.9 * (k - i / 2d), y + 0.8, 7);
+            }
+            models.put(Path.of("item", name + ".json"), item(name, tagItem, 0, 0, show.get()));
+        }
+    }
+
+    /** The plate of a motor, as large as a block. It is made smaller when it is drawn. */
+    static void namePlate(Map<Path, JsonObject> models) {
+        List<Part> plate = new ArrayList<>();
+        box(plate, "name_plate", s -> s.edge() ? 0x5f6663 : 0xd3d8d4, 0, 0, 0, 16, 16, 16);
+        put(models, "part/name_plate", plate);
+    }
+
+    /** Half of a slotted duct of zinc, for the upper edge of a panel. The other half belongs to the panel above. */
+    static void wireDuct(Map<Path, JsonObject> models, java.util.function.Supplier<JsonObject> show) {
+        String id = "wire_duct";
+        // The front ones lie on the wall of a panel, which begins at 11 and must not hold a part of them.
+        double[][] pieces = {{2, 14}, {0, 2}, {14, 16}};
+        String[] ends = {"main", "low", "high"};
+        for (int i = 0; i < 3; i++) {
+            double x0 = pieces[i][0], x1 = pieces[i][1];
+            boolean main = i == 0;
+            for (boolean front : new boolean[]{false, true}) {
+                String kind = front ? "front_" : "";
+                List<Part> side = new ArrayList<>(), rim = new ArrayList<>(), cap = new ArrayList<>();
+                double back = front ? 10.98 : 14;
+                if (!front) {
+                    box(side, id, of(ZINC), x0, 14, 14, x1, 16, 15);
+                    box(side, id, of(ZINC), x0, 14, 12.6, x1, 14.5, 14);
+                }
+                for (double x = x0; x < x1; x += 2)
+                    box(side, id, of(ZINC), x + 0.5, 14, 9.4, x + 1.5, 14.5, front ? back : 12.6);
+                box(rim, id, of(ZINC), x0, 15.6, 9.4, x1, 15.95, back);
+                put(models, "part/wire_duct_side_" + kind + ends[i], side);
+                put(models, "part/wire_duct_rim_" + kind + ends[i], rim);
+                if (main)
+                    continue;
+                // It ends before the wall, not in it.
+                box(cap, id, of(ZINC), i == 1 ? 2 : 13.6, 14, 8.75, i == 1 ? 2.4 : 14, 15.95, front ? back : 14.95);
+                put(models, "part/wire_duct_cap_" + kind + ends[i], cap);
+            }
+            // The holes are the same from both ends, because the other half is turned.
+            List<Part> cover = new ArrayList<>(), plate = new ArrayList<>(), cross = new ArrayList<>();
+            box(cover, id, s -> !s.front() ? ZINC[s.face.equals("down") ? 1 : 4] : s.y == s.h - 1 ? ZINC[3] : main && s.x % 3 == 1 ? 0x353438 : ZINC[(s.x * 3) % 7 == 0 ? 4 : 5], x0, 14, 8.7, x1, 16, 9.4);
+            put(models, "part/wire_duct_cover_" + ends[i], cover);
+            if (main)
+                continue;
+            box(plate, id, of(ZINC), x0, 14, 14, x1, 16, 15);
+            box(cross, id, s -> ZINC[s.front() ? 5 : 1], x0, 14, 8.7, x1, 16, 9.4);
+            put(models, "part/wire_duct_plate_" + ends[i], plate);
+            put(models, "part/wire_duct_cover_cross_" + ends[i], cross);
+        }
+        List<Part> item = new ArrayList<>();
+        box(item, id, of(ZINC), 0, 5, 14, 16, 11, 15);
+        for (double y : new double[]{5, 10.4}) {
+            box(item, id, of(ZINC), 0, y, 12.6, 16, y + 0.6, 14);
+            for (int x = 0; x < 16; x += 2)
+                box(item, id, of(ZINC), x + 0.5, y, 9.4, x + 1.5, y + 0.6, 12.6);
+        }
+        box(item, id, s -> !s.front() ? ZINC[s.face.equals("up") ? 6 : 1] : s.y == 0 ? ZINC[7] : s.y == s.h - 1 ? ZINC[0] : s.x % 4 == 1 && (s.y == 2 || s.y == 3) ? 0x353438 : ZINC[(s.x * 3 + s.y * 5) % 7 == 0 ? 4 : 5], 0, 4.8, 8.7, 16, 11.2, 9.4);
+        models.put(Path.of("item", id + ".json"), item(id, item, 0, 0, show.get()));
+    }
+    /** Dark blocks with copper terminals, in half the height. */
+    static void slim(Map<Path, JsonObject> models, java.util.function.Supplier<JsonObject> show) {
+        Paint screw = s -> S_COPPER[s.y == 0 ? 4 : s.front() ? 3 : 2];
+        for (String id : new String[]{"terminal_block_slim", "busbar_slim", "cable_entry_slim"}) {
+            List<Part> o = new ArrayList<>();
+            boolean entry = id.startsWith("cable"), bar = id.startsWith("busbar");
+            double[] columns = entry ? new double[]{4, 6, 8, 10, 12} : new double[]{3, 5, 7, 9, 11, 13};
+            for (double x : columns) {
+                box(o, id, screw, x - 0.7, 9.4, 12, x + 0.7, 10.6, 13.6);
+                if (!entry)
+                    box(o, id, screw, x - 0.7, 5.4, 12, x + 0.7, 6.6, 13.6);
+            }
+            if (bar) {
+                box(o, id, s -> s.y == 0 ? S_COPPER[4] : S_COPPER[s.x % 2 == 0 ? 3 : 2], 2, 6.6, 12, 14, 9.4, 14);
+            } else {
+                box(o, id, s -> s.y == 0 ? 0x7c4d34 : s.y == s.h - 1 ? 0x2a1710 : s.x == s.w - 1 ? 0x3d2317 : (s.x * 7 + s.y * 5) % 4 == 0 ? 0x52301f : 0x673e29, 2, 6.6, 11, 14, 9.4, 14.2);
+                int[] cores = {0x6fae2a, 0x2f6fd0, 0x8d9298, 0x1c1c1e, 0x7a4a22};
+                for (int i = 0; i < columns.length; i++) {
+                    int color = entry ? cores[i] : 0xd8cfa8;
+                    box(o, id, s -> color, columns[i] - 0.6, 7.3, 10.7, columns[i] + 0.6, 8.7, 11);
+                }
+                if (entry)
+                    box(o, id, of(CABLE), 6.6, 5.4, 11.8, 9.4, 6.6, 14);
+            }
+            put(models, id, o);
+            List<Part> shown = new ArrayList<>(o);
+            if (bar) {
+                for (String color : new String[]{"n", "pe"}) {
+                    int[] ramp = color.equals("n") ? S_BLUE : GREEN;
+                    int light = ramp[ramp.length - 1], dark = ramp[1];
+                    List<Part> holders = new ArrayList<>();
+                    for (List<Part> list : color.equals("n") ? List.of(holders, shown) : List.of(holders))
+                        for (double x : new double[]{3, 9})
+                            box(list, id, s -> s.y == s.h - 1 ? dark : light, x, 7, 11.2, x + 4, 9, 12);
+                    models.put(Path.of("block", "part", "busbar_slim_" + color + ".json"), model("busbar_slim_" + color, holders, null, true));
+                }
+            }
+            // Moving the icon must not move the block.
+            shown = shown.stream().map(part -> new Part(part.json.deepCopy(), part.texture, part.paint)).collect(java.util.stream.Collectors.toCollection(ArrayList::new));
+            icon(models, id, shown, 8, 8, 12.4, 1.15, show.get());
+        }
+    }
+
     /** @param side 0 up, 1 east, 2 down, 3 west, for a box given for the upper side */
     static void sided(List<Part> out, Paint paint, int side, double x0, double y0, double z0, double x1, double y1, double z1) {
         switch (side) {
@@ -2998,11 +3566,16 @@ public class Gorunum {
         heaters(models);
         homePanels(models);
         sockets(models);
+        home(models);
         rectifier(models, show);
         pulley(models);
         drives(models, show);
         cabinet(models, show);
         ducts(models, show);
+        wireDuct(models, show);
+        namePlate(models);
+        pendant(models, show);
+        slim(models, show);
         tray(models, show);
 
         // Servo drive: a slim box with fins at the top and the colors of the servos.
@@ -3162,7 +3735,8 @@ public class Gorunum {
                 Tile t = sorted.get(i);
                 image.setRGB(at[i][0], at[i][1], t.w, t.h, t.pixels, 0, t.w);
                 for (Object[] user : t.users) {
-                    double w = (double) user[1], h = (double) user[2];
+                    // A single pixel is always shown whole. With a part of it, rounding in other renderers lets the next one shine through.
+                    double w = t.w == 1 ? 1 : (double) user[1], h = t.h == 1 ? 1 : (double) user[2];
                     double u = at[i][0] + (t.w - w) / 2, v = at[i][1] + (t.h - h) / 2;
                     JsonArray uv = new JsonArray();
                     for (double c : new double[]{u, v, u + w, v + h}) uv.add(Math.round(c * unit * 10000) / 10000d);
@@ -3240,9 +3814,10 @@ public class Gorunum {
     // ---- flat items
 
     static void items(File theirs) throws Exception {
-        int[] cores = {0x6b4329, 0x353438, 0xa4a2a2, 0x395ca1, 0xd1c62c};
-        // The cable and its spool are the heavily insulated wire of Electro Energetics (MIT) with five cores in it.
-        for (String[] pair : new String[][]{{"heavily_insulated_wire", "five_core_cable"}, {"heavily_insulated_wire_spool", "five_core_cable_spool"}}) {
+        // The cables and their spools are the heavily insulated wire of Electro Energetics (MIT) with other cores in it.
+        Map<String, int[]> kinds = Map.of("two", new int[]{0x6b4329, 0x395ca1}, "three", new int[]{0x6b4329, 0x395ca1, 0xd1c62c}, "four", new int[]{0x6b4329, 0x353438, 0xa4a2a2, 0xd1c62c}, "five", new int[]{0x6b4329, 0x353438, 0xa4a2a2, 0x395ca1, 0xd1c62c});
+        for (String kind : kinds.keySet()) for (String[] pair : new String[][]{{"heavily_insulated_wire", kind + "_core_cable"}, {"heavily_insulated_wire_spool", kind + "_core_cable_spool"}}) {
+            int[] cores = kinds.get(kind);
             BufferedImage in = ImageIO.read(new File(theirs, pair[0] + ".png"));
             BufferedImage out = new BufferedImage(in.getWidth(), in.getHeight(), BufferedImage.TYPE_INT_ARGB);
             int n = 0;
@@ -3250,7 +3825,7 @@ public class Gorunum {
                 for (int x = 0; x < in.getWidth(); x++) {
                     int c = in.getRGB(x, y), r = c >> 16 & 255, g = c >> 8 & 255;
                     boolean tip = pair[0].endsWith("spool") ? x < 5 && y < 5 : x > 8 && y < 6;
-                    out.setRGB(x, y, c >>> 24 > 0 && tip && r > g * 1.35 && r > 70 ? 0xff000000 | cores[n++ % 5] : c);
+                    out.setRGB(x, y, c >>> 24 > 0 && tip && r > g * 1.35 && r > 70 ? 0xff000000 | cores[n++ % cores.length] : c);
                 }
             ImageIO.write(out, "png", new File(assets, "textures/item/" + pair[1] + ".png"));
         }

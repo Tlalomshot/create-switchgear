@@ -333,6 +333,32 @@ class FieldScenes {
         s.end();
     }
 
+    static void motorCooling(SceneBuilder builder, SceneBuildingUtil util) {
+        Stage s = new Stage(builder, util, "motor_cooling", "Keeping a motor cool", "Motoru serin tutmak");
+        BlockPos[] p = s.panels(1);
+        s.device(p[0], "thermistor_relay");
+        s.change(p[0], tag -> { tag.putDouble("Shown0", 34); tag.putDouble("Shown1", 1); });
+        BlockPos motor = new BlockPos(1, 1, 1);
+        s.motor(motor, MotorKind.KW_15);
+        // Its rear end is what matters here.
+        s.scene.world().modifyBlock(motor, state -> state.setValue(com.switchgear.motor.MotorBlock.FACING, net.minecraft.core.Direction.SOUTH), false);
+        Vec3 top = Vec3.atLowerCornerOf(motor).add(0.5, 0.95, 0.5);
+        s.click(top, Switchgear.MOTOR_FAN.toStack());
+        s.scene.world().modifyBlockEntityNBT(util.select().position(motor), com.switchgear.motor.MotorBlockEntity.class, tag -> { tag.putBoolean("Fan", true); tag.putFloat("FanSpeed", 1); });
+        s.say(top, "Right-click a motor with the cooling fan. It looks like its motor, and needs 230 V at its two terminals", "Soğutma fanıyla motora sağ tıkla. Görünüşü motora uyar, iki ucuna 230 V ister");
+        s.turn(motor, 256);
+        s.say(top, "With it, a motor stands more load and cools down sooner", "Fanlı motor daha çok yüke dayanır ve daha çabuk soğur");
+        s.click(top, Switchgear.MOTOR_SENSOR.toStack());
+        s.scene.world().modifyBlockEntityNBT(util.select().position(motor), com.switchgear.motor.MotorBlockEntity.class, tag -> tag.putBoolean("Sensor", true));
+        s.say(front(p[0]), "The temperature sensor goes into the winding the same way. Connect it to T1 and T2 of the thermistor relay, and 24 V to A1 and A2", "Sıcaklık sensörü de böyle takılır. Uçlarını PTC rölesinin T1 ve T2'sine bağla, A1 ve A2'ye 24 V ver");
+        s.change(p[0], tag -> { tag.putDouble("Shown0", 82); tag.putDouble("Shown2", 1); });
+        s.turn(motor, 0);
+        s.say(front(p[0]), "Put 11-14 in front of the coil of the contactor. It opens before the winding burns, and also if a wire breaks", "11-14 kontağını kontaktörün bobininden önce bağla. Sargı yanmadan ve kablo kopunca açılır");
+        s.change(p[0], tag -> { tag.putDouble("Shown0", 48); tag.putDouble("Shown2", 0); });
+        s.say(at(p[0], 5.5, 7), "When the motor is cooler, push the red button. Hold right-click on the display to choose the limit", "Motor soğuyunca kırmızı düğmeye bas. Sınırı seçmek için ekranda sağ tıkı basılı tut");
+        s.end();
+    }
+
     static void heater(SceneBuilder builder, SceneBuildingUtil util) {
         Stage s = new Stage(builder, util, "heater", "Heating with electricity", "Elektrikle ısıtmak");
         var levels = com.switchgear.heater.HeaterBlock.HEAT_LEVEL;
@@ -504,6 +530,130 @@ class FieldScenes {
         s.end();
     }
 
+    static void wireDuct(SceneBuilder builder, SceneBuildingUtil util) {
+        Stage s = new Stage(builder, util, "wire_duct", "Hiding wires in a duct", "Kabloları kanala gizlemek").close();
+        BlockPos[][] p = s.grid(3, 2);
+        String[][] devices = {{"mcb_4p", "aux_relay_24v", "time_relay"}, {"soft_starter", "aux_relay_24v", "terminal_block"}};
+        for (int row = 0; row < 2; row++)
+            for (int i = 0; i < 3; i++)
+                s.device(p[row][i], devices[row][i]);
+        net.minecraft.world.item.DyeColor[] colors = {net.minecraft.world.item.DyeColor.BROWN, net.minecraft.world.item.DyeColor.BLACK, net.minecraft.world.item.DyeColor.LIGHT_GRAY, net.minecraft.world.item.DyeColor.BLUE, net.minecraft.world.item.DyeColor.RED};
+        int[][] wires = {{0, 0, 2, 0}, {0, 1, 2, 1}, {0, 2, 1, 0}, {1, 0, 0, 1}, {1, 2, 2, 3}, {2, 1, 0, 3}, {2, 2, 1, 2}};
+        for (int i = 0; i < wires.length; i++)
+            s.wire(Stage.node(p[0][wires[i][0]], BOTTOM[wires[i][1]]), Stage.node(p[1][wires[i][2]], TOP[wires[i][3]]), com.george_vi.electroenergetics.CEEWireTypes.COLORED_WIRES[colors[i % colors.length].ordinal()].get());
+        s.idle(10);
+        s.say(at(p[0][1], 8, 0), "Wires that cross each other soon hide everything", "Birbirini kesen kablolar kısa sürede her şeyi kapatır");
+        int top = com.switchgear.duct.Edge.TOP.bit(), bottom = com.switchgear.duct.Edge.BOTTOM.bit();
+        for (int i = 0; i < 3; i++) {
+            s.click(at(p[0][i], 8, 0), Switchgear.WIRE_DUCT.toStack());
+            s.ducts(p[0][i], bottom);
+            s.ducts(p[1][i], top);
+        }
+        s.say(at(p[0][1], 8, 0), "A duct goes to the edge of a panel that is closest to the click. It lies between the devices and takes no place from them", "Kanal, panonun tıkladığın yere en yakın kenarına takılır. Cihazların arasına oturur, yer kaplamaz");
+        s.say(at(p[0][2], 8, 0), "Wires with both ends near it go through it by themselves, also those that were there before", "İki ucu da yakında olan kablolar kendiliğinden içinden geçer, önceden bağladıkların da");
+        s.click(at(p[0][1], 8, 0));
+        int off = com.switchgear.duct.Edge.BOTTOM.openBit(), offTop = com.switchgear.duct.Edge.TOP.openBit();
+        for (int i = 0; i < 3; i++) {
+            s.ducts(p[0][i], bottom | off);
+            s.ducts(p[1][i], top | offTop);
+        }
+        s.say(at(p[0][1], 8, 0), "An empty hand takes the cover off. Sneak to open all that are joined. A wrench removes a duct", "Boş el kapağını açar, eğilerek birleşik olanların hepsini açarsın. Anahtar kanalı söker");
+        s.end();
+    }
+
+    static void slim(SceneBuilder builder, SceneBuildingUtil util) {
+        Stage s = new Stage(builder, util, "slim_devices", "Two rows in one panel", "Bir panoda iki sıra").close();
+        BlockPos[] p = s.panels(3);
+        var upper = com.george_vi.electroenergetics.content.electrical_panel.ElectricalPanelSlot.HALF_UPPER;
+        var lower = com.george_vi.electroenergetics.content.electrical_panel.ElectricalPanelSlot.HALF_LOWER;
+        for (BlockPos panel : p)
+            s.rail(panel);
+        s.click(at(p[0], 8, 11.5), Stage.item("terminal_block_slim"));
+        s.device(p[0], upper, Stage.item("terminal_block_slim"));
+        s.idle(5);
+        s.device(p[0], lower, Stage.item("terminal_block_slim"));
+        s.say(at(p[0], 8, 11.5), "Slim devices are half as high. Click on the upper or the lower half of a panel, and each gets a rail of its own", "Yarım boy cihazlar yarım yükseklikte. Panonun üst ya da alt yarısına tıkla, her biri kendi rayına oturur");
+        s.say(at(p[0], 8, 4.5), "Each of the six upper terminals is connected to the one below it", "Üstteki altı ucun her biri altındaki uca bağlıdır");
+        s.device(p[1], upper, Stage.item("busbar_slim"));
+        s.device(p[1], lower, Stage.item("busbar_slim"));
+        s.change(p[1], lower, tag -> tag.putIntArray("Settings", new int[]{1}));
+        s.say(at(p[1], 8, 11.5), "All twelve terminals of the slim busbar are one. Hold right-click to make it blue for N or green for PE", "Yarım boy baranın on iki ucu birdir. Sağ tıkı basılı tut, N için mavi ya da PE için yeşil yap");
+        s.device(p[2], upper, Stage.item("cable_entry_slim"));
+        s.device(p[2], lower, Stage.item("terminal_block_slim"));
+        s.say(at(p[2], 8, 9), "The slim entry takes a five core cable at the bottom, and has its cores at the top", "Yarım boy giriş 5 damarlı kabloyu alttan alır, damarları üsttedir");
+        s.end();
+    }
+
+    static void pendant(SceneBuilder builder, SceneBuildingUtil util) {
+        Stage s = new Stage(builder, util, "pendant", "A pendant and its card", "Asılı kumanda ve kartı");
+        BlockPos[] p = s.panels(1);
+        s.device(p[0], "pendant_card");
+        s.say(front(p[0]), "The card in the panel takes 24 V at L+ and M. It has a relay for each of the four buttons", "Panodaki kart L+ ve M'den 24 V alır. Dört düğmenin her biri için bir rölesi vardır");
+        s.change(p[0], tag -> tag.putBoolean("Powered", true));
+        s.click(front(p[0]), new net.minecraft.world.item.ItemStack(Switchgear.PENDANT_ITEM.get()));
+        s.say(front(p[0]), "Click the card with a pendant to link them", "İkisini bağlamak için kumandayla karta tıkla");
+        BlockPos ceiling = new BlockPos(1, 4, 2);
+        for (int x = 0; x < 2; x++)
+            s.block(ceiling.east(x), Blocks.SMOOTH_STONE.defaultBlockState());
+        s.show(ceiling, ceiling.east());
+        var cable = Switchgear.PENDANT_CABLE.get().defaultBlockState();
+        var body = Switchgear.PENDANT.get().defaultBlockState();
+        s.block(ceiling.below(), cable.setValue(com.switchgear.pendant.PendantCableBlock.TOP, true));
+        s.block(ceiling.below(2), body);
+        s.show(ceiling.below(2), ceiling.below());
+        Vec3 control = Vec3.atCenterOf(ceiling.below(2));
+        s.say(control, "Hang it below a block. The cable gets as long as it has to be", "Bir bloğun altına as. Kablosu gerektiği kadar uzar");
+        s.click(control);
+        s.block(ceiling.below(2), body.setValue(com.switchgear.pendant.PendantBlock.TAKEN, true));
+        s.say(control, "A click takes it into the hand. Use the arrow keys, or right-click to see it large and use the mouse", "Tıklayınca eline geçer. Yön tuşlarıyla ya da sağ tıklayıp büyüterek fareyle kullan");
+        s.change(p[0], tag -> tag.putInt("Closed", 1));
+        s.say(at(p[0], 12.3, 7), "A relay is closed between COM and its terminal as long as its button is held", "Düğmeye bastığın sürece o düğmenin rölesi COM ile kendi ucunu birleştirir");
+        s.change(p[0], tag -> { tag.putInt("Closed", 0); tag.putBoolean("Stopped", true); });
+        s.say(at(p[0], 3.6, 9), "The red button opens all relays, and the contact at OK, until it is pushed again", "Kırmızı düğme bütün röleleri ve OK kontağını açar, bir daha basana kadar öyle kalır");
+        s.change(p[0], tag -> tag.putBoolean("Stopped", false));
+        s.click(control);
+        s.block(ceiling.below(2), body);
+        s.say(control, "Click the hook to hang it up again. It goes back by itself if you walk too far away", "Geri asmak için askısına tıkla. Fazla uzaklaşırsan kendiliğinden yerine döner");
+        s.end();
+    }
+
+    static void wireTags(SceneBuilder builder, SceneBuildingUtil util) {
+        Stage s = new Stage(builder, util, "wire_tags", "Numbers on wires", "Kablolara numara takmak").close();
+        BlockPos[][] p = s.grid(2, 2);
+        s.device(p[0][0], "mcb_4p");
+        s.device(p[0][1], "aux_relay_24v");
+        s.device(p[1][0], "terminal_block");
+        s.device(p[1][1], "aux_relay_24v");
+        int[][] ends = {{0, 0, 0}, {0, 1, 1}, {1, 1, 1}, {1, 2, 2}};
+        net.minecraft.world.item.DyeColor[] colors = {net.minecraft.world.item.DyeColor.BROWN, net.minecraft.world.item.DyeColor.BLUE, net.minecraft.world.item.DyeColor.RED, net.minecraft.world.item.DyeColor.BLACK};
+        for (int i = 0; i < 4; i++)
+            s.wire(Stage.node(p[0][ends[i][0]], BOTTOM[ends[i][1]]), Stage.node(p[1][ends[i][0]], TOP[ends[i][2]]), com.george_vi.electroenergetics.CEEWireTypes.COLORED_WIRES[colors[i].ordinal()].get());
+        s.idle(10);
+        Vec3 first = terminal(p[0][0], BOTTOM[0]);
+        s.click(first, Switchgear.WIRE_TAG_WHITE.toStack());
+        s.tag(Stage.node(p[0][0], BOTTOM[0]), Stage.node(p[1][0], TOP[0]), "11", false);
+        s.say(first, "Click the terminal of a wire. Both of its ends get the same number", "Kablonun bağlı olduğu uca tıkla. İki ucuna da aynı numara takılır");
+        s.tag(Stage.node(p[0][0], BOTTOM[1]), Stage.node(p[1][0], TOP[1]), "12", false);
+        s.say(terminal(p[0][0], BOTTOM[1]), "The next one gets the next number. Click into the air to choose another, or letters like L1", "Sıradaki kablo sıradaki numarayı alır. Başka numara ya da L1 gibi harf için havaya tıkla");
+        s.tag(Stage.node(p[0][1], BOTTOM[1]), Stage.node(p[1][1], TOP[1]), "24+", true);
+        s.tag(Stage.node(p[0][1], BOTTOM[2]), Stage.node(p[1][1], TOP[2]), "24-", true);
+        s.say(terminal(p[0][1], BOTTOM[1]), "There are white and yellow ones, for example to tell 24 V from the mains. Sneak and click to take one off", "Beyazı ve sarısı vardır, örneğin 24 V'u şebekeden ayırırsın. Eğilerek tıklayınca sökülür");
+        s.end();
+    }
+
+    static void namePlate(SceneBuilder builder, SceneBuildingUtil util) {
+        Stage s = new Stage(builder, util, "name_plate", "The plate of a motor", "Motorun etiketi");
+        BlockPos motor = new BlockPos(2, 1, 2);
+        s.motor(motor, MotorKind.KW_15);
+        double[] place = com.switchgear.motor.NamePlate.place(MotorKind.KW_15, com.switchgear.motor.MotorStyle.ORIGINAL);
+        Vec3 plate = Vec3.atLowerCornerOf(motor).add((8 - com.switchgear.motor.NamePlate.side(MotorKind.KW_15, com.switchgear.motor.MotorStyle.ORIGINAL)) / 16, 0.5, place[0] / 16);
+        s.say(plate, "The plate on the side of a motor tells its power and its voltage", "Motorun yanındaki plaka gücünü ve voltajını yazar");
+        s.click(plate);
+        s.say(plate, "Click it with an empty hand to see all of it: current, speed, and a picture of how to wire it for each voltage", "Boş elle tıklayınca hepsi açılır: akım, devir ve her voltaj için bağlantı şeması");
+        s.say(Vec3.atCenterOf(motor), "Set the thermal relay to the current on the plate", "Termik röleyi plakadaki akıma ayarla");
+        s.end();
+    }
+
     static void tray(SceneBuilder builder, SceneBuildingUtil util) {
         Stage s = new Stage(builder, util, "cable_tray", "Cable trays", "Metal kablo tavası");
         var state = Switchgear.TRAY.get().defaultBlockState().setValue(com.switchgear.tray.CableTrayBlock.FACING, Direction.NORTH);
@@ -663,8 +813,8 @@ class FieldScenes {
         s.turn(motor, 256);
         s.say(front(p[1]), "A time relay switches them: star on 25-26, delta on 15-18. Star and delta together are a short circuit",
                 "Geçişi zaman rölesi yapar: yıldız 25-26'da, üçgen 15-18'de. İkisi aynı anda çekerse kısa devre olur");
-        s.say(box, "In star, and with only three wires, more than 420 V overheat the motor until it burns. Delta stands up to 745 V",
-                "Yıldızda ve sadece üç kabloyla 420 V üstü motoru ısıtıp yakar. Üçgen 745 V'a kadar dayanır");
+        s.say(box, "More than 3 kW: star for 690 V, delta for 400 V. Smaller ones: star for 400 V, delta for 230 V. The red ones: delta for 690 V",
+                "3 kW üstü: 690 V için yıldız, 400 V için üçgen. Küçükler: 400 V için yıldız, 230 V için üçgen. Kırmızılar: 690 V için üçgen");
         s.end();
     }
 }

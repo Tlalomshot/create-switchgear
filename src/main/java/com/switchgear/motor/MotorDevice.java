@@ -39,10 +39,10 @@ public class MotorDevice extends SimpleElectricalDevice {
     private static final double MAGNETIZING = 0.45;
     private static final double SQRT3 = Math.sqrt(3);
 
-    /** [V] between two lines that a motor in star can stand. */
-    public static final double STAR_LIMIT = 420;
-    /** The same in delta. The motors for 690 V get there in star. */
-    public static final double DELTA_LIMIT = 745;
+    /** [V] between two lines that a motor for 230 V, for 400 V and for 690 V can stand. Star is always for the higher voltage. */
+    public static final double LIMIT_230 = 242, LIMIT_400 = 420, LIMIT_690 = 745;
+    /** Of the red ones in star, which is only for their start. Everything else in a cabinet gives up earlier. */
+    private static final double LIMIT_1200 = LIMIT_690 * SQRT3;
     /** [V] for motors with one phase */
     public static final double SINGLE_LIMIT = 300;
     /** Just above the limit it burns after more than two minutes, at 450 V after one, at 690 V after 13 seconds. */
@@ -81,7 +81,9 @@ public class MotorDevice extends SimpleElectricalDevice {
     /** Whether it gets more than it can stand. */
     public boolean overvoltage;
     /** [V] that it can stand the way it is connected now. */
-    public double limit = STAR_LIMIT;
+    public double limit = LIMIT_400;
+    /** Whether its windings are between the lines. */
+    public boolean delta;
     /** [RPM] of the field at 50 Hz. The motors turn at 256 with 40 Hz already, and not faster. */
     private static final double GRID_RPM = 320;
     /** Whether it gets power on two lines only, which makes it growl. */
@@ -111,6 +113,12 @@ public class MotorDevice extends SimpleElectricalDevice {
 
     /** Whether it has an {@link Encoder}. The block knows it, but it may not be loaded. */
     private boolean encoder;
+    /** The same for the fan, and for the sensor in the winding */
+    private boolean cooled;
+    private boolean sensor;
+    private final CoolingFan fan = new CoolingFan();
+    /** [Ohm] of the sensor when it is cold, and how much it gets until the winding burns */
+    public static final double SENSOR_COLD = 100, SENSOR_RISE = 1900;
 
     @Override
     public void preTick(BridgeCollector bridges) {
@@ -120,6 +128,10 @@ public class MotorDevice extends SimpleElectricalDevice {
             bridges.defaultZeroPotential(node(Encoder.S2), 100);
             bridges.bridge(node(Encoder.S1), node(Encoder.S2), new com.switchgear.device.PhaseSource(speed * Encoder.VOLTS, 90, 0, Encoder.RESISTANCE));
         }
+        if (cooled && has(bridges, MotorAddon.FAN))
+            fan.bridge(bridges, node(MotorAddon.FAN.node), node(MotorAddon.FAN.node + 1));
+        if (sensor && has(bridges, MotorAddon.SENSOR))
+            bridges.bridge(node(MotorAddon.SENSOR.node), node(MotorAddon.SENSOR.node + 1), ElectricalProperties.resistor(SENSOR_COLD + SENSOR_RISE * Math.min(1.5, heat())));
         if (burnt) {
             bridges.bridge(node(0), node(kind.earthNode()), ElectricalProperties.resistor(EARTH_FAULT));
             return;
@@ -159,6 +171,10 @@ public class MotorDevice extends SimpleElectricalDevice {
         magnetizing.bridge(bridges, from, to, siemens, resistance);
     }
 
+    private boolean has(BridgeCollector bridges, MotorAddon addon) {
+        return bridges.getSD().hasNode(node(addon.node)) && bridges.getSD().hasNode(node(addon.node + 1));
+    }
+
     private InWorldNode[] rotorNodes() {
         return kind.isSlipRing() ? nodes(4) : new InWorldNode[]{node(4), node(5)};
     }
@@ -191,18 +207,30 @@ public class MotorDevice extends SimpleElectricalDevice {
         return new InWorldNode[]{node(first), node(first + 1), node(first + 2)};
     }
 
-    /** Of a winding at full speed. The six terminals are made for delta at 400 V, and so are those of the motors for 690 V, always. */
+    /**
+     * Of a winding at full speed. Up to 3 kW they are made for 230 V, which is star at 400 V. The bigger ones take 400 V, which is delta at
+     * 400 V and star at 690 V. With three wires they are joined for 400 V, which is the same as star with windings for 230 V. Those of the red
+     * motors are made for 690 V, so that they can start in star there. With three wires they are the same as star with windings for 400 V.
+     */
     private double ratedVolts() {
         if (twoSpeed != null)
             return speed == TwoSpeedWinding.HIGH ? TwoSpeedWinding.HIGH_VOLTS : TwoSpeedWinding.LOW_VOLTS;
-        return sixWires || kind.isHighVoltage() ? 400 : 230;
+        return takes690() ? 400 * SQRT3 : takes400() ? 400 : 230;
     }
 
     private double ratedAmps() {
         // Of one half. At the low speed there are 200 V at each of them, for half of the power.
         if (twoSpeed != null)
             return kind.amps / 2 * (speed == TwoSpeedWinding.HIGH ? 1 : 230 * 3 / (400 * 3d));
-        return sixWires || kind.isHighVoltage() ? kind.amps / SQRT3 : kind.amps;
+        return takes690() ? kind.amps / 3 : takes400() ? kind.amps / SQRT3 : kind.amps;
+    }
+
+    private boolean takes690() {
+        return kind.isHighVoltage() && sixWires;
+    }
+
+    private boolean takes400() {
+        return kind.isHighVoltage() || sixWires && !kind.isSmall();
     }
 
     @Override
@@ -211,8 +239,12 @@ public class MotorDevice extends SimpleElectricalDevice {
             be = loaded;
         if (be != null && be.isRemoved())
             be = null;
-        if (be != null)
+        if (be != null) {
             encoder = Encoder.isOn(be.getBlockState());
+            cooled = be.fan;
+            sensor = be.sensor;
+        }
+        fan.tick(cooled ? results : null, node(MotorAddon.FAN.node), node(MotorAddon.FAN.node + 1));
 
         double load = be == null ? 0 : be.load();
         boolean stalled = be != null && be.isOverStressed();
@@ -272,7 +304,7 @@ public class MotorDevice extends SimpleElectricalDevice {
             double active = onePhaseMissing ? 4 : rotor.active;
             siemens = magnetized ? rotor.reactive / rotor.base() : 0;
             resistance = rotor.base() / Math.max(0.02, active - magnetizing.losses() * Math.abs(magnetized ? rotor.reactive : 0));
-            limit = STAR_LIMIT;
+            limit = LIMIT_400;
             // Too much DC burns the winding of the rotor.
             double over = burnt ? 0 : Math.max(volts * SQRT3 / limit, excitation() / SynchronousRotor.MAX_VOLTS);
             overvoltage = over > 1;
@@ -303,7 +335,7 @@ public class MotorDevice extends SimpleElectricalDevice {
         double coil = slow ? 0.5 : 1;
         double winding = burnt ? 0 : coil * Math.hypot(volts / resistance + magnetizing.losses() * siemens * volts, siemens * volts);
         // In delta, two windings feed on every line, whether U is joined with W2 or with V2.
-        boolean delta = false;
+        delta = false;
         for (int i = 0; i < 2 && sixWires; i++) {
             deltaVolts[i].add(rms(results, node(0), node(6 - i)));
             delta |= volts > 50 && deltaVolts[i].get() < volts * 0.1;
@@ -317,8 +349,8 @@ public class MotorDevice extends SimpleElectricalDevice {
         siemens = ratedAmps() * reactive / nextVolts;
         resistance = nextVolts / (ratedAmps() * active);
 
-        // The windings of the big ones take 400 V, which is star at 690 V. In delta they would get all of it.
-        limit = !kind.threePhase() ? SINGLE_LIMIT : kind.isHighVoltage() != delta ? DELTA_LIMIT : STAR_LIMIT;
+        // In delta a winding gets all of the voltage, in star only a part of it.
+        limit = !kind.threePhase() ? SINGLE_LIMIT : takes690() ? delta ? LIMIT_690 : LIMIT_1200 : takes400() ? delta ? LIMIT_400 : LIMIT_690 : delta ? LIMIT_230 : LIMIT_400;
         double over = burnt ? 0 : volts * (kind.threePhase() && !delta && !slow ? SQRT3 : 1) / limit;
         overvoltage = over > 1;
         warm(winding, over, ratedAmps());
@@ -329,8 +361,9 @@ public class MotorDevice extends SimpleElectricalDevice {
     /** @param amps in a winding. @param over its voltage compared with the limit */
     private void warm(double amps, double over, double rated) {
         // Nothing is made for more than the higher limit, so it does not take long there.
-        double heating = overvoltage ? rated * Math.sqrt(OVERVOLTAGE * (limit == STAR_LIMIT ? 1 : 2) + OVERVOLTAGE_GAIN * (over - 1)) : 0;
-        winding.tick(Math.max(amps, heating), rated);
+        double heating = overvoltage ? rated * Math.sqrt(OVERVOLTAGE * (limit >= LIMIT_690 || limit == SINGLE_LIMIT ? 2 : 1) + OVERVOLTAGE_GAIN * (over - 1)) : 0;
+        // Air does not help the insulation.
+        winding.tick(Math.max(amps, heating), rated, overvoltage ? 1 : fan.cooling());
         if (!burnt && winding.heat() > BURNING_HEAT * 0.6)
             ElectricalDevice.showOverheatingParticles(level, pos);
         if (!burnt && winding.heat() > BURNING_HEAT && CEEConfigs.server().componentDamage.get()) {
@@ -370,6 +403,11 @@ public class MotorDevice extends SimpleElectricalDevice {
         winding.coolDown();
     }
 
+    /** 0 to 1, of the fan behind it */
+    public double fanSpeed() {
+        return fan.speed;
+    }
+
     public double heat() {
         return winding.heat() / BURNING_HEAT;
     }
@@ -383,6 +421,9 @@ public class MotorDevice extends SimpleElectricalDevice {
         speed = tag.getInt("Speed");
         burnt = tag.getBoolean("Burnt");
         winding.read(tag, "Heat");
+        cooled = tag.getBoolean("Cooled");
+        sensor = tag.getBoolean("Sensor");
+        fan.read(tag);
         if (rotor != null)
             rotor.read(tag);
         meter.read(tag.getCompound("Meter"));
@@ -397,6 +438,9 @@ public class MotorDevice extends SimpleElectricalDevice {
         tag.putInt("Speed", speed);
         tag.putBoolean("Burnt", burnt);
         winding.write(tag, "Heat");
+        tag.putBoolean("Cooled", cooled);
+        tag.putBoolean("Sensor", sensor);
+        fan.write(tag);
         if (rotor != null)
             rotor.write(tag);
         tag.put("Meter", meter.write());

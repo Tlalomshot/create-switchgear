@@ -100,12 +100,20 @@ public class DinRail {
 
     /** Painted panels are new blocks, whose block entities know nothing. */
     private static void keepWhilePainting(ServerLevel level, BlockPos pos, BlockState state) {
+        java.util.Map<BlockPos, Integer> ducts = new java.util.HashMap<>();
         List<BlockPos> rails = new ArrayList<>();
+        for (int y = -16; y <= 16; y++)
+            if (level.getBlockEntity(pos.above(y)) instanceof ElectricalPanelBlockEntity panel && com.switchgear.duct.PanelDucts.get(panel) != 0)
+                ducts.put(pos.above(y), com.switchgear.duct.PanelDucts.get(panel));
         for (int y = -16; y <= 16; y++)
             if (level.getBlockEntity(pos.above(y)) instanceof ElectricalPanelBlockEntity panel && panel.getData(Switchgear.DIN_RAIL))
                 rails.add(pos.above(y));
-        if (!rails.isEmpty())
+        if (!rails.isEmpty() || !ducts.isEmpty())
             level.getServer().tell(new net.minecraft.server.TickTask(level.getServer().getTickCount(), () -> {
+                ducts.forEach((at, bits) -> {
+                    if (level.getBlockEntity(at) instanceof ElectricalPanelBlockEntity panel && com.switchgear.duct.PanelDucts.get(panel) == 0)
+                        com.switchgear.duct.PanelDucts.set(panel, bits);
+                });
                 for (BlockPos rail : rails)
                     if (level.getBlockEntity(rail) instanceof ElectricalPanelBlockEntity panel && !panel.getData(Switchgear.DIN_RAIL))
                         set(panel, true);

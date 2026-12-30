@@ -3,6 +3,7 @@ package com.switchgear.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.switchgear.Switchgear;
 import com.switchgear.door.DoorStyle;
+import com.switchgear.light.HomeStyle;
 import com.switchgear.socket.SocketStyle;
 import com.switchgear.variant.StylePayload;
 import net.minecraft.client.gui.GuiGraphics;
@@ -42,11 +43,11 @@ public class StyleScreen extends Screen {
     private int panelHeight;
 
     public static boolean fits(ItemStack stack) {
-        return DoorStyle.fits(stack) || SocketStyle.fits(stack);
+        return DoorStyle.fits(stack) || SocketStyle.fits(stack) || HomeStyle.fits(stack);
     }
 
     public StyleScreen(ItemStack stack, BooleanSupplier held) {
-        super(Component.translatable(DoorStyle.fits(stack) ? "switchgear.door_style" : "switchgear.socket_style"));
+        super(Component.translatable(DoorStyle.fits(stack) ? "switchgear.door_style" : HomeStyle.fits(stack) ? "switchgear.home_style" : "switchgear.socket_style"));
         this.held = held;
         item = stack.getItem();
         if (DoorStyle.fits(stack)) {
@@ -54,6 +55,10 @@ public class StyleScreen extends Screen {
             looks = Arrays.stream(DoorStyle.values()).map(style -> style.set(new ItemStack(Switchgear.DOOR.get()))).toList();
             titles = Arrays.stream(DoorStyle.values()).map(DoorStyle::title).toList();
             before = DoorStyle.of(stack).ordinal();
+        } else if (HomeStyle.fits(stack)) {
+            looks = Arrays.stream(HomeStyle.values()).map(style -> style.set(new ItemStack(item))).toList();
+            titles = Arrays.stream(HomeStyle.values()).map(HomeStyle::title).toList();
+            before = HomeStyle.of(stack).ordinal();
         } else {
             looks = Arrays.stream(SocketStyle.values()).map(style -> style.set(new ItemStack(item))).toList();
             titles = Arrays.stream(SocketStyle.values()).map(SocketStyle::title).toList();

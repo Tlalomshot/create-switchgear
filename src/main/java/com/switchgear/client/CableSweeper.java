@@ -34,7 +34,7 @@ public class CableSweeper {
         suspects.clear();
         for (var wire : WireRenderer.getAllConnections()) {
             WireType type = wire.getSecond().wireType();
-            if (type != PanoWires.FIVE_CORE.get() && type != PanoWires.CORD.get())
+            if (PanoWires.whole(type) == null && type != PanoWires.CORD.get())
                 continue;
             InWorldNodeConnection connection = wire.getFirst();
             if (isThere(level, connection.node1()) && isThere(level, connection.node2()))

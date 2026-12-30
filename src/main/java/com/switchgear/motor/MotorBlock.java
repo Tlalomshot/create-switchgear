@@ -76,6 +76,8 @@ public class MotorBlock extends DirectionalKineticElectricBlock<MotorDevice> imp
                 state.getValue(MotorStyle.PROPERTY).set(drop);
         if (state.getValue(ENCODER) && !drops.isEmpty())
             drops.add(Switchgear.ENCODER.toStack());
+        if (!drops.isEmpty() && params.getOptionalParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.BLOCK_ENTITY) instanceof MotorBlockEntity be)
+            drops.addAll(MotorAddon.items(be));
         return drops;
     }
 
@@ -136,14 +138,11 @@ public class MotorBlock extends DirectionalKineticElectricBlock<MotorDevice> imp
         }
     }
 
-    /** Takes the encoder off first. Turning a long motor would leave its other blocks behind. */
+    /** Takes the encoder, the fan and the sensor off first. Turning a long motor would leave its other blocks behind. */
     @Override
     public InteractionResult onWrenched(BlockState state, UseOnContext context) {
-        if (state.getValue(ENCODER)) {
-            if (context.getLevel() instanceof ServerLevel server)
-                Encoder.takeOff(server, context.getClickedPos(), state, context.getPlayer());
+        if (MotorAddon.takeOff(context.getLevel(), context.getClickedPos(), state, context.getPlayer()))
             return InteractionResult.SUCCESS;
-        }
         return kind.isLong() ? InteractionResult.PASS : super.onWrenched(state, context);
     }
 
@@ -178,6 +177,7 @@ public class MotorBlock extends DirectionalKineticElectricBlock<MotorDevice> imp
         nodes.remove(kind.nodeNames.length);
         if (state.getValue(ENCODER))
             Encoder.addNodes(kind, state.getValue(FACING), nodes);
+        MotorAddon.addNodes(level, pos, kind, state.getValue(FACING), nodes);
         return nodes;
     }
 
@@ -186,12 +186,15 @@ public class MotorBlock extends DirectionalKineticElectricBlock<MotorDevice> imp
     public Vec3 getNodePosition(Level level, BlockPos pos, BlockState state, int id) {
         if (Encoder.isTerminal(id))
             return Turned.node(kind.encoder, state.getValue(FACING), id - Encoder.S1);
+        MotorAddon addon = MotorAddon.at(id);
+        if (addon != null)
+            return addon.position(kind, state.getValue(FACING), id);
         return Turned.node(markingTerminals && level.isClientSide() ? kind.studs : kind.exits, state.getValue(FACING), id);
     }
 
     @Override
     public boolean isNodeAccessible(Level level, BlockPos pos, BlockState state, int id) {
-        return Encoder.isTerminal(id) || isBoxOpen(level, pos);
+        return Encoder.isTerminal(id) || MotorAddon.at(id) != null || isBoxOpen(level, pos);
     }
 
     private boolean isBox(BlockPos pos, BlockState state, BlockHitResult hit) {
@@ -214,6 +217,9 @@ public class MotorBlock extends DirectionalKineticElectricBlock<MotorDevice> imp
     public MutableComponent getNodeLabel(Level level, BlockPos pos, BlockState state, int id) {
         if (Encoder.isTerminal(id))
             return Component.translatable("switchgear.node.encoder_" + (id - Encoder.S1 + 1));
+        MotorAddon addon = MotorAddon.at(id);
+        if (addon != null)
+            return Component.translatable("switchgear.node." + addon.id + "_" + (id - addon.node + 1));
         return Component.translatable("switchgear.node." + kind.nodeNames[Math.min(id, kind.nodeNames.length - 1)]);
     }
 
@@ -226,6 +232,14 @@ public class MotorBlock extends DirectionalKineticElectricBlock<MotorDevice> imp
     @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
                                               Player player, InteractionHand hand, BlockHitResult hit) {
+        MotorAddon addon = MotorAddon.of(stack);
+        if (addon != null) {
+            if (addon.isOn(level, pos))
+                return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+            if (level instanceof ServerLevel server)
+                addon.putOn(server, pos, state, player, stack);
+            return ItemInteractionResult.SUCCESS;
+        }
         if (stack.is(Switchgear.ENCODER.get())) {
             if (state.getValue(ENCODER))
                 return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
@@ -236,7 +250,7 @@ public class MotorBlock extends DirectionalKineticElectricBlock<MotorDevice> imp
         boolean rewind = CEEItems.COPPER_WIRE_SPOOL.isIn(stack)
                 && level.getBlockEntity(pos) instanceof MotorBlockEntity be && be.burnt;
         boolean wiring = stack.getItem() instanceof WireSpoolItem || stack.getItem() instanceof com.switchgear.socket.PlugItem || stack.getItem() instanceof EmptySpoolItem;
-        if (!rewind && (stack.isEmpty() && isBox(pos, state, hit) || wiring && !isBoxOpen(level, pos) && !(state.getValue(ENCODER) && Encoder.isNear(kind, pos, state, hit)))) {
+        if (!rewind && (stack.isEmpty() && isBox(pos, state, hit) || wiring && !isBoxOpen(level, pos) && !(state.getValue(ENCODER) && Encoder.isNear(kind, pos, state, hit)) && !MotorAddon.isNear(level, kind, pos, state, hit))) {
             toggleBox(level, pos, player, wiring);
             return ItemInteractionResult.SUCCESS;
         }

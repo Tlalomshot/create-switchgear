@@ -30,6 +30,8 @@ public enum CreativeSection {
         add.accept(Switchgear.DIN_RAIL_ITEM);
         add.accept(Switchgear.COMB_BUSBAR);
         devices(add, "terminal_block|busbar|cable_entry|cable_duct");
+        devices(add, "terminal_block_slim|busbar_slim|cable_entry_slim");
+        add.accept(Switchgear.WIRE_DUCT);
     }),
     PROTECTION(add -> {
         devices(add, "mcb_1p|mcb_2p");
@@ -49,12 +51,17 @@ public enum CreativeSection {
         devices(add, "aux_relay_.*|time_relay");
         devices(add, "speed_relay");
         add.accept(Switchgear.ENCODER);
+        devices(add, "thermistor_relay");
+        add.accept(Switchgear.MOTOR_SENSOR);
+        add.accept(Switchgear.MOTOR_FAN);
     }),
     AUTOMATION(add -> {
         devices(add, "plc|plc_expansion");
         add.accept(Switchgear.DOOR_HMI);
         devices(add, "soft_starter.*|inverter.*|rotor_resistor|servo_drive");
         devices(add, "elevator_controller");
+        add.accept(Switchgear.PENDANT_ITEM);
+        devices(add, "pendant_card");
         devices(add, "thermostat|power_factor_relay|capacitor.*");
         devices(add, "shunt_reactor.*|line_reactor.*|harmonic_filter");
     }),
@@ -67,13 +74,19 @@ public enum CreativeSection {
     }),
     CABLES(add -> {
         add.accept(Switchgear.COPPER_BUS_SPOOL);
-        add.accept(Switchgear.CABLE_SPOOL);
-        add.accept(Switchgear.CABLE_PIECE);
+        Switchgear.CABLE_SPOOLS.values().forEach(add);
+        Switchgear.CABLE_PIECES.values().forEach(add);
         add.accept(Switchgear.PHASE_MARKER);
+        add.accept(Switchgear.WIRE_TAG_WHITE);
+        add.accept(Switchgear.WIRE_TAG_YELLOW);
         add.accept(Switchgear.WIRING_GUIDE);
         add.accept(Switchgear.TRAY);
         Switchgear.SOCKETS.values().forEach(add);
         Switchgear.PLUGS.values().forEach(add);
+    }),
+    LIGHTING(add -> {
+        Switchgear.LAMPS.values().forEach(add);
+        Switchgear.LIGHT_SWITCHES.values().forEach(add);
     }),
     FIELD(add -> Switchgear.FIELD.values().forEach(add)),
     MOTORS(add -> {

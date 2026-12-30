@@ -157,6 +157,47 @@ public class ElevatorTests {
                 .thenSucceed();
     }
 
+    /** Out of a schematic, it still knows the shaft of the original. */
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void aCopyFindsItsOwnShaft(GameTestHelper helper) {
+        Shaft shaft = new Shaft(helper);
+        BlockPos[] panels = {new BlockPos(1, 4, 6), new BlockPos(1, 6, 6)};
+        BlockPos second = new BlockPos(1, 2, 3);
+        ElevatorControllerDevice[] copies = new ElevatorControllerDevice[2];
+        helper.startSequence()
+                .thenExecuteAfter(10, () -> { shaft.wire(); shaft.assemble(); })
+                .thenExecuteAfter(60, () -> {
+                    helper.assertTrue(shaft.controller.state == State.READY, "with an elevator it is " + shaft.controller.state);
+                    helper.setBlock(second, AllBlocks.ELEVATOR_CONTACT.getDefaultState().setValue(BlockStateProperties.FACING, Direction.WEST));
+                    helper.setBlock(second.east(), Blocks.STONE);
+                    for (int i = 0; i < 2; i++) {
+                        copies[i] = shaft.kit.panel(panels[i], "elevator_controller");
+                        var saved = new net.minecraft.nbt.CompoundTag();
+                        shaft.controller.write(saved, false, helper.getLevel().registryAccess());
+                        helper.assertTrue(saved.contains("Column") && saved.contains("At"), "saved without its place: " + saved.getAllKeys());
+                        // The way it was saved before
+                        if (i == 1)
+                            saved.remove("At");
+                        copies[i].read(saved, false, helper.getLevel().registryAccess());
+                    }
+                })
+                .thenExecuteAfter(5, () -> {
+                    for (ElevatorControllerDevice copy : copies) {
+                        shaft.kit.wire(shaft.kit.plus(BATTERY), copy.node(ElevatorControllerDevice.L));
+                        shaft.kit.wire(shaft.kit.minus(BATTERY), copy.node(ElevatorControllerDevice.M));
+                    }
+                })
+                .thenExecuteAfter(120, () -> {
+                    var own = ElevatorContactBlock.getColumnCoords(helper.getLevel(), helper.absolutePos(second));
+                    for (ElevatorControllerDevice copy : copies) {
+                        helper.assertTrue(own.equals(copy.column()), "a copy is " + copy.state + " with " + copy.column() + " instead of " + own);
+                        helper.assertTrue(copy.state == State.NO_ELEVATOR, "a copy without a car is " + copy.state);
+                    }
+                    helper.assertTrue(shaft.controller.state == State.READY && !own.equals(shaft.controller.column()), "the original is " + shaft.controller.state);
+                })
+                .thenSucceed();
+    }
+
     /** A contactor can switch the motor, because the contact opens when the car stands. */
     @GameTest(template = "empty", timeoutTicks = 2500)
     public static void motorOnlyRunsWhenItIsNeeded(GameTestHelper helper) {

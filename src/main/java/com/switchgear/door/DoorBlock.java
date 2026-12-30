@@ -703,21 +703,7 @@ public class DoorBlock extends SimpleElectricalDeviceBlock<DoorDevice> implement
                 if (be.state.color != null)
                     drop.set(Switchgear.SETTINGS.get(), List.of(be.state.color.getId()));
             }
-        for (DoorButton button : new DoorButton[]{be.state.lower, be.state.upper})
-            if (button != null)
-                drops.add(Switchgear.DOOR_BUTTONS.get(button).toStack());
-        if (be.state.hasMeter)
-            drops.add(Switchgear.DOOR_METER.toStack());
-        if (be.state.hasHmi)
-            drops.add(Switchgear.DOOR_HMI.toStack());
-        if (be.state.hasLamp)
-            drops.add(Switchgear.CABINET_LAMP.toStack());
-        if (be.state.hasSwitch)
-            drops.add(Switchgear.DOOR_SWITCH.toStack());
-        if (be.state.hasLed && !be.state.ledBurnt)
-            drops.add(Switchgear.DOOR_LED.toStack());
-        if (be.state.fan != null && !be.state.fanBurnt)
-            drops.add(Switchgear.FANS.get(be.state.fan).toStack());
+        drops.addAll(be.state.fixtures());
         return drops;
     }
 

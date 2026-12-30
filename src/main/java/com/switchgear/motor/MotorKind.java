@@ -34,7 +34,7 @@ public enum MotorKind {
     BRAKE_10("three_phase_brake_motor_10kw", 10_000, 11, 2, 19),
     BRAKE_20("three_phase_brake_motor_20kw", 20_000, 12, 2, 23),
 
-    /** With windings for 400 V: star at 690 V, delta at 400 V. The pumps save the number of their motor, so new ones belong at the end. */
+    /** With windings for 690 V: delta at 690 V, star for the start. The pumps save the number of their motor, so new ones belong at the end. */
     HV_55("three_phase_motor_690v_55kw", 55_000, 13.8f, 1.7f, 32),
     HV_75("three_phase_motor_690v_75kw", 75_000, 14.1f, 1.4f, 32),
     HV_90("three_phase_motor_690v_90kw", 90_000, 14.4f, 1.1f, 32),
@@ -84,6 +84,9 @@ public enum MotorKind {
     public final NodeConfigurator studs;
     /** The two terminals of an {@link Encoder}, on the left of the box. */
     public final NodeConfigurator encoder;
+    /** Those of a {@link MotorAddon}: of the fan on the other side of the box, and of the sensor in front of it. */
+    public final NodeConfigurator fan;
+    public final NodeConfigurator sensor;
     /** Where the cores leave the gland at the back of the box, which is where the wires begin. */
     public final NodeConfigurator exits;
     public final String[] nodeNames;
@@ -132,6 +135,8 @@ public enum MotorKind {
         this.exits = exits.simple(Direction.NORTH);
         float side = 8 - boxHalf - 1, above = Math.min(15.4f, 8 + width * 0.44f + 0.9f) - 0.6f;
         this.encoder = new NodeConfigurator.Builder().add(side, above, boxFront + 1.6f).add(side, above, boxFront + 3.8f).simple(Direction.NORTH);
+        this.fan = new NodeConfigurator.Builder().add(16 - side, above, boxFront + 1.6f).add(16 - side, above, boxFront + 3.8f).simple(Direction.NORTH);
+        this.sensor = new NodeConfigurator.Builder().add(7.1f, boxFloor + 1.2f, boxFront - 1.2f).add(8.9f, boxFloor + 1.2f, boxFront - 1.2f).simple(Direction.NORTH);
     }
 
     public boolean threePhase() {
@@ -177,6 +182,16 @@ public enum MotorKind {
 
     public boolean isSynchronous() {
         return id.contains("synchronous");
+    }
+
+    /** Whether its windings can be joined in star and in delta. */
+    public boolean hasSixEnds() {
+        return threePhase() && !isTwoSpeed() && !isSlipRing() && !isSynchronous();
+    }
+
+    /** For star at 400 V and delta at 230 V. The bigger ones are for star at 690 V and delta at 400 V. */
+    public boolean isSmall() {
+        return hasSixEnds() && watts <= 3000;
     }
 
     public boolean isTwoSpeed() {

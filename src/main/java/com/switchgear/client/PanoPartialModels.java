@@ -63,8 +63,17 @@ public class PanoPartialModels {
     public static final Map<MotorKind, PartialModel[]> MOTOR_LID = new EnumMap<>(MotorKind.class);
     /** One pixel long, starts in the corner of the block. */
     public static final PartialModel MOTOR_CORE = block("part/motor_core");
+    /** Fills the block, to be made as large as the plate. */
+    public static final PartialModel NAME_PLATE = block("part/name_plate");
+    public static final PartialModel WIRE_TAG_WHITE = block("part/wire_tag_white");
+    public static final PartialModel WIRE_TAG_YELLOW = block("part/wire_tag_yellow");
     public static final PartialModel ENCODER = block("part/encoder");
     public static final PartialModel ENCODER_PLUG = block("part/encoder_plug");
+    /** The cooling fan, by the look of its motor. Its band gets the paint of the motor. */
+    public static final PartialModel[] MOTOR_FAN = java.util.Arrays.stream(com.switchgear.motor.MotorStyle.values()).map(style -> block("part/motor_fan" + style.suffix())).toArray(PartialModel[]::new);
+    public static final PartialModel MOTOR_FAN_BAND = block("part/motor_fan_band");
+    public static final PartialModel MOTOR_FAN_BLADES = block("part/motor_fan_blades");
+    public static final PartialModel MOTOR_SENSOR = block("part/motor_sensor");
 
     public static final PartialModel SERVO_POINTER = block("servo_pointer");
     public static final PartialModel DIN_RAIL = block("din_rail");
@@ -118,7 +127,11 @@ public class PanoPartialModels {
         for (String part : new String[]{"lever", "dial", "button_red", "button_green", "button_blue", "button_yellow", "button_gray",
                 "lamp_red", "lamp_yellow", "lamp_blue", "lamp_green", "lamp_off", "flag", "window_green", "window_red", "window_yellow", "window_dark", "spring_handle", "pixel_green", "pixel_yellow", "pixel_red", "grid_warm", "grid_hot", "screen",
                 "slot", "fuse", "fuse_blown", "coil_half", "bar", "grille_half", "fan_small", "fan_medium", "fan_large", "fan_strong",
-                "coil_3p", "gland", "core_0", "core_1", "core_2", "core_3", "core_4", "duct_cover", "duct_wires"})
+                "coil_3p", "gland", "core_0", "core_1", "core_2", "core_3", "core_4", "duct_cover", "duct_wires", "busbar_slim_n", "busbar_slim_pe",
+                "wire_duct_side_main", "wire_duct_side_low", "wire_duct_side_high", "wire_duct_side_front_main", "wire_duct_side_front_low", "wire_duct_side_front_high",
+                "wire_duct_rim_main", "wire_duct_rim_low", "wire_duct_rim_high", "wire_duct_rim_front_main", "wire_duct_rim_front_low", "wire_duct_rim_front_high",
+                "wire_duct_cap_low", "wire_duct_cap_high", "wire_duct_cap_front_low", "wire_duct_cap_front_high", "wire_duct_plate_low", "wire_duct_plate_high",
+                "wire_duct_cover_main", "wire_duct_cover_low", "wire_duct_cover_high", "wire_duct_cover_cross_low", "wire_duct_cover_cross_high"})
             PARTS.put(part, block("part/" + part));
         for (com.switchgear.home.HomePanelKind kind : com.switchgear.home.HomePanelKind.values()) {
             Map<String, PartialModel> parts = new HashMap<>();

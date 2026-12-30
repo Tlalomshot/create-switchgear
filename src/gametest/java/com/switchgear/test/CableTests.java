@@ -1,7 +1,9 @@
 package com.switchgear.test;
 
 import com.switchgear.Switchgear;
+import com.switchgear.cable.CableDraft;
 import com.switchgear.cable.CableEntryDevice;
+import com.switchgear.cable.CableKind;
 import com.switchgear.device.Cabinets;
 import com.switchgear.device.ThreePhaseTransformerDevice;
 import com.switchgear.device.PhaseRelayDevice;
@@ -303,6 +305,81 @@ public class CableTests {
                 })
                 .thenSucceed();
     }
+
+    /** Three cores for a motor of one phase, two for a heater. Each end is complete as soon as the cores are used up. */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void thinCablesToMachines(GameTestHelper helper) {
+        Kit kit = new Kit(helper);
+        kit.battery(S1);
+        CableEntryDevice entry = kit.panel(LEFT, "cable_entry");
+        kit.motor(MACHINE, MotorKind.SINGLE_1_5);
+        BlockPos heater = new BlockPos(2, 1, 6);
+        kit.resistor(heater);
+        int earth = MotorKind.SINGLE_1_5.earthNode();
+        helper.startSequence()
+                .thenExecuteAfter(8, () -> {
+                    kit.wire(kit.plus(S1), entry.node(CableEntryDevice.CORE_NODES[0]));
+                    kit.wire(kit.minus(S1), entry.node(CableEntryDevice.CORE_NODES[3]));
+                    kit.volts(S1, 230);
+                    ItemStack three = Switchgear.CABLE_SPOOLS.get(CableKind.THREE).toStack(), two = Switchgear.CABLE_SPOOLS.get(CableKind.TWO).toStack();
+                    for (int id : new int[]{earth, 0, 1})
+                        click(kit, MACHINE, three, id);
+                    var draft = three.get(Switchgear.CABLE_DRAFT.get());
+                    helper.assertTrue(draft.ready() && draft.firstCores().equals(List.of(4, 0, 3)), "three cores: " + draft);
+                    useOn(kit, LEFT, three, ENTRY, Direction.NORTH);
+                    useOn(kit, LEFT, two, ENTRY, Direction.NORTH);
+                    helper.assertTrue(two.get(Switchgear.CABLE_DRAFT.get()).firstCores().equals(List.of(0, 3)), "two cores: " + two.get(Switchgear.CABLE_DRAFT.get()));
+                    choose(kit, heater, two, 2);
+                    helper.assertTrue(three.isEmpty() && two.isEmpty() && cablesAt(helper, MACHINE).size() == 1 && cablesAt(helper, heater).size() == 1, "not connected");
+                    helper.assertTrue(cablesAt(helper, heater).getFirst().cores().size() == 2 && cablesAt(helper, MACHINE).getFirst().cores().size() == 3, "wrong number of cores");
+                })
+                .thenExecuteAfter(60, () -> {
+                    kit.near(128, kit.motor(MACHINE).rpm, 1, "speed");
+                    kit.near(230, Math.abs(kit.voltage(heater)), 5, "volts at the heater");
+                    helper.setBlock(heater, Blocks.AIR);
+                })
+                .thenExecuteAfter(10, () -> helper.assertTrue(cablesAt(helper, heater).isEmpty() && helper.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(helper.absolutePos(heater)).inflate(6)).stream()
+                        .anyMatch(e -> e.getItem().is(Switchgear.CABLE_PIECES.get(CableKind.TWO).get())), "no piece of the thin cable"))
+                .thenSucceed();
+    }
+
+    /** From entry to entry: L1, L2, L3 and PE arrive, N does not. */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void fourCoresHaveNoNeutral(GameTestHelper helper) {
+        Kit kit = new Kit(helper);
+        kit.battery(S1);
+        CableEntryDevice a = kit.panel(LEFT, "cable_entry");
+        CableEntryDevice b = kit.panel(RIGHT, "cable_entry");
+        BlockPos earth = new BlockPos(2, 1, 6), neutral = new BlockPos(4, 1, 6);
+        kit.resistor(earth);
+        kit.resistor(neutral);
+        helper.startSequence()
+                .thenExecuteAfter(8, () -> {
+                    ItemStack spool = Switchgear.CABLE_SPOOLS.get(CableKind.FOUR).toStack();
+                    useOn(kit, LEFT, spool, ENTRY, Direction.NORTH);
+                    useOn(kit, RIGHT, spool, ENTRY, Direction.NORTH);
+                    helper.assertTrue(spool.isEmpty(), "not connected");
+                    kit.wire(kit.plus(S1), a.node(CableEntryDevice.CORE_NODES[2]));
+                    kit.wire(kit.minus(S1), a.node(CableEntryDevice.CORE_NODES[3]));
+                    kit.wire(kit.minus(S1), a.node(CableEntryDevice.CORE_NODES[4]));
+                    kit.wire(b.node(CableEntryDevice.CORE_NODES[2]), kit.node(earth, 0));
+                    kit.wire(b.node(CableEntryDevice.CORE_NODES[4]), kit.node(earth, 1));
+                    kit.wire(b.node(CableEntryDevice.CORE_NODES[2]), kit.node(neutral, 0));
+                    kit.wire(b.node(CableEntryDevice.CORE_NODES[3]), kit.node(neutral, 1));
+                    kit.volts(S1, 100);
+                    // The last core becomes the neutral when that is asked for.
+                    CableDraft draft = CableDraft.start(CableKind.FOUR);
+                    for (int core : new int[]{3, -1, -1, -1})
+                        draft = draft.next() < 0 ? draft : draft.with(kit.node(earth, draft.first().size()), core);
+                    helper.assertTrue(draft.firstCores().equals(List.of(3, 0, 1, 2)) && draft.next() < 0, "cores " + draft.firstCores());
+                })
+                .thenExecuteAfter(40, () -> {
+                    kit.near(100, Math.abs(kit.voltage(earth)), 3, "volts over the earth core");
+                    kit.near(0, Math.abs(kit.voltage(neutral)), 1, "volts over the neutral");
+                })
+                .thenSucceed();
+    }
+
     private static void pullCable(Kit kit, BlockPos a, Vec3 atA, BlockPos b, Vec3 atB) {
         ItemStack spool = Switchgear.CABLE_SPOOL.toStack();
         useOn(kit, a, spool, atA, Direction.NORTH);
@@ -577,7 +654,7 @@ public class CableTests {
 
     @GameTest(template = "empty")
     public static void cableRecipes(GameTestHelper helper) {
-        for (String id : List.of("five_core_cable", "five_core_cable_spool", "socket_three_phase", "socket_single_phase", "plug_three_phase", "plug_single_phase"))
+        for (String id : List.of("two_core_cable", "two_core_cable_spool", "three_core_cable", "three_core_cable_spool", "four_core_cable", "four_core_cable_spool", "five_core_cable", "five_core_cable_spool", "socket_three_phase", "socket_single_phase", "plug_three_phase", "plug_single_phase"))
             helper.assertTrue(Kit.craftable(helper, id), id + " has no recipe");
         helper.succeed();
     }

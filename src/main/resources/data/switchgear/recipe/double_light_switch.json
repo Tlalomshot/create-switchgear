@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","pattern":["QQ","LL"],"key":{"Q":{"item":"minecraft:quartz"},"L":{"item":"electroenergetics:connector"}},"result":{"id":"switchgear:double_light_switch","count":2}}

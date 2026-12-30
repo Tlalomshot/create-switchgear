@@ -49,11 +49,11 @@ public class Elevators {
     public record Floor(ElevatorColumn.ColumnCoords column, BlockPos contact) {
     }
 
-    private static Floor nearest(Level level, BlockPos pos, int reach, int height) {
+    private static Floor nearest(Level level, BlockPos pos, int reach, int height, java.util.function.Predicate<ElevatorColumn.ColumnCoords> wanted) {
         Floor best = null;
         double closest = Double.MAX_VALUE;
         for (var entry : ElevatorColumn.LOADED_COLUMNS.get(level).entrySet())
-            for (BlockPos contact : entry.getValue().getContacts()) {
+            for (BlockPos contact : wanted.test(entry.getKey()) ? entry.getValue().getContacts() : List.<BlockPos>of()) {
                 int x = contact.getX() - pos.getX(), y = contact.getY() - pos.getY(), z = contact.getZ() - pos.getZ();
                 if (Math.abs(x) > reach || Math.abs(z) > reach || Math.abs(y) > height)
                     continue;
@@ -69,12 +69,18 @@ public class Elevators {
 
     /** @return the floor that a call station belongs to, or null */
     public static Floor floorAt(Level level, BlockPos station) {
-        return nearest(level, station, STATION_REACH, STATION_HEIGHT);
+        return nearest(level, station, STATION_REACH, STATION_HEIGHT, column -> true);
     }
 
-    /** @return the closest elevator, or null */
-    static ElevatorColumn.ColumnCoords shaftAt(Level level, BlockPos panel) {
-        Floor floor = nearest(level, panel, CONTROLLER_REACH, level.getHeight());
+    /** @return whether no other controller runs this elevator */
+    static boolean isFree(Level level, ElevatorColumn.ColumnCoords column, ElevatorControllerDevice controller) {
+        ElevatorControllerDevice other = controller(level, column);
+        return other == null || other == controller;
+    }
+
+    /** @return the closest elevator that no other controller runs, or null */
+    static ElevatorColumn.ColumnCoords shaftAt(Level level, BlockPos panel, ElevatorControllerDevice controller) {
+        Floor floor = nearest(level, panel, CONTROLLER_REACH, level.getHeight(), column -> isFree(level, column, controller));
         return floor == null ? null : floor.column;
     }
 

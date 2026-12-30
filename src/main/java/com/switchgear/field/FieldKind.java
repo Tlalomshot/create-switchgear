@@ -71,7 +71,7 @@ public enum FieldKind {
     }
 
     /** Turns it as the blockstate turns the model. The helpers of Create turn it differently on floors and ceilings. */
-    private static Vec3 turn(Vec3 v, Direction facing) {
+    public static Vec3 turn(Vec3 v, Direction facing) {
         return switch (facing) {
             case NORTH -> v;
             case EAST -> new Vec3(-v.z, v.y, v.x);

@@ -85,6 +85,19 @@ public class ThreePhaseSourceBlockEntity extends SmartBlockEntity implements IHa
         reversed = tag.getBoolean("Reversed");
         for (int i = 0; i < 3; i++)
             currents[i] = tag.getDouble("Current" + i);
+        ThreePhaseSourceDevice device = clientPacket ? null : com.switchgear.compat.Placed.device(this, ThreePhaseSourceDevice.class);
+        if (device != null) {
+            device.reversed = reversed;
+            device.voltage = voltage.getVoltage();
+            device.hertz = frequency.getValue();
+        }
+    }
+
+    /** For a schematic */
+    @Override
+    public void writeSafe(CompoundTag tag, HolderLookup.Provider registries) {
+        super.writeSafe(tag, registries);
+        tag.putBoolean("Reversed", reversed);
     }
 
     @Override

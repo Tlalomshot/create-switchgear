@@ -44,6 +44,8 @@ public record SliderPayload(BlockPos pos, int part, int id, int value) implement
             return door.slide(level, pos, state, player, id, value);
         if (state.getBlock() instanceof FieldBlock field)
             return id == 0 && field.slide(level, pos, state, player, value);
+        if (state.getBlock() instanceof com.switchgear.light.LightSwitchBlock dimmer)
+            return id == 0 && dimmer.slide(level, pos, state, value);
         if (!(level.getBlockEntity(pos) instanceof ElectricalPanelBlockEntity panel))
             return false;
         PanelAttachment[] devices = panel.getAttachments();

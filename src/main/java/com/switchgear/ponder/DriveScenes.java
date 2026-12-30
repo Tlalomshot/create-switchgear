@@ -182,10 +182,10 @@ class DriveScenes {
         s.click(box);
         s.box(motor, true, 7);
         s.turn(motor, 256);
-        s.say(box, "At 690 V they run in star: wire only U, V and W, or join U2, V2 and W2", "690 V'ta yıldız çalışır: sadece U, V, W'yi bağla ya da U2, V2, W2'yi birleştir");
+        s.say(box, "At 690 V they run in delta. Wire only U, V and W, and they are joined that way already", "690 V'ta üçgen çalışır. Sadece U, V, W'yi bağlarsan zaten öyle bağlıdır");
         s.box(motor, true, 127);
-        s.say(box, "They also run at 400 V, but in delta. In delta 690 V would burn them", "400 V ile de çalışır ama üçgen bağlanır. Üçgende 690 V verirsen yanar");
-        s.say(Vec3.atCenterOf(motor), "In star at 690 V they draw less current, so thinner devices are enough", "690 V yıldızda hattan daha az akım çeker, daha küçük kontaktör yeter");
+        s.say(box, "With all six terminals they can start in star, with a third of the current, and change to delta after that", "Altı ucu bağlarsan yıldızda üçte bir akımla kalkar, sonra üçgene geçer");
+        s.say(Vec3.atCenterOf(motor), "At 690 V they draw less current than at 400 V, so thinner devices are enough", "690 V'ta 400 V'a göre daha az akım çeker, daha küçük kontaktör yeter");
         s.motor(huge, MotorKind.HV_315);
         s.say(Vec3.atCenterOf(huge.south()), "Those with 132, 200 and 315 kW are three blocks long. They need the main breaker and the thick copper bus",
                 "132, 200 ve 315 kW olanlar 3 blok uzunluğundadır. Yaylı ana şalter ve kalın bakır bara ister");

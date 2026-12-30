@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","pattern":["uku","u u"],"key":{"u":{"item":"electroenergetics:insulated_wire"},"k":{"item":"minecraft:dried_kelp"}},"result":{"id":"switchgear:four_core_cable","count":1}}

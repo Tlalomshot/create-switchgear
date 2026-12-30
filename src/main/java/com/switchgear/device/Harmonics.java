@@ -3,9 +3,9 @@ package com.switchgear.device;
 import com.george_vi.electroenergetics.foundation.nodes.InWorldNode;
 import com.george_vi.electroenergetics.simulation.CircuitBuilder;
 import com.george_vi.electroenergetics.simulation.SimulationResults;
-import com.george_vi.electroenergetics.simulation.WrappedIndexedNode;
 import com.george_vi.electroenergetics.simulation.electrical_properties.ElectricalProperties;
 import com.switchgear.PanoConfig;
+import com.switchgear.compat.Cee;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import net.minecraft.world.level.Level;
@@ -145,6 +145,7 @@ public class Harmonics {
     /** The pieces of line that the reporting devices are on, with numbers from 1. */
     private class Lines {
         private final CircuitBuilder circuit;
+        private final List<?> nodes;
         private final int[] line;
         private final IntArrayList open = new IntArrayList();
         private int count;
@@ -153,11 +154,12 @@ public class Harmonics {
 
         Lines(CircuitBuilder circuit) {
             this.circuit = circuit;
-            line = new int[circuit.allNodes().size()];
+            nodes = circuit.allNodes();
+            line = new int[nodes.size()];
             for (Link link : links) {
-                WrappedIndexedNode a = circuit.getNode(link.a), b = circuit.getNode(link.b);
-                if (a != null && b != null)
-                    ends.add(pair(a.ordinal, b.ordinal));
+                int a = Cee.ordinal(circuit, link.a), b = Cee.ordinal(circuit, link.b);
+                if (a != -1 && b != -1)
+                    ends.add(pair(a, b));
             }
         }
 
@@ -167,12 +169,12 @@ public class Harmonics {
 
         /** @return 0 for a node that is not wired */
         private int of(InWorldNode node) {
-            WrappedIndexedNode start = circuit.getNode(node);
-            if (start == null || start.ordinal >= line.length)
+            int start = Cee.ordinal(circuit, node);
+            if (start == -1 || start >= line.length)
                 return 0;
-            if (line[start.ordinal] == 0)
-                fill(start.ordinal, ++count);
-            return line[start.ordinal];
+            if (line[start] == 0)
+                fill(start, ++count);
+            return line[start];
         }
 
         private void fill(int start, int number) {
@@ -180,10 +182,10 @@ public class Harmonics {
             open.clear();
             open.add(start);
             while (!open.isEmpty()) {
-                WrappedIndexedNode node = circuit.getNode(open.removeInt(open.size() - 1));
-                for (var entry : node.adjacency.int2ObjectEntrySet()) {
+                int node = open.removeInt(open.size() - 1);
+                for (var entry : Cee.adjacency(nodes.get(node)).int2ObjectEntrySet()) {
                     int next = entry.getIntKey();
-                    if (next < line.length && line[next] == 0 && joins(node, circuit.getNode(next), entry.getValue())) {
+                    if (next < line.length && line[next] == 0 && joins(node, next, entry.getValue())) {
                         line[next] = number;
                         open.add(next);
                     }
@@ -192,11 +194,11 @@ public class Harmonics {
         }
 
         /** Only plain resistances. Sources, windings and loads end a line. */
-        private boolean joins(WrappedIndexedNode a, WrappedIndexedNode b, ElectricalProperties between) {
-            if (between.getClass() != ElectricalProperties.class || between.voltageSource != 0 || between.currentSource != 0 || ends.contains(pair(a.ordinal, b.ordinal)))
+        private boolean joins(int a, int b, ElectricalProperties between) {
+            if (!Cee.isResistor(between) || ends.contains(pair(a, b)))
                 return false;
-            boolean wire = a.node instanceof InWorldNode one && b.node instanceof InWorldNode two && !one.sourcePos().equals(two.sourcePos());
-            return between.resistance <= (wire ? WIRE : CONTACT);
+            boolean wire = Cee.node(nodes.get(a)) instanceof InWorldNode one && Cee.node(nodes.get(b)) instanceof InWorldNode two && !one.sourcePos().equals(two.sourcePos());
+            return between.resistance() <= (wire ? WIRE : CONTACT);
         }
 
         private double[] sum(Map<InWorldNode, Double> reports) {

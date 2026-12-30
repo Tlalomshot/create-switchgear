@@ -65,13 +65,13 @@ public class SplitCableShots {
             });
             case 35 -> Shots.server(level -> {
                 var motor = nodes(MOTOR, 0, 1, 2);
-                System.out.println("SPLIT " + SplitCables.connect(level, List.of(0, 1, 2), lower(level), motor, Optional.empty(), Optional.empty())
-                        + " " + SplitCables.connect(level, List.of(0, 1, 2, 3, 4), nodes(SOCKET, 0, 1, 2, 3, 4), nodes(new BlockPos(MOTOR), 0, 1, 2, 3, 4), Optional.empty(), Optional.empty()));
+                System.out.println("SPLIT " + SplitCables.connect(level, com.switchgear.cable.CableKind.FIVE, List.of(0, 1, 2), lower(level), motor, Optional.empty(), Optional.empty())
+                        + " " + SplitCables.connect(level, com.switchgear.cable.CableKind.FIVE, List.of(0, 1, 2, 3, 4), nodes(SOCKET, 0, 1, 2, 3, 4), nodes(new BlockPos(MOTOR), 0, 1, 2, 3, 4), Optional.empty(), Optional.empty()));
                 MotorBlockEntity be = (MotorBlockEntity) level.getBlockEntity(MOTOR);
                 be.boxOpen = true;
                 be.sendData();
                 ItemStack spool = Switchgear.CABLE_SPOOL.toStack();
-                spool.set(Switchgear.CABLE_DRAFT.get(), new CableDraft(Optional.empty(), nodes(MOTOR, 0, 1), List.of(0, 1), false, List.of(), List.of()));
+                spool.set(Switchgear.CABLE_DRAFT.get(), new CableDraft(Optional.empty(), nodes(MOTOR, 0, 1), List.of(0, 1), false, List.of(), List.of(), com.switchgear.cable.CableKind.FIVE));
                 level.players().getFirst().getInventory().setItem(0, spool);
                 level.players().getFirst().getInventory().selected = 0;
             });

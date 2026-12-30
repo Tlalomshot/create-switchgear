@@ -104,16 +104,18 @@ public class PumpTests {
         helper.succeed();
     }
 
-    /** At 400 V star is fine. At 690 V it burns, with six wires and with three, and delta does not. */
-    @GameTest(template = "empty", templateNamespace = TestMod.MICRO, batch = "microticks", timeoutTicks = 900)
-    public static void starBurnsAbove420Volts(GameTestHelper helper) {
+    /** Star is for the higher voltage. @param kind one motor in star, one in delta and one with three wires. @param low for delta, and star takes 1.7 times that */
+    private static void limits(GameTestHelper helper, MotorKind kind, double low, boolean threeWiresTakeLow) {
         Kit kit = new Kit(helper);
         helper.setBlock(SOURCE, Switchgear.SOURCE.get());
         BlockPos[] motors = {new BlockPos(2, 1, 6), new BlockPos(4, 1, 6), new BlockPos(6, 1, 6)};
         for (BlockPos motor : motors)
-            kit.motor(motor, MotorKind.KW_10);
+            kit.motor(motor, kind);
+        java.util.function.DoubleConsumer volts = v -> kit.device(SOURCE, com.switchgear.source.ThreePhaseSourceDevice.class).voltage = v;
+        double high = low == 400 ? 690 : 400;
         helper.startSequence()
                 .thenExecuteAfter(8, () -> {
+                    volts.accept(low);
                     for (BlockPos motor : motors)
                         for (int i = 0; i < 3; i++)
                             kit.wire(kit.node(SOURCE, i), kit.node(motor, i));
@@ -124,23 +126,36 @@ public class PumpTests {
                 })
                 .thenExecuteAfter(200, () -> {
                     for (BlockPos motor : motors)
-                        helper.assertTrue(!kit.motor(motor).overvoltage && kit.motor(motor).heat() < 0.4, "at 400 V: heat " + kit.motor(motor).heat());
-                    kit.device(SOURCE, com.switchgear.source.ThreePhaseSourceDevice.class).voltage = 410;
+                        helper.assertTrue(!kit.motor(motor).overvoltage && kit.motor(motor).heat() < 0.4, "at " + low + " V: heat " + kit.motor(motor).heat());
+                    kit.near(256, kit.motor(motors[1]).rpm, 4, "delta at the lower voltage");
+                    volts.accept(low * 1.03);
                 })
-                .thenExecuteAfter(40, () -> { helper.assertFalse(kit.motor(motors[0]).overvoltage, "410 V are too much"); kit.device(SOURCE, com.switchgear.source.ThreePhaseSourceDevice.class).voltage = 450; })
+                .thenExecuteAfter(40, () -> { helper.assertFalse(kit.motor(motors[1]).overvoltage, "3 % more are too much"); volts.accept(low * 1.12); })
                 .thenExecuteAfter(40, () -> {
-                    helper.assertTrue(kit.motor(motors[0]).overvoltage && kit.motor(motors[2]).overvoltage, "450 V are fine in star");
-                    helper.assertFalse(kit.motor(motors[1]).overvoltage, "450 V are too much in delta");
-                    kit.device(SOURCE, com.switchgear.source.ThreePhaseSourceDevice.class).voltage = 690;
+                    helper.assertTrue(kit.motor(motors[1]).overvoltage, "12 % more are fine in delta");
+                    helper.assertFalse(kit.motor(motors[0]).overvoltage, "too much for star already");
+                    volts.accept(high);
                 })
                 .thenExecuteAfter(400, () -> {
-                    LogUtils.getLogger().info("[akim] 690 V: star {}, delta {}, three wires {}", kit.motor(motors[0]).burnt, kit.motor(motors[1]).heat(), kit.motor(motors[2]).burnt);
-                    helper.assertTrue(kit.motor(motors[0]).burnt && kit.motor(motors[2]).burnt, "does not burn in star");
-                    helper.assertTrue(!kit.motor(motors[1]).burnt && kit.motor(motors[1]).heat() < 0.4, "burns in delta: " + kit.motor(motors[1]).heat());
+                    LogUtils.getLogger().info("[akim] {} at {} V: star {}, {} V at a winding, delta {}, three wires {}", kind, high, kit.motor(motors[0]).heat(), kit.motor(motors[0]).volts, kit.motor(motors[1]).burnt, kit.motor(motors[2]).burnt);
+                    helper.assertTrue(kit.motor(motors[1]).burnt, "does not burn in delta: " + kit.motor(motors[1]).heat());
+                    helper.assertTrue(!kit.motor(motors[0]).burnt && kit.motor(motors[0]).heat() < 0.4, "burns in star: " + kit.motor(motors[0]).heat());
+                    kit.near(256, kit.motor(motors[0]).rpm, 4, "star at the higher voltage");
+                    kit.near(kit.motor(motors[1]).kind.isSmall() ? 231 : 398, kit.motor(motors[0]).volts, 6, "winding in star");
+                    helper.assertTrue(kit.motor(motors[2]).burnt == threeWiresTakeLow, "three wires at " + high + " V");
                 })
                 .thenSucceed();
     }
 
+    @GameTest(template = "empty", templateNamespace = TestMod.MICRO, batch = "microticks", timeoutTicks = 900)
+    public static void bigMotorsTakeStarFor690Volts(GameTestHelper helper) {
+        limits(helper, MotorKind.KW_10, 400, true);
+    }
+
+    @GameTest(template = "empty", templateNamespace = TestMod.MICRO, batch = "microticks", timeoutTicks = 900)
+    public static void smallMotorsTakeStarFor400Volts(GameTestHelper helper) {
+        limits(helper, MotorKind.KW_3, 230, false);
+    }
     /** The same load in star, in delta, and in delta the other way round. Delta never shows less than star. */
     @GameTest(template = "empty", templateNamespace = TestMod.MICRO, batch = "microticks", timeoutTicks = 700)
     public static void deltaDrawsNoLessThanStar(GameTestHelper helper) {

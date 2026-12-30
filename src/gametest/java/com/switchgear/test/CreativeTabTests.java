@@ -28,7 +28,8 @@ public class CreativeTabTests {
         }
         TreeSet<String> missing = new TreeSet<>();
         for (var entry : Switchgear.ITEMS.getEntries())
-            if (!places.containsKey(entry.get()) && !Switchgear.OLD_UPS.containsValue(entry) && !com.switchgear.variant.Variants.isHidden(entry.get()))
+            // The control in the hand only exists together with its hook.
+            if (entry != Switchgear.PENDANT_REMOTE && !places.containsKey(entry.get()) && !Switchgear.OLD_UPS.containsValue(entry) && !com.switchgear.variant.Variants.isHidden(entry.get()))
                 missing.add(entry.getId().getPath());
         helper.assertTrue(missing.isEmpty(), "in no section: " + missing);
         helper.succeed();

@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","pattern":["Q","R","L"],"key":{"Q":{"item":"minecraft:quartz"},"R":{"item":"minecraft:redstone"},"L":{"item":"electroenergetics:connector"}},"result":{"id":"switchgear:light_dimmer","count":2}}

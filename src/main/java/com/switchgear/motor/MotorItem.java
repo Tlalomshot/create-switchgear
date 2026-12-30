@@ -28,8 +28,10 @@ public class MotorItem extends BlockItem {
             tooltip.add(Component.translatable("switchgear.tooltip.motor.slip", Math.round(kind.ratedRpm() - kind.slip())).withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable("switchgear.tooltip.motor.current", String.format("%.1f", kind.lineAmps()),
                 String.format("%.0f", kind.lineAmps() * 6.5)).withStyle(ChatFormatting.GRAY));
-        if (kind.isHighVoltage())
-            tooltip.add(Component.translatable("switchgear.tooltip.motor.690").withStyle(ChatFormatting.GRAY));
+        if (kind.hasSixEnds())
+            tooltip.add(Component.translatable("switchgear.tooltip.motor." + (kind.isHighVoltage() ? "red" : kind.isSmall() ? "230" : "690")).withStyle(ChatFormatting.GRAY));
+        if (kind.hasSixEnds())
+            tooltip.add(Component.translatable("switchgear.tooltip.motor.three_wires", kind.isHighVoltage() ? 690 : 400).withStyle(ChatFormatting.GRAY));
         if (kind.isSlipRing())
             tooltip.add(Component.translatable("switchgear.tooltip.motor.slip_ring", String.format("%.1f", 230 / kind.amps * 0.6)).withStyle(ChatFormatting.GRAY));
         if (kind.isSynchronous())
@@ -38,6 +40,7 @@ public class MotorItem extends BlockItem {
             tooltip.add(Component.translatable("switchgear.tooltip.motor.dahlander").withStyle(ChatFormatting.GRAY));
         if (kind.isBig())
             tooltip.add(Component.translatable("switchgear.tooltip.motor.big").withStyle(ChatFormatting.GRAY));
+        tooltip.add(Component.translatable("switchgear.tooltip.motor.plate").withStyle(ChatFormatting.DARK_GRAY));
         if (kind.isLong())
             tooltip.add(Component.translatable("switchgear.tooltip.motor.long", kind.length()).withStyle(ChatFormatting.DARK_GRAY));
     }

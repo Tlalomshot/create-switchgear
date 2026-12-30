@@ -157,7 +157,7 @@ public class HomePanelTests {
             place(helper, pos, HomePanelKind.APARTMENT);
             var event = net.neoforged.neoforge.common.CommonHooks.onRightClickBlock(withItem(kit, item), InteractionHand.MAIN_HAND, helper.absolutePos(pos), hit(helper, pos, 7.2, 8, 11));
             helper.assertFalse(event.isCanceled(), item + " wants a rail");
-            helper.assertTrue(use(kit, pos, item, 7.2, 8, 11), item + " does not fit");
+            helper.assertTrue(use(kit, pos, item, 7.2, 8.1, 11), item + " does not fit");
         }
         helper.succeed();
     }

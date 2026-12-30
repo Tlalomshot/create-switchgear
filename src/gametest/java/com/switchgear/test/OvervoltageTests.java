@@ -146,8 +146,8 @@ public class OvervoltageTests {
     public static void motorsBurnAboveTheirLimit(GameTestHelper helper) {
         Kit kit = new Kit(helper);
         helper.setBlock(SOURCE, Switchgear.SOURCE.get());
-        BlockPos delta = new BlockPos(2, 1, 6), high = new BlockPos(4, 1, 5), single = new BlockPos(6, 1, 6), healthy = new BlockPos(8, 1, 6);
-        kit.motor(delta, MotorKind.KW_10);
+        BlockPos star = new BlockPos(2, 1, 6), high = new BlockPos(4, 1, 5), single = new BlockPos(6, 1, 6), healthy = new BlockPos(8, 1, 6);
+        kit.motor(star, MotorKind.KW_10);
         kit.motor(high, MotorKind.HV_55);
         kit.motor(single, MotorKind.SINGLE_1_5);
         kit.motor(healthy, MotorKind.SINGLE_1_5);
@@ -157,23 +157,24 @@ public class OvervoltageTests {
                 .thenExecuteAfter(8, () -> {
                     volts(kit, 690);
                     for (int i = 0; i < 3; i++) {
-                        kit.wire(kit.node(SOURCE, i), kit.node(delta, i));
+                        kit.wire(kit.node(SOURCE, i), kit.node(star, i));
                         kit.wire(kit.node(SOURCE, i), kit.node(high, i));
-                        kit.wire(kit.node(delta, i), kit.node(delta, new int[]{5, 6, 4}[i]));
                     }
+                    kit.wire(kit.node(star, 4), kit.node(star, 5));
+                    kit.wire(kit.node(star, 5), kit.node(star, 6));
                     kit.wire(kit.node(home, 0), kit.node(healthy, 0));
                     kit.wire(kit.node(home, 3), kit.node(healthy, 1));
                     kit.wire(kit.node(SOURCE, 0), kit.node(single, 0));
                     kit.wire(kit.node(SOURCE, 3), kit.node(single, 1));
                 })
                 .thenExecuteAfter(200, () -> {
-                    for (BlockPos motor : new BlockPos[]{delta, high, healthy})
+                    for (BlockPos motor : new BlockPos[]{star, high, healthy})
                         helper.assertTrue(!kit.motor(motor).overvoltage && !kit.motor(motor).burnt && kit.motor(motor).heat() < 0.6, "heat " + kit.motor(motor).heat());
                     helper.assertTrue(kit.motor(single).overvoltage, "398 V are fine for a motor for 230 V");
                     volts(kit, 1000);
                 })
                 .thenExecuteAfter(500, () -> {
-                    helper.assertTrue(kit.motor(delta).burnt, "delta at 1000 V: heat " + kit.motor(delta).heat());
+                    helper.assertTrue(kit.motor(star).burnt, "star at 1000 V: heat " + kit.motor(star).heat());
                     helper.assertTrue(kit.motor(high).burnt, "690 V motor at 1000 V: heat " + kit.motor(high).heat());
                     helper.assertTrue(kit.motor(single).burnt, "single phase motor at 577 V: heat " + kit.motor(single).heat());
                     helper.assertFalse(kit.motor(healthy).burnt, "burns at 230 V");

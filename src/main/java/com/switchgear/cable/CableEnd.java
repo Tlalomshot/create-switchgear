@@ -6,7 +6,7 @@ import com.george_vi.electroenergetics.devices.device.DevicesSavedData;
 import com.george_vi.electroenergetics.foundation.nodes.InWorldNode;
 import net.minecraft.server.level.ServerLevel;
 
-/** Something a five core cable can be connected to. */
+/** Something a cable can be connected to. */
 public interface CableEnd {
     /** L1, L2, L3, N, PE */
     int CORES = 5;

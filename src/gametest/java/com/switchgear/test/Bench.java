@@ -86,7 +86,7 @@ class Bench {
 
     ItemInteractionResult use(BlockPos pos, ItemStack stack) {
         BlockPos abs = helper.absolutePos(pos);
-        BlockHitResult hit = new BlockHitResult(Vec3.atLowerCornerOf(abs).add(0.45, 0.5, 11 / 16d), Direction.NORTH, abs, false);
+        BlockHitResult hit = new BlockHitResult(Vec3.atLowerCornerOf(abs).add(0.45, 0.505, 11 / 16d), Direction.NORTH, abs, false);
         return helper.getLevel().getBlockState(abs).useItemOn(stack, helper.getLevel(), player, InteractionHand.MAIN_HAND, hit);
     }
 

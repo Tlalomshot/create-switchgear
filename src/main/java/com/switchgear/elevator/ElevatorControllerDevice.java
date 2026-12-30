@@ -56,6 +56,13 @@ public class ElevatorControllerDevice extends PanelDevice {
     public final Pole[] contacts = {new Pole(1, 5), new Pole(0, 4)};
     public final ElevatorQueue queue = new ElevatorQueue();
     private ElevatorColumn.ColumnCoords column;
+    /** Whether the player chose this elevator, or it has worked with it. A copy out of a schematic still knows the one of the original. */
+    private boolean sure;
+    /** Whether the column was moved together with this copy. */
+    private boolean moved;
+    /** [ticks] without a car. When a world loads, the car comes a bit later. */
+    private int empty;
+    private static final int PATIENCE = 60;
     private AbstractContraptionEntity car;
     /** Where the car was sent. Something else as target of the elevator is a call that did not come from here. */
     private Integer commanded;
@@ -76,6 +83,11 @@ public class ElevatorControllerDevice extends PanelDevice {
     public ElevatorControllerDevice(PanelAttachmentType type) {
         super(type, "elevator_controller", new String[]{"arrive_1", "run_1", "elevator_stop", "l_plus", "arrive_2", "run_2", "elevator_recall", "m"},
                 new int[]{WAITS.length}, new int[]{2}, 1);
+    }
+
+    /** @return the elevator it belongs to, or null */
+    public ElevatorColumn.ColumnCoords column() {
+        return column;
     }
 
     public boolean running() {
@@ -137,22 +149,35 @@ public class ElevatorControllerDevice extends PanelDevice {
             return;
         }
         boolean search = level.getGameTime() % 20 == 0;
+        empty = car == null ? empty + 1 : 0;
+        if (search && !sure && empty > PATIENCE) {
+            // The own shaft of a copy may come later than its panel, so it keeps looking.
+            boolean fits = moved && column != null && ElevatorColumn.get(level, column) != null && Elevators.isFree(level, column, this);
+            ElevatorColumn.ColumnCoords closest = fits ? null : Elevators.shaftAt(level, pos, this);
+            if (closest != null)
+                column = closest;
+        }
         if (column == null && search)
-            column = Elevators.shaftAt(level, pos);
-        ElevatorColumn shaft = column == null ? null : ElevatorColumn.get(level, column);
+            column = Elevators.shaftAt(level, pos, this);        ElevatorColumn shaft = column == null ? null : ElevatorColumn.get(level, column);
         if (shaft != null && (car == null || !car.isAlive()) && (search || car != null))
             car = Elevators.car(level, column);
         if (shaft == null || car == null || !(car.getContraption() instanceof ElevatorContraption elevator)) {
             idle(State.NO_ELEVATOR);
             // It may have been torn down, and another one is close.
-            if (shaft == null && search)
+            if (shaft == null && search) {
                 column = null;
+                sure = false;
+            }
             return;
         }
         if (!Elevators.claim(level, column, this)) {
             queue.clear();
             idle(State.OCCUPIED);
             return;
+        }
+        if (!sure) {
+            sure = true;
+            markChanged();
         }
         seen = level.getGameTime();
 
@@ -255,14 +280,18 @@ public class ElevatorControllerDevice extends PanelDevice {
     public void onInserted(ItemStack stack, Player player, InteractionHand hand, BlockHitResult hitResult) {
         super.onInserted(stack, player, hand, hitResult);
         BlockPos contact = stack.get(Switchgear.ELEVATOR_CONTACT.get());
-        if (contact != null && level.isLoaded(contact))
+        if (contact != null && level.isLoaded(contact)) {
             column = ElevatorContactBlock.getColumnCoords(level, contact);
+            sure = true;
+        }
     }
 
     @Override
     protected void save(CompoundTag tag) {
         if (column != null)
             tag.put("Column", column.write());
+        if (sure)
+            tag.putLong("At", pos.asLong());
         tag.put("Queue", queue.write());
         if (commanded != null)
             tag.putInt("Commanded", commanded);
@@ -280,6 +309,11 @@ public class ElevatorControllerDevice extends PanelDevice {
     @Override
     protected void load(CompoundTag tag) {
         column = tag.contains("Column") ? ElevatorColumn.ColumnCoords.read(tag.getCompound("Column")) : null;
+        BlockPos at = tag.contains("At") ? BlockPos.of(tag.getLong("At")) : null;
+        sure = column != null && pos.equals(at);
+        moved = column != null && at != null && !sure;
+        if (moved)
+            column = new ElevatorColumn.ColumnCoords(column.x() + pos.getX() - at.getX(), column.z() + pos.getZ() - at.getZ(), column.side());
         queue.read(tag.getCompound("Queue"));
         commanded = tag.contains("Commanded") ? tag.getInt("Commanded") : null;
         travelling = tag.getBoolean("Travelling");

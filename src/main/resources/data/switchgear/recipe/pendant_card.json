@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","pattern":["TDT","CRC"],"key":{"T":{"item":"create:electron_tube"},"D":{"item":"minecraft:redstone"},"C":{"item":"electroenergetics:connector"},"R":{"item":"switchgear:aux_relay_24v"}},"result":{"id":"switchgear:pendant_card","count":1}}

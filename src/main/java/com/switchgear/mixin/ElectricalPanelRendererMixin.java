@@ -3,6 +3,7 @@ package com.switchgear.mixin;
 import com.switchgear.client.JoinedPanelModel;
 import com.switchgear.client.PanoPartialModels;
 import com.switchgear.rail.DinRail;
+import com.switchgear.rail.HalfHeightType;
 import com.george_vi.electroenergetics.content.electrical_panel.ElectricalPanelBlock;
 import com.george_vi.electroenergetics.content.electrical_panel.ElectricalPanelBlockEntity;
 import com.george_vi.electroenergetics.content.electrical_panel.ElectricalPanelRenderer;
@@ -30,8 +31,23 @@ public class ElectricalPanelRendererMixin {
         int open = JoinedPanelModel.refresh(panel);
         if (panel.getBlockState().getBlock() instanceof com.switchgear.home.HomePanelBlock block)
             com.switchgear.client.HomePanelDoor.render(panel, block, partialTicks, ms, buffer, light);
+        com.switchgear.client.WireDucts.render(panel, ms, buffer, light);
         if (!DinRail.isIn(panel))
             return;
+        if (!HalfHeightType.isIn(panel)) {
+            switchgear$rail(panel, ms, buffer, light, open);
+            return;
+        }
+        for (int side = -1; side <= 1; side += 2) {
+            ms.pushPose();
+            ms.translate(0, side * HalfHeightType.OFFSET, 0);
+            switchgear$rail(panel, ms, buffer, light, open);
+            ms.popPose();
+        }
+    }
+
+    @Unique
+    private static void switchgear$rail(ElectricalPanelBlockEntity panel, PoseStack ms, MultiBufferSource buffer, int light, int open) {
         switchgear$part(PanoPartialModels.DIN_RAIL, panel, ms, buffer, light);
         // On to the rail of the next panel, where the wall was.
         if ((open & JoinedPanelModel.LEFT) != 0)

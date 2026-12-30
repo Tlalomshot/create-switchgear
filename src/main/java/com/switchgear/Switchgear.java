@@ -12,7 +12,11 @@ import com.switchgear.contactor.ContactorItem;
 import com.switchgear.contactor.ContactorSize;
 import com.switchgear.device.AuxRelayDevice;
 import com.switchgear.device.BreakerDevice;
+import com.switchgear.cable.SlimCableEntryDevice;
 import com.switchgear.device.CableDuctDevice;
+import com.switchgear.device.SlimConnectorDevice;
+import com.switchgear.duct.WireDuctDevice;
+import com.switchgear.rail.HalfHeightType;
 import com.switchgear.device.CapacitorDevice;
 import com.switchgear.device.ConnectorDevice;
 import com.switchgear.device.ControlDevice;
@@ -174,6 +178,9 @@ public class Switchgear {
     /** Index into {@link com.switchgear.socket.SocketStyle}. */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> SOCKET_STYLE =
             COMPONENTS.registerComponentType("socket_style", b -> b.persistent(Codec.INT).networkSynchronized(ByteBufCodecs.VAR_INT));
+    /** Index into {@link com.switchgear.light.HomeStyle}. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> HOME_STYLE =
+            COMPONENTS.registerComponentType("home_style", b -> b.persistent(Codec.INT).networkSynchronized(ByteBufCodecs.VAR_INT));
     /** Index into {@link com.switchgear.motor.MotorStyle}. */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> MOTOR_STYLE =
             COMPONENTS.registerComponentType("motor_style", b -> b.persistent(Codec.INT).networkSynchronized(ByteBufCodecs.VAR_INT));
@@ -189,7 +196,7 @@ public class Switchgear {
     /** One for every output, from before 0.29. They still work, but cannot be crafted and are not in the creative tab. */
     public static final Map<UpsDevice.Kind, DeferredItem<Item>> OLD_UPS = new EnumMap<>(UpsDevice.Kind.class);
     /** Devices that nobody needs any more. Those that are in a panel still work, but there are no new ones. */
-    public static final java.util.Set<String> RETIRED = java.util.Set.of("aux_relay_220v", "smps_12v", "smps_36v", "smps_48v", "transformer_220_12", "transformer_220_24", "transformer_220_36", "transformer_220_48",
+    public static final java.util.Set<String> RETIRED = java.util.Set.of("aux_relay_220v", "smps_12v", "smps_36v", "smps_48v", "transformer_220_12", "transformer_220_36", "transformer_220_48",
             "transformer_380_12", "transformer_380_36", "transformer_380_48", "transformer_380_120", "fan_dc_12v", "fan_dc_36v", "fan_dc_48v");
 
     public static boolean isRetired(Item item) {
@@ -245,6 +252,10 @@ public class Switchgear {
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<Boolean>> DIN_RAIL = DATA.register("din_rail",
             () -> AttachmentType.builder(() -> false).serialize(Codec.BOOL).build());
     public static final DeferredItem<DinRailItem> DIN_RAIL_ITEM = ITEMS.register("din_rail", () -> new DinRailItem(new Item.Properties()));
+    /** The bits of {@link com.switchgear.duct.Edge} where a panel has a wire duct. */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Integer>> WIRE_DUCTS = DATA.register("wire_ducts",
+            () -> AttachmentType.builder(() -> 0).serialize(Codec.INT).build());
+    public static final DeferredItem<com.switchgear.duct.WireDuctItem> WIRE_DUCT = ITEMS.register("wire_duct", () -> new com.switchgear.duct.WireDuctItem(new Item.Properties()));
     public static final DeferredItem<CombBusbarItem> COMB_BUSBAR = ITEMS.register("comb_busbar", () -> new CombBusbarItem(new Item.Properties()));
 
     public static final DeferredBlock<ThreePhaseSourceBlock> SOURCE = BLOCKS.register("creative_three_phase_source",
@@ -353,19 +364,69 @@ public class Switchgear {
     // ---- panels for homes
     public static final Map<com.switchgear.home.HomePanelKind, DeferredBlock<com.switchgear.home.HomePanelBlock>> HOME_PANELS = new EnumMap<>(com.switchgear.home.HomePanelKind.class);
 
+    // ---- lamps and light switches
+    public static final Map<com.switchgear.light.LampKind, DeferredBlock<com.switchgear.light.LampBlock>> LAMPS = new EnumMap<>(com.switchgear.light.LampKind.class);
+    public static final Map<com.switchgear.light.LampKind, DeferredHolder<SimulatedDeviceType<?>, SimulatedDeviceType<com.switchgear.light.LampDevice>>> LAMP_DEVICES = new EnumMap<>(com.switchgear.light.LampKind.class);
+    public static final DeferredBlock<com.switchgear.light.LampTopBlock> FLOOR_LAMP_TOP = BLOCKS.register("floor_lamp_top", () -> new com.switchgear.light.LampTopBlock(
+            homeProperties().noLootTable().lightLevel(state -> state.getValue(com.switchgear.light.LampBlock.LIGHT))));
+    public static final Map<com.switchgear.light.SwitchKind, DeferredBlock<com.switchgear.light.LightSwitchBlock>> LIGHT_SWITCHES = new EnumMap<>(com.switchgear.light.SwitchKind.class);
+    public static final Map<com.switchgear.light.SwitchKind, DeferredHolder<SimulatedDeviceType<?>, SimulatedDeviceType<com.switchgear.light.LightSwitchDevice>>> SWITCH_DEVICES = new EnumMap<>(com.switchgear.light.SwitchKind.class);
+
+    /** No tool is needed to move a lamp. */
+    private static BlockBehaviour.Properties homeProperties() {
+        return BlockBehaviour.Properties.of().strength(0.4f).sound(SoundType.LANTERN).noOcclusion().pushReaction(PushReaction.BLOCK);
+    }
+
     // ---- standing cabinet
     public static final DeferredBlock<CabinetBaseBlock> CABINET_BASE = BLOCKS.register("cabinet_base", () -> new CabinetBaseBlock(motorProperties()));
     public static final DeferredItem<CabinetModuleItem> CABINET_MODULE = ITEMS.register("cabinet_module", () -> new CabinetModuleItem(new Item.Properties()));
     public static final DeferredItem<com.switchgear.motor.EncoderItem> ENCODER = ITEMS.register("encoder", () -> new com.switchgear.motor.EncoderItem(new Item.Properties()));
+    public static final DeferredItem<com.switchgear.motor.MotorAddonItem> MOTOR_FAN = ITEMS.register("motor_fan", () -> new com.switchgear.motor.MotorAddonItem(new Item.Properties(), com.switchgear.motor.MotorAddon.FAN));
+    public static final DeferredItem<com.switchgear.motor.MotorAddonItem> MOTOR_SENSOR = ITEMS.register("motor_sensor", () -> new com.switchgear.motor.MotorAddonItem(new Item.Properties(), com.switchgear.motor.MotorAddon.SENSOR));
     public static final DeferredItem<com.switchgear.guide.GuideItem> WIRING_GUIDE = ITEMS.register("wiring_guide", () -> new com.switchgear.guide.GuideItem(new Item.Properties().stacksTo(1)));
+    /** The panel whose card a pendant talks to, and the hook that a control in the hand belongs to. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<net.minecraft.core.BlockPos>> PENDANT_CARD = COMPONENTS.registerComponentType(
+            "pendant_card", b -> b.persistent(net.minecraft.core.BlockPos.CODEC).networkSynchronized(net.minecraft.core.BlockPos.STREAM_CODEC));
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<net.minecraft.core.BlockPos>> PENDANT_HOME = COMPONENTS.registerComponentType(
+            "pendant_home", b -> b.persistent(net.minecraft.core.BlockPos.CODEC).networkSynchronized(net.minecraft.core.BlockPos.STREAM_CODEC));
+    public static final DeferredBlock<com.switchgear.pendant.PendantBlock> PENDANT = BLOCKS.register("pendant_control", () -> new com.switchgear.pendant.PendantBlock(
+            net.minecraft.world.level.block.state.BlockBehaviour.Properties.of().strength(1).sound(net.minecraft.world.level.block.SoundType.METAL).noOcclusion()));
+    public static final DeferredBlock<com.switchgear.pendant.PendantCableBlock> PENDANT_CABLE = BLOCKS.register("pendant_cable", () -> new com.switchgear.pendant.PendantCableBlock(
+            net.minecraft.world.level.block.state.BlockBehaviour.Properties.of().strength(1).sound(net.minecraft.world.level.block.SoundType.WOOL).noOcclusion().noLootTable()));
+    public static final DeferredItem<com.switchgear.pendant.PendantItem> PENDANT_ITEM = ITEMS.register("pendant_control", () -> new com.switchgear.pendant.PendantItem(PENDANT.get(), new Item.Properties()));
+    /** Only in the hand of the one who uses a pendant. */
+    public static final DeferredItem<com.switchgear.pendant.PendantRemoteItem> PENDANT_REMOTE = ITEMS.register("pendant_remote", () -> new com.switchgear.pendant.PendantRemoteItem(new Item.Properties().stacksTo(1)));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.switchgear.pendant.PendantBlockEntity>> PENDANT_BLOCK_ENTITY = BLOCK_ENTITIES.register(
+            "pendant_control", () -> BlockEntityType.Builder.of(Switchgear::newPendant, PENDANT.get()).build(null));
+
+    private static com.switchgear.pendant.PendantBlockEntity newPendant(net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.state.BlockState state) {
+        return new com.switchgear.pendant.PendantBlockEntity(PENDANT_BLOCK_ENTITY.get(), pos, state);
+    }
+
+    /** What the next tag says. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<String>> TAG_TEXT = COMPONENTS.registerComponentType(
+            "tag_text", b -> b.persistent(Codec.STRING).networkSynchronized(ByteBufCodecs.STRING_UTF8));
+    public static final DeferredItem<com.switchgear.wiretag.WireTagItem> WIRE_TAG_WHITE = ITEMS.register("wire_tag_white", () -> new com.switchgear.wiretag.WireTagItem(new Item.Properties(), false));
+    public static final DeferredItem<com.switchgear.wiretag.WireTagItem> WIRE_TAG_YELLOW = ITEMS.register("wire_tag_yellow", () -> new com.switchgear.wiretag.WireTagItem(new Item.Properties(), true));
+
     public static final DeferredItem<PhaseMarkerItem> PHASE_MARKER = ITEMS.register("phase_marker", () -> new PhaseMarkerItem(new Item.Properties().stacksTo(1)));
 
     /** Mounted on doors. */
     public static final Map<FanKind, DeferredItem<FanItem>> FANS = new EnumMap<>(FanKind.class);
 
     public static final DeferredItem<com.switchgear.cable.CopperBusItem> COPPER_BUS_SPOOL = ITEMS.register("copper_bus_spool", () -> new com.switchgear.cable.CopperBusItem(new Item.Properties()));
-    public static final DeferredItem<Item> CABLE_PIECE = ITEMS.registerSimpleItem("five_core_cable");
-    public static final DeferredItem<CableSpoolItem> CABLE_SPOOL = ITEMS.register("five_core_cable_spool", () -> new CableSpoolItem(new Item.Properties()));
+    public static final Map<com.switchgear.cable.CableKind, DeferredItem<Item>> CABLE_PIECES = new EnumMap<>(com.switchgear.cable.CableKind.class);
+    public static final Map<com.switchgear.cable.CableKind, DeferredItem<CableSpoolItem>> CABLE_SPOOLS = new EnumMap<>(com.switchgear.cable.CableKind.class);
+
+    static {
+        for (com.switchgear.cable.CableKind kind : com.switchgear.cable.CableKind.values()) {
+            CABLE_PIECES.put(kind, ITEMS.registerSimpleItem(kind.id + "_cable"));
+            CABLE_SPOOLS.put(kind, ITEMS.register(kind.id + "_cable_spool", () -> new CableSpoolItem(new Item.Properties(), kind)));
+        }
+    }
+
+    public static final DeferredItem<Item> CABLE_PIECE = CABLE_PIECES.get(com.switchgear.cable.CableKind.FIVE);
+    public static final DeferredItem<CableSpoolItem> CABLE_SPOOL = CABLE_SPOOLS.get(com.switchgear.cable.CableKind.FIVE);
 
     /** Terminals of the machine that were clicked so far, in the order of the cores. */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<List<Integer>>> PLUG_NODES = COMPONENTS.registerComponentType(
@@ -409,6 +470,12 @@ public class Switchgear {
         ATTACHMENTS.register(id, () -> new ThirdWidthType(factory::apply, item));
     }
 
+    private static void slimDevice(String id, Function<PanelAttachmentType, PanelAttachment> factory, int[] top, int[] bottom) {
+        DeferredItem<Item> item = ITEMS.registerSimpleItem(id);
+        DEVICES.put(id, item);
+        ATTACHMENTS.register(id, () -> new HalfHeightType(factory::apply, item, top, bottom));
+    }
+
     private static void halfDevice(String id, Function<PanelAttachmentType, PanelAttachment> factory) {
         DeferredItem<Item> item = ITEMS.registerSimpleItem(id);
         DEVICES.put(id, item);
@@ -437,6 +504,10 @@ public class Switchgear {
             device(kind.id, type -> new ThreePhaseTransformerDevice(type, kind), PanelAttachmentMode.FULL_QUAD);
         device("cable_duct", CableDuctDevice::new, PanelAttachmentMode.FULL_QUAD);
         device("cable_entry", CableEntryDevice::new, PanelAttachmentMode.FULL_TRIPLE);
+        slimDevice(SlimConnectorDevice.TERMINALS, type -> new SlimConnectorDevice(type, false), SlimConnectorDevice.COLUMNS, SlimConnectorDevice.COLUMNS);
+        slimDevice(SlimConnectorDevice.BUSBAR, type -> new SlimConnectorDevice(type, true), SlimConnectorDevice.COLUMNS, SlimConnectorDevice.COLUMNS);
+        slimDevice(SlimCableEntryDevice.ID, SlimCableEntryDevice::new, SlimCableEntryDevice.TOP, SlimCableEntryDevice.BOTTOM);
+        ATTACHMENTS.register("wire_duct", () -> new PanelAttachmentType(WireDuctDevice::new, WIRE_DUCT, PanelAttachmentMode.HALF_NONE));
         for (FanKind kind : FanKind.values())
             FANS.put(kind, ITEMS.register(kind.id, () -> new FanItem(new Item.Properties(), kind)));
         for (com.switchgear.home.HomePanelKind kind : com.switchgear.home.HomePanelKind.values()) {
@@ -453,6 +524,22 @@ public class Switchgear {
             SOCKET_DEVICES.put(kind, SIMULATED_DEVICES.register("socket_" + kind.id, () -> new SimulatedDeviceType<>(rl("socket_" + kind.id),
                     (type, level, pos, data) -> kind == SocketKind.GFCI ? new com.switchgear.socket.GfciDevice(level, pos, data, type) : new SocketDevice(level, pos, data, type, kind))));
         }
+        for (com.switchgear.light.LampKind kind : com.switchgear.light.LampKind.values()) {
+            // A standing one shines from its upper half.
+            DeferredBlock<com.switchgear.light.LampBlock> block = BLOCKS.register(kind.id, () -> new com.switchgear.light.LampBlock(homeProperties().lightLevel(state ->
+                    kind == com.switchgear.light.LampKind.FLOOR ? 0 : state.getValue(com.switchgear.light.LampBlock.LIGHT)), kind));
+            LAMPS.put(kind, block);
+            ITEMS.registerSimpleBlockItem(block);
+            LAMP_DEVICES.put(kind, SIMULATED_DEVICES.register(kind.id, () -> new SimulatedDeviceType<>(rl(kind.id),
+                    (type, level, pos, data) -> new com.switchgear.light.LampDevice(level, pos, data, type, kind))));
+        }
+        for (com.switchgear.light.SwitchKind kind : com.switchgear.light.SwitchKind.values()) {
+            DeferredBlock<com.switchgear.light.LightSwitchBlock> block = BLOCKS.register(kind.id, () -> new com.switchgear.light.LightSwitchBlock(homeProperties(), kind));
+            LIGHT_SWITCHES.put(kind, block);
+            ITEMS.registerSimpleBlockItem(block);
+            SWITCH_DEVICES.put(kind, SIMULATED_DEVICES.register(kind.id, () -> new SimulatedDeviceType<>(rl(kind.id),
+                    (type, level, pos, data) -> new com.switchgear.light.LightSwitchDevice(level, pos, data, type, kind))));
+        }
         device("aux_relay_24v", type -> new AuxRelayDevice(type, "aux_relay_24v", 24), PanelAttachmentMode.FULL_QUAD);
         device("aux_relay_220v", type -> new AuxRelayDevice(type, "aux_relay_220v", 230), PanelAttachmentMode.FULL_QUAD);
         device("soft_starter", type -> new SoftStarterDevice(type, false), PanelAttachmentMode.FULL_QUAD);
@@ -461,6 +548,7 @@ public class Switchgear {
             device(size.id, type -> new InverterDevice(type, size), PanelAttachmentMode.FULL_QUAD);
         device("servo_drive", ServoDriveDevice::new, PanelAttachmentMode.FULL_QUAD);
         device("speed_relay", com.switchgear.device.SpeedRelayDevice::new, PanelAttachmentMode.FULL_QUAD);
+        device("thermistor_relay", com.switchgear.device.ThermistorRelayDevice::new, PanelAttachmentMode.FULL_QUAD);
         device("time_relay", TimeRelayDevice::new, PanelAttachmentMode.FULL_QUAD);
         device("phase_relay", PhaseRelayDevice::new, PanelAttachmentMode.FULL_QUAD);
         device("surge_arrester", SurgeArresterDevice::new, PanelAttachmentMode.FULL_QUAD);
@@ -471,6 +559,7 @@ public class Switchgear {
         DeferredItem<Item> elevator = ITEMS.register("elevator_controller", () -> new com.switchgear.elevator.ElevatorControllerItem(new Item.Properties()));
         DEVICES.put("elevator_controller", elevator);
         ATTACHMENTS.register("elevator_controller", () -> new PanelAttachmentType(com.switchgear.elevator.ElevatorControllerDevice::new, elevator, PanelAttachmentMode.FULL_QUAD));
+        device(com.switchgear.pendant.PendantCardDevice.ID, com.switchgear.pendant.PendantCardDevice::new, PanelAttachmentMode.FULL_QUAD);
         halfDevice("thermostat", ThermostatDevice::new);
         halfDevice("bridge_rectifier", com.switchgear.device.RectifierDevice::new);
         device(UpsDevice.ID, type -> new UpsDevice(type, UpsDevice.NEW_ITEM), PanelAttachmentMode.FULL_QUAD);
@@ -561,6 +650,15 @@ public class Switchgear {
             if (event.getLevel() instanceof net.minecraft.server.level.ServerLevel level)
                 com.switchgear.cable.SplitCables.tick(level);
         });
+        NeoForge.EVENT_BUS.addListener((LevelTickEvent.Post event) -> {
+            if (event.getLevel() instanceof ServerLevel level)
+                com.switchgear.wiretag.WireTags.tick(level);
+        });
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent event) -> sendTags(event.getEntity()));
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerChangedDimensionEvent event) -> sendTags(event.getEntity()));
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerRespawnEvent event) -> sendTags(event.getEntity()));
+        NeoForge.EVENT_BUS.addListener(com.switchgear.duct.PanelDucts::onUse);
+        NeoForge.EVENT_BUS.addListener(com.switchgear.duct.PanelDucts::onDrops);
         NeoForge.EVENT_BUS.addListener(DinRail::onUse);
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGH, com.switchgear.door.DoorFrame::onUse);
         NeoForge.EVENT_BUS.addListener(com.switchgear.rail.PanelAim::onUse);
@@ -578,12 +676,22 @@ public class Switchgear {
         TABS.register(bus);
         bus.addListener((RegisterPayloadHandlersEvent event) -> event.registrar("1")
                 .playToServer(PlcProgramPayload.TYPE, PlcProgramPayload.CODEC, PlcProgramPayload::handle)
+                .playToServer(com.switchgear.plc.PlcWatchPayload.TYPE, com.switchgear.plc.PlcWatchPayload.CODEC, com.switchgear.plc.PlcWatchPayload::handle)
+                .playToClient(com.switchgear.plc.PlcLivePayload.TYPE, com.switchgear.plc.PlcLivePayload.CODEC, com.switchgear.plc.PlcLivePayload::handle)
                 .playToServer(com.switchgear.slider.SliderPayload.TYPE, com.switchgear.slider.SliderPayload.CODEC, com.switchgear.slider.SliderPayload::handle)
                 .playToServer(com.switchgear.variant.VariantPayload.TYPE, com.switchgear.variant.VariantPayload.CODEC, com.switchgear.variant.VariantPayload::handle)
                 .playToServer(com.switchgear.variant.StylePayload.TYPE, com.switchgear.variant.StylePayload.CODEC, com.switchgear.variant.StylePayload::handle)
-                .playToServer(com.switchgear.guide.GuidePayload.TYPE, com.switchgear.guide.GuidePayload.CODEC, com.switchgear.guide.GuidePayload::handle));
+                .playToServer(com.switchgear.guide.GuidePayload.TYPE, com.switchgear.guide.GuidePayload.CODEC, com.switchgear.guide.GuidePayload::handle)
+                .playToServer(com.switchgear.pendant.PendantPayload.TYPE, com.switchgear.pendant.PendantPayload.CODEC, com.switchgear.pendant.PendantPayload::handle)
+                .playToServer(com.switchgear.wiretag.WireTagTextPayload.TYPE, com.switchgear.wiretag.WireTagTextPayload.CODEC, com.switchgear.wiretag.WireTagTextPayload::handle)
+                .playToClient(com.switchgear.wiretag.WireTagsPayload.TYPE, com.switchgear.wiretag.WireTagsPayload.CODEC, com.switchgear.wiretag.WireTagsPayload::handle));
         if (dist == Dist.CLIENT)
             PanoClient.init(bus);
+    }
+
+    private static void sendTags(net.minecraft.world.entity.player.Player player) {
+        if (player instanceof net.minecraft.server.level.ServerPlayer server)
+            com.switchgear.wiretag.WireTags.send(server);
     }
 
     /** Worlds from before 0.20 have everything under the old name of this mod. */

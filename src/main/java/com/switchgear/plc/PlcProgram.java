@@ -23,13 +23,14 @@ public final class PlcProgram {
     public static final int OUTPUTS = 9;
     public static final int OWN = 3;
     public static final int KEYS = 4;
+    private static final char[] GROUPS = {'I', 'Q', 'H', 'M', 'T', 'C'};
     private static final int NAME_LENGTH = 10;
     private static final Pattern NAME = Pattern.compile("\\b([HC])([1-8])\\s*:\\s*([^,;]+)");
     public static final int MARKERS = 8;
     public static final int MAX_LENGTH = 2000;
     private static final int MAX_LINES = 60;
     private static final int MAX_DEPTH = 40;
-    private static final Pattern TOKEN = Pattern.compile("\\s*(\\d+(?:\\.\\d+)?|[A-Z_][A-Z_0-9]*|[()=,!&|^])");
+    static final Pattern TOKEN = Pattern.compile("\\s*(\\d+(?:\\.\\d+)?|[A-Z_][A-Z_0-9]*|[()=,!&|^])");
     private static final Pattern VARIABLE = Pattern.compile("([IQMTCH])(\\d)");
 
     /** Values that live from one tick to the next. */
@@ -57,6 +58,46 @@ public final class PlcProgram {
                 case 'T' -> timers;
                 default -> counters;
             };
+        }
+
+        /** @param number counted from 1, like in the program */
+        public boolean get(char name, int number) {
+            return group(name)[number - 1];
+        }
+
+        /** [ticks] of a timer */
+        public int ticks(int number) {
+            return ticks[number - 1];
+        }
+
+        public int count(int number) {
+            return counts[number - 1];
+        }
+
+        /** Everything that the window of the program shows. */
+        List<Integer> live() {
+            List<Integer> out = new ArrayList<>();
+            for (char name : GROUPS)
+                for (boolean value : group(name))
+                    out.add(value ? 1 : 0);
+            for (int i = 0; i < MARKERS; i++) {
+                out.add(ticks[i]);
+                out.add(counts[i]);
+            }
+            return out;
+        }
+
+        public void showLive(List<Integer> values) {
+            var next = values.iterator();
+            for (char name : GROUPS) {
+                boolean[] group = group(name);
+                for (int i = 0; i < group.length && next.hasNext(); i++)
+                    group[i] = next.next() != 0;
+            }
+            for (int i = 0; i < MARKERS; i++) {
+                ticks[i] = next.hasNext() ? next.next() : 0;
+                counts[i] = next.hasNext() ? next.next() : 0;
+            }
         }
 
         private boolean[][] flags() {
@@ -158,7 +199,7 @@ public final class PlcProgram {
     }
 
     /** Upper case without comments and Turkish letters. */
-    private static String normalize(String text) {
+    static String normalize(String text) {
         int comment = text.indexOf('#');
         if (comment >= 0)
             text = text.substring(0, comment);
@@ -365,10 +406,14 @@ public final class PlcProgram {
         }
     }
 
+    /** How many there are of a kind of address. */
+    public static int size(char name) {
+        return name == 'I' ? INPUTS : name == 'Q' ? OUTPUTS : name == 'H' ? KEYS : MARKERS;
+    }
+
     private int index(char name, String token) throws PlcException {
         int index = token.charAt(1) - '1';
-        int size = name == 'I' ? INPUTS : name == 'Q' ? OUTPUTS : name == 'H' ? KEYS : MARKERS;
-        if (index < 0 || index >= size)
+        if (index < 0 || index >= size(name))
             throw error("range", token);
         return index;
     }

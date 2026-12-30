@@ -4,6 +4,7 @@ import com.george_vi.electroenergetics.foundation.nodes.InWorldNode;
 import com.george_vi.electroenergetics.simulation.BridgeCollector;
 import com.george_vi.electroenergetics.simulation.electrical_properties.ElectricalProperties;
 import com.george_vi.electroenergetics.simulation.electrical_properties.MicroTickingElectricalProperties;
+import com.switchgear.compat.Cee;
 
 /**
  * The magnetizing current of a motor, or the current of a capacitor bank. The simulation has too few samples in a period
@@ -129,7 +130,7 @@ public class ReactiveLoad {
         @Override
         public void tick(double[] allVoltages, int microTick, int totalMicroTicks, int n1, int n2) {
             int s = Math.min(microTick, expected.length - 1);
-            currentSource = siemens * lagging[s] - hold * expected[s] * stiffness * Math.abs(siemens);
+            currentSource = Cee.source(siemens * lagging[s] - hold * expected[s] * stiffness * Math.abs(siemens));
         }
     }
 }

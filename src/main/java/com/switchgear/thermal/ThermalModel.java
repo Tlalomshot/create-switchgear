@@ -30,8 +30,13 @@ public class ThermalModel {
     }
 
     public void tick(double current, double setting) {
+        tick(current, setting, 1);
+    }
+
+    /** @param cooling how much faster than usual the heat leaves */
+    public void tick(double current, double setting, double cooling) {
         double load = Math.min(Math.abs(current) / setting, maxLoad);
-        heat += (load * load - heat) / timeConstant;
+        heat += (load * load - heat * cooling) / timeConstant;
     }
 
     public void coolDown() {

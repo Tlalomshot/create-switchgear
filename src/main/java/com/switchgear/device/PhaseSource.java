@@ -1,6 +1,7 @@
 package com.switchgear.device;
 
 import com.george_vi.electroenergetics.simulation.electrical_properties.MicroTickingElectricalProperties;
+import com.switchgear.compat.Cee;
 
 /** One output phase of the frequency converter: a sine wave behind a small resistance. */
 public class PhaseSource extends MicroTickingElectricalProperties {
@@ -28,7 +29,7 @@ public class PhaseSource extends MicroTickingElectricalProperties {
 
     @Override
     public void tick(double[] allVoltages, int microTick, int totalMicroTicks, int n1, int n2) {
-        // A positive current source raises the second node, but the output is the first one.
-        currentSource = -volts(microTick, totalMicroTicks) / resistance;
+        // The output is the first node.
+        currentSource = Cee.source(-volts(microTick, totalMicroTicks) / resistance);
     }
 }

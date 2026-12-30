@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","pattern":["B","S","L"],"key":{"B":{"item":"electroenergetics:bulb"},"S":{"item":"minecraft:stick"},"L":{"item":"electroenergetics:connector"}},"result":{"id":"switchgear:floor_lamp","count":1}}

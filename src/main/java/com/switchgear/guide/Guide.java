@@ -48,7 +48,7 @@ public class Guide {
     }
 
     /** Devices that only pass the current on. Wires may go through them. */
-    private static final String PASSING = "terminal_block|phase_lamps|rcd_.*|line_reactor_.*|cable_duct";
+    private static final String PASSING = "terminal_block(_slim)?|phase_lamps|rcd_.*|line_reactor_.*|cable_duct";
 
     private Guide() {
     }
@@ -231,7 +231,7 @@ public class Guide {
 
     private static void pass(PanelAttachment part, Nets nets) {
         String id = BuiltInRegistries.ITEM.getKey(part.type.item.asItem()).getPath();
-        if (id.equals("busbar"))
+        if (id.matches("busbar(_slim)?"))
             for (int i = 1; i < part.nodes.length; i++)
                 nets.join(part.nodes[0], part.nodes[i]);
         else if (id.matches(PASSING))

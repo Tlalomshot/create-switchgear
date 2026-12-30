@@ -36,6 +36,7 @@ public class PlcShots {
                 for (var attachment : ((ElectricalPanelBlockEntity) mc.level.getBlockEntity(PANEL)).getAttachments())
                     if (attachment instanceof PlcDevice plc)
                         PlcScreen.open(plc);
+                press("switchgear.ladder.text");
             }
             case 70 -> Shots.shot("plc_1");
             case 71 -> press("switchgear.plc.templates");

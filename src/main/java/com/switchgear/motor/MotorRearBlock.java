@@ -102,14 +102,11 @@ public class MotorRearBlock extends DirectionalBlock implements IWrenchable, IPr
 
     @Override
     public InteractionResult onWrenched(BlockState state, UseOnContext context) {
-        // The encoder is at this end.
+        // The encoder and the fan are at this end.
         BlockPos motorPos = motorPos(context.getClickedPos(), state);
         BlockState front = context.getLevel().getBlockState(motorPos);
-        if (motor(context.getLevel(), context.getClickedPos(), state) != null && Encoder.isOn(front)) {
-            if (context.getLevel() instanceof net.minecraft.server.level.ServerLevel server)
-                Encoder.takeOff(server, motorPos, front, context.getPlayer());
+        if (motor(context.getLevel(), context.getClickedPos(), state) != null && MotorAddon.takeOff(context.getLevel(), motorPos, front, context.getPlayer()))
             return InteractionResult.SUCCESS;
-        }
         return InteractionResult.PASS;
     }
 

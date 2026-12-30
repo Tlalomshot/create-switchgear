@@ -28,14 +28,17 @@ import java.util.Optional;
 
 /**
  * Either goes from one cable terminal to another at once, or core by core to any terminals: first all of one end,
- * L1, L2, L3, N and PE, and then the same at the other.
+ * L1, L2, L3, N and PE for one with five cores, and then the same at the other.
  */
 public class CableSpoolItem extends WireSpoolItem {
     /** [blocks] between the terminals of one end */
     private static final double SPREAD = 2;
 
-    public CableSpoolItem(Properties properties) {
-        super(properties, PanoWires.FIVE_CORE);
+    public final CableKind kind;
+
+    public CableSpoolItem(Properties properties, CableKind kind) {
+        super(properties, PanoWires.WHOLE.get(kind));
+        this.kind = kind;
     }
 
     private static CableDraft draft(ItemStack stack) {
@@ -98,8 +101,8 @@ public class CableSpoolItem extends WireSpoolItem {
         }
         if (draft == null) {
             if (end == null)
-                return add(context, server, CableDraft.start(), node);
-            draft = CableDraft.from(node, end.cores());
+                return add(context, server, CableDraft.start(kind), node);
+            draft = CableDraft.from(kind, node, end.cores());
             keep(stack, server, draft);
             say(context, draft, null);
             return InteractionResult.SUCCESS;
@@ -182,9 +185,9 @@ public class CableSpoolItem extends WireSpoolItem {
         if (first.size() < CableDraft.FEWEST)
             return deny(context, "nothing_fits");
         Vec3 a = draft.gland().orElse(first.getFirst()).getPosition(level), b = gland.orElse(second.getFirst()).getPosition(level);
-        if (a == null || b == null || a.distanceTo(b) > PanoWires.FIVE_CORE.get().getMaxLength())
-            return deny(context, "too_long", Math.round(PanoWires.FIVE_CORE.get().getMaxLength()));
-        if (!SplitCables.connect(level, cores, first, second, draft.gland(), gland))
+        if (a == null || b == null || a.distanceTo(b) > PanoWires.WHOLE.get(kind).get().getMaxLength())
+            return deny(context, "too_long", Math.round(PanoWires.WHOLE.get(kind).get().getMaxLength()));
+        if (!SplitCables.connect(level, kind, cores, first, second, draft.gland(), gland))
             return deny(context, "already");
         Player player = context.getPlayer();
         ItemStack stack = context.getItemInHand();
@@ -208,8 +211,8 @@ public class CableSpoolItem extends WireSpoolItem {
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         super.appendHoverText(stack, context, tooltip, flag);
-        tooltip.add(Component.translatable("switchgear.tooltip.cable", Math.round(CableCores.RATED_CURRENT)).withStyle(ChatFormatting.GRAY));
-        tooltip.add(Component.translatable("switchgear.tooltip.cable.ends").withStyle(ChatFormatting.DARK_GRAY));
+        tooltip.add(Component.translatable("switchgear.tooltip.cable" + (kind == CableKind.FIVE ? "" : "." + kind.id), Math.round(CableCores.RATED_CURRENT)).withStyle(ChatFormatting.GRAY));
+        tooltip.add(Component.translatable("switchgear.tooltip.cable.ends", kind.names()).withStyle(ChatFormatting.DARK_GRAY));
         tooltip.add(Component.translatable("switchgear.tooltip.cable.cancel").withStyle(ChatFormatting.DARK_GRAY));
     }
 }

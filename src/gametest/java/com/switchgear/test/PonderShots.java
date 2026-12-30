@@ -41,7 +41,7 @@ public class PonderShots {
             // Only the scenes of one item, if there is little time
             String only = System.getenv("PONDER_ONLY");
             if (only != null)
-                scenes.removeIf(items -> items.stream().noneMatch(id -> id.getPath().equals(only)));
+                scenes.removeIf(items -> items.stream().noneMatch(id -> java.util.List.of(only.split(",")).contains(id.getPath())));
         }
         if (scene >= scenes.size()) {
             finish(mc);
@@ -51,6 +51,11 @@ public class PonderShots {
             ui = PonderUI.of(scenes.get(scene).getFirst());
             mc.setScreen(ui);
             wait = 4;
+            // The second scene of an item that has two
+            if (System.getenv("PONDER_LAST") != null) {
+                ui.keyPressed(mc.options.keyRight.getKey().getValue(), 0, 0);
+                wait = 40;
+            }
             return;
         }
         if (wait-- > 0) {

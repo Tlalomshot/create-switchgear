@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","pattern":["LIL"," B "],"key":{"L":{"item":"electroenergetics:connector"},"I":{"item":"create:iron_sheet"},"B":{"item":"electroenergetics:bulb"}},"result":{"id":"switchgear:ceiling_lamp","count":2}}

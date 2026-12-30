@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","pattern":["Z Z","ZZZ"],"key":{"Z":{"item":"create:zinc_ingot"}},"result":{"id":"switchgear:wire_duct","count":8}}

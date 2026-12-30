@@ -103,6 +103,16 @@ public class FieldBlockEntity extends SmartBlockEntity implements IHaveGoggleInf
         signal = tag.getInt("Signal");
         floor = tag.getString("Floor");
         arrow = tag.getInt("Arrow");
+        FieldDevice device = clientPacket ? null : com.switchgear.compat.Placed.device(this, FieldDevice.class);
+        if (device != null)
+            device.setting = device.kind.settings() == null ? setting : Math.clamp(setting, 0, device.kind.settings().length - 1);
+    }
+
+    /** For a schematic */
+    @Override
+    public void writeSafe(CompoundTag tag, HolderLookup.Provider registries) {
+        super.writeSafe(tag, registries);
+        tag.putInt("Setting", setting);
     }
 
     @Override

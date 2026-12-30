@@ -1,5 +1,6 @@
 package com.switchgear.door;
 
+import com.switchgear.Switchgear;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.DyeColor;
@@ -134,6 +135,42 @@ public class DoorState {
         tag.putBoolean("LampOn", lampOn);
         tag.putInt("Lock", lock);
         return tag;
+    }
+
+    /** What a schematic takes along: everything that is mounted and set, but no damage, no readings and no lock whose key nobody has. */
+    public DoorState asNew() {
+        DoorState copy = new DoorState();
+        copy.read(write());
+        copy.ledBurnt = copy.fanBurnt = copy.lampOn = false;
+        copy.ledBrightness = copy.ledInput = copy.fanSpeed = copy.fanInput = 0;
+        copy.temperature = 25;
+        copy.lowerPressed &= lower != null && lower.latching;
+        copy.upperPressed &= upper != null && upper.latching;
+        java.util.Arrays.fill(copy.meter, 0);
+        copy.hmi = new CompoundTag();
+        copy.lock = 0;
+        return copy;
+    }
+
+    /** @return an item for everything that is mounted and not burnt */
+    public java.util.List<net.minecraft.world.item.ItemStack> fixtures() {
+        java.util.List<net.minecraft.world.item.ItemStack> items = new java.util.ArrayList<>();
+        for (DoorButton button : new DoorButton[]{lower, upper})
+            if (button != null)
+                items.add(Switchgear.DOOR_BUTTONS.get(button).toStack());
+        if (hasMeter)
+            items.add(Switchgear.DOOR_METER.toStack());
+        if (hasHmi)
+            items.add(Switchgear.DOOR_HMI.toStack());
+        if (hasLamp)
+            items.add(Switchgear.CABINET_LAMP.toStack());
+        if (hasSwitch)
+            items.add(Switchgear.DOOR_SWITCH.toStack());
+        if (hasLed && !ledBurnt)
+            items.add(Switchgear.DOOR_LED.toStack());
+        if (fan != null && !fanBurnt)
+            items.add(Switchgear.FANS.get(fan).toStack());
+        return items;
     }
 
     public void read(CompoundTag tag) {

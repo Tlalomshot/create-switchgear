@@ -119,6 +119,8 @@ public class TerminalTests {
             for (PanelAttachment part : kit.device(pos, ElectricalPanelDevice.class).attachments) {
                 if (part == null || part.nodes == null)
                     continue;
+                // Low ones are modelled in the middle.
+                double height = part.type instanceof com.switchgear.rail.HalfHeightType ? part.slot == com.george_vi.electroenergetics.content.electrical_panel.ElectricalPanelSlot.HALF_UPPER ? 3.5 / 16 : -3.5 / 16 : 0;
                 // Narrow devices are drawn at their slot, wherever that is.
                 Map<Integer, double[]> best = null;
                 double lowest = Double.MAX_VALUE;
@@ -126,7 +128,7 @@ public class TerminalTests {
                     Map<Integer, double[]> offsets = new TreeMap<>();
                     double worst = 0;
                     for (int i = 0; i < part.nodes.length; i++) {
-                        double[] d = offset(boxes, block.getNodePosition(helper.getLevel(), abs, state, part.nodes[i].id()), shift, false);
+                        double[] d = offset(boxes, block.getNodePosition(helper.getLevel(), abs, state, part.nodes[i].id()).subtract(0, height, 0), shift, false);
                         offsets.put(i, d);
                         worst = Math.max(worst, Math.hypot(d[0], d[1]));
                     }

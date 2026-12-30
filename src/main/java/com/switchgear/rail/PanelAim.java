@@ -26,7 +26,7 @@ public class PanelAim {
     /** Half of a panel around its middle, without the frame. */
     private static final double MARGIN = 2 / 16d;
 
-    private static Vec3 toModel(Vec3 global, BlockPos pos, Direction facing) {
+    public static Vec3 toModel(Vec3 global, BlockPos pos, Direction facing) {
         return VecHelper.rotateCentered(global.subtract(Vec3.atLowerCornerOf(pos)), facing.toYRot() + 180, Direction.Axis.Y);
     }
 

@@ -64,6 +64,7 @@ class Stage {
         wires = new WireConnectionInstructions(builder);
         TEXTS.put("switchgear.ponder." + id + ".header", new String[]{en, tr});
         scene.title(id, en);
+        scene.addInstruction(ponder -> com.switchgear.client.WireTagClient.SCENE.clear());
         scene.configureBasePlate(1, 0, 5);
         scene.scaleSceneView(1.15f);
         scene.showBasePlate();
@@ -110,6 +111,27 @@ class Stage {
         return panels;
     }
 
+    /** Rows of panels above each other. @return them by row, from the top, and by column, from the left */
+    BlockPos[][] grid(int columns, int rows) {
+        BlockPos[][] panels = new BlockPos[rows][columns];
+        int left = 3 + columns / 2;
+        for (int row = 0; row < rows; row++)
+            for (int i = 0; i < columns; i++) {
+                panels[row][i] = new BlockPos(left - i, rows - row, 3);
+                block(panels[row][i].south(), Blocks.SMOOTH_STONE.defaultBlockState());
+                block(panels[row][i], CEEBlocks.ELECTRICAL_PANEL.getDefaultState().setValue(ElectricalPanelBlock.FACING, Direction.NORTH)
+                        .setValue(ElectricalPanelBlock.TOP, row == 0).setValue(ElectricalPanelBlock.BOTTOM, row == rows - 1));
+                rail(panels[row][i]);
+            }
+        show(new BlockPos(left - columns + 1, 1, 3), new BlockPos(left, rows, 4));
+        return panels;
+    }
+
+    /** @param ducts bits of {@link com.switchgear.duct.Edge} */
+    void ducts(BlockPos panel, int ducts) {
+        scene.world().modifyBlockEntity(panel, ElectricalPanelBlockEntity.class, be -> be.setData(Switchgear.WIRE_DUCTS, ducts));
+    }
+
     void rail(BlockPos panel) {
         scene.world().modifyBlockEntity(panel, ElectricalPanelBlockEntity.class, be -> be.setData(Switchgear.DIN_RAIL, true));
     }
@@ -118,7 +140,7 @@ class Stage {
         scene.world().modifyBlockEntity(panel, ElectricalPanelBlockEntity.class, be -> {
             PanelAttachmentType type = PanelAttachmentType.getForItem(item);
             if (type != null)
-                be.getAttachments()[slot.ordinal()] = type.createNew(panel, type.mode.getNodesFor(panel, slot), be.getLevel(), slot, Direction.NORTH,
+                be.getAttachments()[slot.ordinal()] = type.createNew(panel, com.switchgear.compat.Cee.nodesFor(type.mode, panel, slot), be.getLevel(), slot, Direction.NORTH,
                         be.getLevel().registryAccess());
         });
     }
@@ -180,6 +202,12 @@ class Stage {
 
     ElementLink<WirePonderElement> wire(InWorldNode a, InWorldNode b, WireType type) {
         return wires.createConnection(a, b, type);
+    }
+
+    /** A number on a wire between these two */
+    void tag(InWorldNode a, InWorldNode b, String text, boolean yellow) {
+        var wire = new com.george_vi.electroenergetics.foundation.nodes.InWorldNodeConnection(a, b);
+        scene.addInstruction(ponder -> com.switchgear.client.WireTagClient.SCENE.put(wire, new com.switchgear.wiretag.WireTag(wire, text, yellow)));
     }
 
     void cut(ElementLink<WirePonderElement> wire) {

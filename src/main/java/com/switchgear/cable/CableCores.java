@@ -31,6 +31,7 @@ public class CableCores {
 
     private static class Cable {
         final ThermalModel heat = new ThermalModel();
+        CableKind kind;
         InWorldNode[] from;
         InWorldNode[] to;
         double resistance;
@@ -57,7 +58,8 @@ public class CableCores {
         for (InWorldNodeConnection connection : wires.getConnections(here)) {
             InWorldNode there = connection.node1().equals(here) ? connection.node2() : connection.node1();
             WireData data = wires.getConnectionData(connection);
-            if (data == null || data.wireType() != PanoWires.FIVE_CORE.get())
+            CableKind kind = data == null ? null : PanoWires.whole(data.wireType());
+            if (kind == null)
                 continue;
             CableEnd other = CableEnd.find(level, there);
             if (other == null) {
@@ -74,10 +76,11 @@ public class CableCores {
                 continue;
             Cable cable = old.getOrDefault(there, new Cable());
             cables.put(there, cable);
+            cable.kind = kind;
             cable.from = end.cores();
             cable.to = other.cores();
             cable.resistance = Math.max(1, wires.getNodePositionOrCenter(here).distanceTo(wires.getNodePositionOrCenter(there))) * RESISTANCE;
-            for (int core = 0; core < CableEnd.CORES; core++)
+            for (int core : kind.cores)
                 // Both ends may be at the same run of trays.
                 if (cable.from[core] != null && cable.to[core] != null && !cable.from[core].equals(cable.to[core]))
                     bridges.bridge(cable.from[core], cable.to[core], ElectricalProperties.resistor(cable.resistance));
@@ -89,7 +92,7 @@ public class CableCores {
         for (Map.Entry<InWorldNode, Cable> entry : cables.entrySet()) {
             Cable cable = entry.getValue();
             cable.current = 0;
-            for (int core = 0; core < CableEnd.CORES; core++)
+            for (int core : cable.kind.cores)
                 if (cable.from[core] != null && cable.to[core] != null)
                     cable.current = Math.max(cable.current, Math.abs(results.getVoltageAt(cable.from[core], cable.to[core])) / cable.resistance);
             cable.heat.tick(cable.current, RATED_CURRENT);

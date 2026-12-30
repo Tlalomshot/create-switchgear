@@ -22,20 +22,29 @@ public class CableEntryDevice extends PanelDevice implements CableEnd {
     private final CableCores cables = new CableCores();
     private final RMSHolder[] volts = {new RMSHolder(10), new RMSHolder(10), new RMSHolder(10)};
 
+    private final int[] coreNodes;
+    private final int cable;
+
     public CableEntryDevice(PanelAttachmentType type) {
-        super(type, "cable_entry", new String[]{"l3", "l2", "l1", "pe", "cable", "n"}, new int[0], new int[0], 4);
+        this(type, "cable_entry", new String[]{"l3", "l2", "l1", "pe", "cable", "n"}, CORE_NODES, CABLE);
+    }
+
+    protected CableEntryDevice(PanelAttachmentType type, String id, String[] names, int[] coreNodes, int cable) {
+        super(type, id, names, new int[0], new int[0], 4);
+        this.coreNodes = coreNodes;
+        this.cable = cable;
     }
 
     @Override
     public InWorldNode cableNode() {
-        return nodes[CABLE];
+        return nodes[cable];
     }
 
     @Override
     public InWorldNode[] cores() {
         InWorldNode[] cores = new InWorldNode[CORES];
         for (int i = 0; i < CORES; i++)
-            cores[i] = nodes[CORE_NODES[i]];
+            cores[i] = nodes[coreNodes[i]];
         return cores;
     }
 
@@ -50,7 +59,7 @@ public class CableEntryDevice extends PanelDevice implements CableEnd {
         measureCommon(results);
         cables.measure(this, (ServerLevel) level, results);
         for (int i = 0; i < 3; i++)
-            volts[i].add(volts(results, CORE_NODES[i], CORE_NODES[3]));
+            volts[i].add(volts(results, coreNodes[i], coreNodes[3]));
         sync(volts[0].get(), volts[1].get(), volts[2].get(), cables.count());
     }
 

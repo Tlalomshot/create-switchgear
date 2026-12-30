@@ -113,51 +113,53 @@ public class ReducerTests {
         helper.succeed();
     }
 
-    /** They run in star at 690 V and in delta at 400 V. Delta at 690 V is too much for them. */
+    /** They run in delta at 690 V, also with three wires, and star makes their start easier. */
     @GameTest(template = "empty", templateNamespace = TestMod.MICRO, batch = "microticks", timeoutTicks = 900)
     public static void motorsFor690Volts(GameTestHelper helper) {
         Kit kit = new Kit(helper);
         helper.setBlock(SOURCE, Switchgear.SOURCE.get());
         // Three wires, star, delta
         BlockPos[] motors = {new BlockPos(2, 1, 5), new BlockPos(4, 1, 5), new BlockPos(6, 1, 5)};
-        MotorKind[] kinds = {MotorKind.HV_55, MotorKind.HV_75, MotorKind.HV_90};
-        for (int i = 0; i < 3; i++)
-            kit.motor(motors[i], kinds[i]);
+        for (BlockPos motor : motors)
+            kit.motor(motor, MotorKind.HV_75);
         ThreePhaseSourceDevice[] source = {null};
+        double[] peak = new double[3];
+        helper.onEachTick(() -> {
+            if (helper.getTick() > 5 && helper.getTick() < 300)
+                for (int i = 0; i < 3; i++)
+                    peak[i] = Math.max(peak[i], kit.motor(motors[i]).current);
+        });
         helper.startSequence()
                 .thenExecuteAfter(8, () -> {
                     source[0] = kit.device(SOURCE, ThreePhaseSourceDevice.class);
                     source[0].voltage = 690;
-                    for (int m = 0; m < 2; m++)
+                    for (BlockPos motor : motors)
                         for (int i = 0; i < 3; i++)
-                            kit.wire(kit.node(SOURCE, i), kit.node(motors[m], i));
+                            kit.wire(kit.node(SOURCE, i), kit.node(motor, i));
                     kit.wire(kit.node(motors[1], 4), kit.node(motors[1], 5));
                     kit.wire(kit.node(motors[1], 5), kit.node(motors[1], 6));
-                })
-                .thenExecuteAfter(320, () -> {
-                    for (int m = 0; m < 2; m++) {
-                        var motor = kit.motor(motors[m]);
-                        LogUtils.getLogger().info("[690] {}: {} rpm, {} V, {} A, heat {}", kinds[m], motor.rpm, motor.volts, motor.current, motor.heat());
-                        kit.near(256, motor.rpm, 3, kinds[m] + " in star at 690 V");
-                        kit.near(400, motor.volts, 8, "winding of " + kinds[m]);
-                        helper.assertTrue(!motor.overvoltage && !motor.burnt && motor.heat() < 0.6, kinds[m] + " overheats: " + motor.heat());
-                    }
-                    for (int m = 0; m < 2; m++)
-                        helper.setBlock(motors[m], Blocks.AIR);
-                    source[0].voltage = 400;
-                    for (int i = 0; i < 3; i++) {
-                        kit.wire(kit.node(SOURCE, i), kit.node(motors[2], i));
+                    for (int i = 0; i < 3; i++)
                         kit.wire(kit.node(motors[2], i), kit.node(motors[2], new int[]{6, 4, 5}[i]));
-                    }
                 })
                 .thenExecuteAfter(320, () -> {
-                    var motor = kit.motor(motors[2]);
-                    LogUtils.getLogger().info("[690] {} in delta: {} rpm, {} V, {} A, heat {}", kinds[2], motor.rpm, motor.volts, motor.current, motor.heat());
-                    kit.near(256, motor.rpm, 3, "delta at 400 V");
-                    helper.assertFalse(motor.overvoltage, "400 V are too much in delta");
-                    source[0].voltage = 690;
+                    String[] names = {"three wires", "star", "delta"};
+                    for (int m = 0; m < 3; m++) {
+                        var motor = kit.motor(motors[m]);
+                        LogUtils.getLogger().info("[690] {}: {} rpm, {} V, {} A, peak {} A, heat {}", names[m], motor.rpm, motor.volts, motor.current, peak[m], motor.heat());
+                        kit.near(256, motor.rpm, 3, names[m] + " at 690 V");
+                        helper.assertTrue(!motor.overvoltage && !motor.burnt && motor.heat() < 0.6, names[m] + " overheats: " + motor.heat());
+                    }
+                    kit.near(690, kit.motor(motors[2]).volts, 12, "winding in delta");
+                    kit.near(398, kit.motor(motors[1]).volts, 8, "winding in star");
+                    kit.near(1, peak[2] / peak[0], 0.12, "start in delta against three wires");
+                    kit.near(1 / 3d, peak[1] / peak[2], 0.06, "start in star against delta");
+                    kit.near(kit.motor(motors[0]).current, kit.motor(motors[2]).current, kit.motor(motors[0]).current * 0.12, "running current");
+                    source[0].voltage = 1000;
                 })
-                .thenExecuteAfter(200, () -> helper.assertTrue(kit.motor(motors[2]).overvoltage && kit.motor(motors[2]).heat() > 0.5, "delta at 690 V: heat " + kit.motor(motors[2]).heat()))
+                .thenExecuteAfter(400, () -> {
+                    helper.assertTrue(kit.motor(motors[0]).burnt && kit.motor(motors[2]).burnt, "1000 V do not burn them");
+                    helper.assertFalse(kit.motor(motors[1]).burnt, "burns in star");
+                })
                 .thenSucceed();
     }
 }

@@ -2,7 +2,10 @@ package com.switchgear.door;
 
 import com.george_vi.electroenergetics.foundation.CEELang;
 import com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation;
+import com.simibubi.create.content.schematics.requirement.ItemRequirement;
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
+import com.switchgear.compat.Placed;
+import net.minecraft.world.item.ItemStack;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -86,7 +89,26 @@ public class DoorBlockEntity extends SmartBlockEntity implements IHaveGoggleInfo
     @Override
     protected void read(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
         super.read(tag, registries, clientPacket);
+        // From a schematic it comes after the device was made, which would replace it with its own empty state.
+        DoorDevice device = clientPacket ? null : Placed.device(this, DoorDevice.class);
+        if (device != null)
+            state = device.state;
         state.read(tag.getCompound("Door"));
+        if (device != null)
+            sendData();
+    }
+
+    /** For a schematic */
+    @Override
+    public void writeSafe(CompoundTag tag, HolderLookup.Provider registries) {
+        super.writeSafe(tag, registries);
+        tag.put("Door", state.asNew().write());
+    }
+
+    @Override
+    public ItemRequirement getRequiredItems(BlockState block) {
+        List<ItemStack> items = state.asNew().fixtures();
+        return items.isEmpty() ? super.getRequiredItems(block) : super.getRequiredItems(block).union(new ItemRequirement(ItemRequirement.ItemUseType.CONSUME, items));
     }
 
     /** Wide doors swing far out of their block. */

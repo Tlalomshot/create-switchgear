@@ -63,9 +63,11 @@ public class PanoPonder implements PonderPlugin {
         scenes.put(PanelScenes::panelTransformer, devices("transformer_\\d+_\\d+"));
         scenes.put(PanelScenes::powerSupply, devices("smps_.*"));
         scenes.put(PanelScenes::bigTransformer, devices("transformer_3p_.*"));
-        scenes.put(MachineScenes::cable, join(devices("cable_entry"), ids(List.of(Switchgear.CABLE_SPOOL, Switchgear.CABLE_PIECE))));
+        scenes.put(MachineScenes::cable, join(devices("cable_entry"), join(ids(Switchgear.CABLE_SPOOLS.values()), ids(Switchgear.CABLE_PIECES.values()))));
         scenes.put(HomeScenes::panel, ids(Switchgear.HOME_PANELS.values()));
         scenes.put(HomeScenes::outlet, ids(List.of(Switchgear.SOCKETS.get(com.switchgear.socket.SocketKind.GFCI))));
+        scenes.put(HomeScenes::lamps, ids(Switchgear.LAMPS.values()));
+        scenes.put(HomeScenes::switches, ids(Switchgear.LIGHT_SWITCHES.values()));
         scenes.put(MachineScenes::socket, join(ids(Switchgear.SOCKETS.entrySet().stream().filter(e -> e.getKey().plug() == e.getKey()).map(Map.Entry::getValue).toList()), ids(Switchgear.PLUGS.values())));
         scenes.put(PanelScenes::auxRelay, devices("aux_relay_.*"));
         scenes.put(PanelScenes::timeRelay, devices("time_relay"));
@@ -91,6 +93,7 @@ public class PanoPonder implements PonderPlugin {
         scenes.put(FieldScenes::operatorPanel, ids(List.of(Switchgear.DOOR_HMI)));
         scenes.put(FieldScenes::signals, field(FieldKind.SIGNAL_TOWER, FieldKind.SIREN));
         scenes.put(FieldScenes::guide, ids(List.of(Switchgear.WIRING_GUIDE)));
+        scenes.put(FieldScenes::motorCooling, join(ids(List.of(Switchgear.MOTOR_FAN, Switchgear.MOTOR_SENSOR)), devices("thermistor_relay")));
         scenes.put(FieldScenes::encoder, join(ids(List.of(Switchgear.ENCODER)), devices("speed_relay")));
         scenes.put(FieldScenes::heater, ids(Switchgear.HEATERS.values()));
         scenes.put(FieldScenes::groundBag, field(FieldKind.GROUND_BAG));
@@ -101,6 +104,10 @@ public class PanoPonder implements PonderPlugin {
         scenes.put(FieldScenes::brakeMotor, ids(Switchgear.MOTORS.entrySet().stream().filter(e -> e.getKey().hasBrake()).map(Map.Entry::getValue).toList()));
         scenes.put(FieldScenes::ups, join(devices("ups"), ids(Switchgear.OLD_UPS.values())));
         scenes.put(FieldScenes::duct, devices("cable_duct"));
+        scenes.put(FieldScenes::pendant, join(ids(List.of(Switchgear.PENDANT_ITEM, Switchgear.PENDANT_REMOTE)), devices("pendant_card")));
+        scenes.put(FieldScenes::wireTags, ids(List.of(Switchgear.WIRE_TAG_WHITE, Switchgear.WIRE_TAG_YELLOW)));
+        scenes.put(FieldScenes::wireDuct, ids(List.of(Switchgear.WIRE_DUCT)));
+        scenes.put(FieldScenes::slim, devices("terminal_block_slim|busbar_slim|cable_entry_slim"));
         scenes.put(FieldScenes::tray, ids(List.of(Switchgear.TRAY)));
         scenes.put(DriveScenes::servoDrive, devices("servo_drive"));
         scenes.put(DriveScenes::servo, ids(List.of(Switchgear.SERVOS.get(com.switchgear.servo.ServoKind.POSITION))));
@@ -121,6 +128,8 @@ public class PanoPonder implements PonderPlugin {
         scenes.put(FieldScenes::dahlander, ids(List.of(Switchgear.MOTORS.get(MotorKind.DAHLANDER_5), Switchgear.MOTORS.get(MotorKind.DAHLANDER_10), Switchgear.MOTORS.get(MotorKind.DAHLANDER_20))));
         scenes.put(FieldScenes::starDelta, ids(List.of(Switchgear.MOTORS.get(MotorKind.KW_15), Switchgear.MOTORS.get(MotorKind.KW_20),
                 Switchgear.MOTORS.get(MotorKind.KW_30), Switchgear.MOTORS.get(MotorKind.KW_40), Switchgear.MOTORS.get(MotorKind.KW_50))));
+        // Another scene of all motors.
+        scenes.put(FieldScenes::namePlate, ids(Switchgear.MOTORS.values()));
         return scenes;
     }
 

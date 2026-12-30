@@ -23,6 +23,8 @@ public record SliderTarget(BlockPos pos, int part, Slider slider) {
             return stack.isEmpty() ? of(pos, 0, DoorBlock.sliderAt(level, pos, state, hit.getLocation())) : null;
         if (state.getBlock() instanceof FieldBlock field)
             return stack.isEmpty() ? of(pos, 0, field.slider(level, pos)) : null;
+        if (state.getBlock() instanceof com.switchgear.light.LightSwitchBlock dimmer)
+            return stack.isEmpty() ? of(pos, 0, dimmer.slider(state)) : null;
         if (stack.is(Switchgear.COMB_BUSBAR.get()))
             return null;
         ThreePoleAttachment device = PanelAim.aimed(level, player, stack, hit);

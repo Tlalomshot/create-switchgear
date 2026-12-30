@@ -30,12 +30,17 @@ public record PlcProgramPayload(BlockPos pos, String program) implements CustomP
         payload.apply(context.player());
     }
 
+    /** @return the PLC of a panel in reach, or null */
+    public static PlcDevice find(Player player, BlockPos pos) {
+        return player.level().isLoaded(pos) && player.canInteractWithBlock(pos, 4)
+                && player.level().getBlockEntity(pos) instanceof ElectricalPanelBlockEntity panel
+                && panel.getAttachments()[ElectricalPanelSlot.FULL_SLOT.ordinal()] instanceof PlcDevice plc ? plc : null;
+    }
+
     /** Checks everything, because the packet comes from outside. */
     public boolean apply(Player player) {
-        if (!player.level().isLoaded(pos) || !player.mayBuild() || !player.canInteractWithBlock(pos, 4))
-            return false;
-        if (!(player.level().getBlockEntity(pos) instanceof ElectricalPanelBlockEntity panel)
-                || !(panel.getAttachments()[ElectricalPanelSlot.FULL_SLOT.ordinal()] instanceof PlcDevice plc))
+        PlcDevice plc = player.mayBuild() ? find(player, pos) : null;
+        if (plc == null)
             return false;
         plc.setSource(program);
         player.displayClientMessage(Component.translatable("switchgear.plc.saved").withStyle(ChatFormatting.GREEN), true);

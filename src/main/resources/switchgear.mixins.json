@@ -1,7 +1,8 @@
 {
   "required": true,
   "package": "com.switchgear.mixin",
+  "plugin": "com.switchgear.compat.MixinChoice",
   "compatibilityLevel": "JAVA_21",
   "mixins": ["ElevatorPulleyAccessor", "RequestVoltageDataPacketMixin", "ElectricalPanelDeviceMixin", "ElectricalPanelBlockMixin"],
-  "client": ["WireApplyingBehaviourMixin", "ElectricalPanelRendererMixin", "SoundBufferLibraryMixin"]
+  "client": ["WireApplyingBehaviourMixin", "ElectricalPanelRendererMixin", "SoundBufferLibraryMixin", "WireVisualMixin", "WireVisual12Mixin", "WireRendererMixin", "WirePonderElementMixin"]
 }

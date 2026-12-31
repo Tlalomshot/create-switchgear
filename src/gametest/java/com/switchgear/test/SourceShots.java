@@ -48,8 +48,34 @@ public class SourceShots {
             case 100 -> Shots.shot("y2_voltaj");
             case 101 -> Shots.look(0.5, -61.3, -1.6, 0, 0);
             case 120 -> Shots.shot("y3_frekans");
-            case 126 -> mc.stop();
+            // What one reads at a terminal with a wire in the hand
+            case 121 -> { Shots.server(level -> level.players().getFirst().getInventory().setItem(0, com.george_vi.electroenergetics.CEEWireTypes.COPPER.get().getSpooledItem().getDefaultInstance())); mc.player.getInventory().selected = 0; Shots.look(0.75, -59.6, -0.7, 0, 45); }
+            case 160 -> Shots.shot("y4_uc_50hz");
+            case 161 -> hertz(45);
+            case 215 -> Shots.shot("y5_uc_45hz");
+            case 216 -> hertz(60);
+            case 270 -> Shots.shot("y6_uc_60hz");
+            case 275 -> mc.stop();
             default -> { }
         }
+        if (ticks >= 135 && ticks <= 160 || ticks >= 190 && ticks <= 215 || ticks >= 245 && ticks <= 270)
+            read();
+    }
+
+    private static void hertz(int hertz) {
+        Shots.server(level -> ((com.switchgear.source.ThreePhaseSourceBlockEntity) level.getBlockEntity(SOURCE)).frequency.setValue(hertz));
+    }
+
+    /** The voltage has another name in each version of Electro Energetics. */
+    private static void read() {
+        var entry = com.george_vi.electroenergetics.client.NodeVoltageHolder.getVoltageEntryOrNull(new InWorldNode(0, SOURCE));
+        String volts = "none";
+        if (entry != null)
+            try {
+                volts = String.valueOf(entry.getClass().getField("rmsPeakClamped").getDouble(entry));
+            } catch (ReflectiveOperationException e) {
+                volts = String.valueOf(entry.rmsVoltage);
+            }
+        com.mojang.logging.LogUtils.getLogger().info("[wave] {} {} {}", ticks, volts, entry == null ? 0 : entry.frequency);
     }
 }

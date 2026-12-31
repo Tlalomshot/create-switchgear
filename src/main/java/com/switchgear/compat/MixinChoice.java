@@ -7,13 +7,13 @@ import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
 import java.util.List;
 import java.util.Set;
 
-/** Wires are drawn differently in Electro Energetics 1.1 and 1.2, so only the mixin for the installed one is used. */
+/** Wires are drawn differently in Electro Energetics 1.1 and 1.2, so only the mixin for the installed one is used. And only 1.2 shows a frequency at a terminal. */
 public class MixinChoice implements IMixinConfigPlugin {
     @Override
     public boolean shouldApplyMixin(String target, String mixin) {
-        if (mixin.endsWith(".WireVisualMixin"))
+        if (mixin.endsWith(".WireVisualMixin") || mixin.endsWith(".VoltageEntry11Mixin"))
             return !CeeVersion.NEW;
-        if (mixin.endsWith(".WireVisual12Mixin"))
+        if (mixin.endsWith(".WireVisual12Mixin") || mixin.endsWith(".VoltageEntryMixin"))
             return CeeVersion.NEW;
         return true;
     }

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.31.1-alpha
+
+Bug fix only. If you come from 0.30.3 or older, read the part about star and delta of the motors in 0.31.0 first.
+
+### Fixed
+
+- The voltage and the frequency that one reads at a terminal jumped around and were wrong for AC that is not 20 or 40 Hz, such as the 50 Hz of the creative three phase source. With `microTicks` at 1, the default of Electro Energetics, it showed about 5 Hz and any voltage. Now it shows a steady 230.9 V and 50 Hz.
+- The same for the frequency meter of Electro Energetics.
+- The source itself was right all the time: 400 V between two phases are 231 V between a phase and N, which is what one reads at a single terminal.
 ## 0.31.0-alpha
 
 Lamps for houses, ladder diagrams for the PLC, tidy wires, motor cooling and a pendant control.
